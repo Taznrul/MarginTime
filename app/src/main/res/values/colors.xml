@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_primary">#0B0E14</color>
+    <color name="bg_card">#151A23</color>
+    <color name="bg_button_secondary">#1E2532</color>
+    <color name="bg_alarm">#070A0F</color>
+    <color name="bg_pill">#DD111622</color>
+
+    <color name="stroke_subtle">#2B3445</color>
+    <color name="stroke_pill">#445670</color>
+
+    <color name="text_primary">#F0F4F8</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_on_accent">#06120B</color>
+
+    <color name="accent_primary">#22C55E</color>
+    <color name="accent_alarm">#F59E0B</color>
+    <color name="status_ok">#22C55E</color>
+    <color name="status_warn">#F59E0B</color>
+    <color name="status_error">#EF4444</color>
+    <color name="dot_next">#38BDF8</color>
+    <color name="dot_idle">#64748B</color>
+</resources>

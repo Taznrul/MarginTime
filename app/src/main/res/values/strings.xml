@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MarginTime</string>
+    <string name="app_subtitle">Pill jadwal permanen &amp; alarm layar penuh dari Google Calendar</string>
+    <string name="section_status">Status Live</string>
+    <string name="section_permissions">Izin &amp; Ketahanan Latar Belakang</string>
+
+    <string name="btn_perm_calendar_notif">1. Izin Kalender &amp; Notifikasi</string>
+    <string name="btn_perm_overlay">2. Izin Overlay (Tampil di Atas Aplikasi)</string>
+    <string name="btn_perm_fullscreen">3. Izin Alarm Layar Penuh</string>
+    <string name="btn_perm_battery">4. Bebaskan Optimasi Baterai (Unrestricted)</string>
+    <string name="btn_sync_activate">Sinkronisasi &amp; Aktifkan MarginTime</string>
+
+    <string name="alarm_badge_default">JADWAL DIMULAI</string>
+    <string name="alarm_badge_snooze">PENGINGAT TUNDA</string>
+    <string name="btn_alarm_start">Mulai</string>
+    <string name="btn_alarm_snooze">Tunda 5 menit</string>
+
+    <string name="channel_overlay_name">Pill Indikator MarginTime</string>
+    <string name="channel_overlay_desc">Notifikasi layanan latar depan untuk menampilkan pill jadwal di tepi layar</string>
+    <string name="channel_alarm_name">Alarm Jadwal MarginTime</string>
+    <string name="channel_alarm_desc">Alarm layar penuh berprioritas tinggi saat jadwal dimulai</string>
+
+    <string name="pill_loading">MarginTime…</string>
+    <string name="pill_empty">Tidak ada jadwal</string>
+    <string name="toast_fsi_auto_enabled">Izin alarm layar penuh sudah otomatis aktif di Android 13 ke bawah.</string>
+</resources>
