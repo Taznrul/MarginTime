@@ -1,0 +1,11 @@
+# MarginTime Permanent Agent Rules
+
+1. Mandatory Preview & APK Sync:
+   - Whenever any change is made to MarginTime UI, colors, strings, buttons, schedule display, floating overlay pill, alarm screen, update dialog, or screen flows in `app/src/main/res/**` or `app/src/main/java/com/margintime/app/**`, you MUST also update `preview/index.html` in the same change/commit so the GitHub Pages web preview stays 100% aligned with the native Android APK.
+   - Conversely, whenever a user requests a design or behavior change in `preview/index.html`, ask or apply the matching change to the Android XML/Kotlin files under `app/`.
+   - Always refer to `PREVIEW_SYNC_RULES.md` for full synchronization guidelines.
+
+2. No Local Android/Gradle Builds:
+   - The development laptop only has 4 GB RAM and no local Android Studio.
+   - NEVER run local Gradle commands (`./gradlew`, `gradle`), Android builds, or emulators locally.
+   - All APK builds and web preview deployments run exclusively in the cloud via GitHub Actions (`.github/workflows/build-apk.yml` and `.github/workflows/deploy-preview.yml`).

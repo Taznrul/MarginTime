@@ -1,23 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_primary">#0B0E14</color>
-    <color name="bg_card">#151A23</color>
-    <color name="bg_button_secondary">#1E2532</color>
-    <color name="bg_alarm">#070A0F</color>
-    <color name="bg_pill">#DD111622</color>
+    <color name="bg_primary">#121212</color>
+    <color name="bg_card">#1E1E1E</color>
+    <color name="bg_button_secondary">#242424</color>
+    <color name="bg_alarm">#0B0B0B</color>
+    <color name="bg_pill">#E61E1E1E</color>
 
-    <color name="stroke_subtle">#2B3445</color>
-    <color name="stroke_pill">#445670</color>
+    <color name="stroke_subtle">#2E2E2E</color>
+    <color name="stroke_pill">#3D3D3D</color>
 
-    <color name="text_primary">#F0F4F8</color>
-    <color name="text_secondary">#94A3B8</color>
-    <color name="text_on_accent">#06120B</color>
+    <color name="text_primary">#F5F5F5</color>
+    <color name="text_secondary">#A3A3A3</color>
+    <color name="text_on_accent">#051B0E</color>
 
-    <color name="accent_primary">#22C55E</color>
-    <color name="accent_alarm">#F59E0B</color>
-    <color name="status_ok">#22C55E</color>
-    <color name="status_warn">#F59E0B</color>
-    <color name="status_error">#EF4444</color>
-    <color name="dot_next">#38BDF8</color>
-    <color name="dot_idle">#64748B</color>
+    <color name="accent_primary">#00E676</color>
+    <color name="accent_primary_dark">#00C853</color>
+    <color name="accent_alarm">#FFB300</color>
+    <color name="status_ok">#00E676</color>
+    <color name="status_warn">#FFB300</color>
+    <color name="status_error">#FF5252</color>
+    <color name="dot_next">#40C4FF</color>
+    <color name="dot_idle">#757575</color>
 </resources>

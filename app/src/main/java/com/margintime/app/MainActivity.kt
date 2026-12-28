@@ -19,6 +19,7 @@ import com.google.android.material.button.MaterialButton
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var tvAppVersion: TextView
     private lateinit var tvTodayCount: TextView
     private lateinit var tvNextEvent: TextView
     private lateinit var tvServiceStatus: TextView
@@ -32,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnPermFullScreen: MaterialButton
     private lateinit var btnPermBattery: MaterialButton
     private lateinit var btnSyncActivate: MaterialButton
+    private lateinit var btnCheckUpdate: MaterialButton
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -45,6 +47,7 @@ class MainActivity : AppCompatActivity() {
 
         NotificationHelper.ensureChannels(this)
 
+        tvAppVersion = findViewById(R.id.tvAppVersion)
         tvTodayCount = findViewById(R.id.tvTodayCount)
         tvNextEvent = findViewById(R.id.tvNextEvent)
         tvServiceStatus = findViewById(R.id.tvServiceStatus)
@@ -58,6 +61,9 @@ class MainActivity : AppCompatActivity() {
         btnPermFullScreen = findViewById(R.id.btnPermFullScreen)
         btnPermBattery = findViewById(R.id.btnPermBattery)
         btnSyncActivate = findViewById(R.id.btnSyncActivate)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
+
+        tvAppVersion.text = "v${BuildConfig.VERSION_NAME}"
 
         setupButtons()
     }
@@ -146,6 +152,11 @@ class MainActivity : AppCompatActivity() {
 
             // Refresh singkat setelah service mulai berjalan
             tvServiceStatus.postDelayed({ refreshDashboard() }, 250L)
+        }
+
+        // Tombol Cek Update dari GitHub Releases
+        btnCheckUpdate.setOnClickListener {
+            UpdateChecker.checkForUpdate(this)
         }
     }
 

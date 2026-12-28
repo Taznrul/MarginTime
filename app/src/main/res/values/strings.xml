@@ -10,6 +10,7 @@
     <string name="btn_perm_fullscreen">3. Izin Alarm Layar Penuh</string>
     <string name="btn_perm_battery">4. Bebaskan Optimasi Baterai (Unrestricted)</string>
     <string name="btn_sync_activate">Sinkronisasi &amp; Aktifkan MarginTime</string>
+    <string name="btn_check_update">Cek Update</string>
 
     <string name="alarm_badge_default">JADWAL DIMULAI</string>
     <string name="alarm_badge_snooze">PENGINGAT TUNDA</string>

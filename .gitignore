@@ -3,8 +3,11 @@
 build/
 app/build/
 
-# Local configuration
+# Local configuration & signing secrets
 local.properties
+app/release.keystore
+*.keystore
+*.jks
 
 # Android / Built application files
 *.apk
@@ -13,6 +16,7 @@ local.properties
 *.aab
 *.dex
 *.class
+version.json
 
 # IDE / Editor files
 .idea/
