@@ -42,7 +42,7 @@ class CustomizePageController(
     private val onRequestSubTabSwitchGuard: (proceed: () -> Unit) -> Unit
 ) {
 
-    var isDirty: Boolean = false
+    var hasUnsavedChanges: Boolean = false
         private set
 
     private var currentSubTab = AuroraNavView.CustomizeSubTab.CARD
@@ -87,7 +87,7 @@ class CustomizePageController(
         draftPill = MarginPrefs.getPillStyle(context)
         draftBar = MarginPrefs.getMarginBarStyle(context)
         draftAlarm = MarginPrefs.getAlarmCustom(context)
-        isDirty = false
+        hasUnsavedChanges = false
     }
 
     fun saveCurrentDraft() {
@@ -108,7 +108,7 @@ class CustomizePageController(
                 MarginPrefs.saveAlarmCustom(context, draftAlarm)
             }
         }
-        isDirty = false
+        hasUnsavedChanges = false
         onSaved()
         Toast.makeText(context, "Perubahan disimpan! Logo ↻ muncul di Home.", Toast.LENGTH_SHORT).show()
     }
@@ -227,7 +227,7 @@ class CustomizePageController(
                         onRequestSubTabSwitchGuard {
                             selectedEventIdx = idx
                             draftCard = MarginPrefs.getCardStyleForEvent(context, scheduleList[idx])
-                            isDirty = false
+                            hasUnsavedChanges = false
                             renderCurrentSubTab()
                         }
                     }
@@ -297,7 +297,7 @@ class CustomizePageController(
         flatBox.addView(makeSmallLabel("Warna Flat (1 Warna)"))
         flatBox.addView(buildColorSwatches(draftCard.flatColor) { picked ->
             draftCard = draftCard.copy(flatColor = picked, colorMode = CardStyleConfig.MODE_FLAT)
-            isDirty = true
+            hasUnsavedChanges = true
             updateCardPreview()
         })
         flatBox.addView(createSecondaryButton("Auto-Color (Flat — Ikuti Emoji / Grup)") {
@@ -306,7 +306,7 @@ class CustomizePageController(
                 colorMode = CardStyleConfig.MODE_FLAT,
                 flatColor = MarginPrefs.autoFlatColorForTitle(ev.title)
             )
-            isDirty = true
+            hasUnsavedChanges = true
             renderCurrentSubTab()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)).apply {
@@ -329,7 +329,7 @@ class CustomizePageController(
         gradNames.forEachIndexed { i, label ->
             val chip = makeMiniChip(label, draftCard.gradStyle == i) {
                 draftCard = draftCard.copy(gradStyle = i, colorMode = CardStyleConfig.MODE_GRADIENT)
-                isDirty = true
+                hasUnsavedChanges = true
                 renderCurrentSubTab()
             }
             gradTemplateRow.addView(chip)
@@ -338,13 +338,13 @@ class CustomizePageController(
         gradBox.addView(makeSmallLabel("Color 1").apply { setPadding(0, dp(6), 0, 0) })
         gradBox.addView(buildColorSwatches(draftCard.gradColor1) { picked ->
             draftCard = draftCard.copy(gradColor1 = picked, colorMode = CardStyleConfig.MODE_GRADIENT)
-            isDirty = true
+            hasUnsavedChanges = true
             updateCardPreview()
         })
         gradBox.addView(makeSmallLabel("Color 2").apply { setPadding(0, dp(6), 0, 0) })
         gradBox.addView(buildColorSwatches(draftCard.gradColor2) { picked ->
             draftCard = draftCard.copy(gradColor2 = picked, colorMode = CardStyleConfig.MODE_GRADIENT)
-            isDirty = true
+            hasUnsavedChanges = true
             updateCardPreview()
         })
         opts.addView(gradBox)
@@ -362,13 +362,13 @@ class CustomizePageController(
 
         cbFlat.setOnClickListener {
             draftCard = draftCard.copy(colorMode = CardStyleConfig.MODE_FLAT)
-            isDirty = true
+            hasUnsavedChanges = true
             applyExclusiveModeDimming()
             updateCardPreview()
         }
         cbGrad.setOnClickListener {
             draftCard = draftCard.copy(colorMode = CardStyleConfig.MODE_GRADIENT)
-            isDirty = true
+            hasUnsavedChanges = true
             applyExclusiveModeDimming()
             updateCardPreview()
         }
@@ -376,7 +376,7 @@ class CustomizePageController(
         // 2. Transparency Slider + Percentage top-right
         opts.addView(buildSliderRow("Transparency", draftCard.transparencyPercent, 20, 100, "%") { v ->
             draftCard = draftCard.copy(transparencyPercent = v)
-            isDirty = true
+            hasUnsavedChanges = true
             updateCardPreview()
         })
 
@@ -387,7 +387,7 @@ class CustomizePageController(
             isChecked = draftCard.glass3d
             setOnCheckedChangeListener { _, checked ->
                 draftCard = draftCard.copy(glass3d = checked)
-                isDirty = true
+                hasUnsavedChanges = true
                 updateCardPreview()
             }
         })
@@ -400,7 +400,7 @@ class CustomizePageController(
             isChecked = draftCard.showDuration
             setOnCheckedChangeListener { _, c ->
                 draftCard = draftCard.copy(showDuration = c)
-                isDirty = true
+                hasUnsavedChanges = true
                 updateCardPreview()
             }
         })
@@ -410,7 +410,7 @@ class CustomizePageController(
             isChecked = draftCard.showClockIcon
             setOnCheckedChangeListener { _, c ->
                 draftCard = draftCard.copy(showClockIcon = c)
-                isDirty = true
+                hasUnsavedChanges = true
                 updateCardPreview()
             }
         })
@@ -420,7 +420,7 @@ class CustomizePageController(
             isChecked = draftCard.showNextCountdown
             setOnCheckedChangeListener { _, c ->
                 draftCard = draftCard.copy(showNextCountdown = c)
-                isDirty = true
+                hasUnsavedChanges = true
                 updateCardPreview()
             }
         })
@@ -430,7 +430,7 @@ class CustomizePageController(
             Color.parseColor("#00E676"), Color.parseColor("#FB7185")
         )) { c ->
             draftCard = draftCard.copy(boxTimeTextColor = c)
-            isDirty = true
+            hasUnsavedChanges = true
             updateCardPreview()
         })
 
@@ -438,18 +438,18 @@ class CustomizePageController(
         opts.addView(makeSectionHeader("Bentuk, Border & Tipografi"))
         opts.addView(buildSliderRow("Corner Radius", draftCard.cornerRadiusDp, 4, 32, "dp") { v ->
             draftCard = draftCard.copy(cornerRadiusDp = v)
-            isDirty = true
+            hasUnsavedChanges = true
             updateCardPreview()
         })
         opts.addView(buildSliderRow("Ketebalan Border", draftCard.borderWidthDp, 0, 4, "dp") { v ->
             draftCard = draftCard.copy(borderWidthDp = v)
-            isDirty = true
+            hasUnsavedChanges = true
             updateCardPreview()
         })
         opts.addView(makeSmallLabel("Warna Border / Neon Glow"))
         opts.addView(buildColorSwatches(draftCard.borderColor) { c ->
             draftCard = draftCard.copy(borderColor = c)
-            isDirty = true
+            hasUnsavedChanges = true
             updateCardPreview()
         })
 
@@ -462,7 +462,7 @@ class CustomizePageController(
         ).forEach { (mode, lbl) ->
             textModeRow.addView(makeMiniChip(lbl, draftCard.textColorMode == mode) {
                 draftCard = draftCard.copy(textColorMode = mode)
-                isDirty = true
+                hasUnsavedChanges = true
                 renderCurrentSubTab()
             })
         }
@@ -477,7 +477,7 @@ class CustomizePageController(
         ).forEach { (mode, lbl) ->
             fontRow.addView(makeMiniChip(lbl, draftCard.fontSizeMode == mode) {
                 draftCard = draftCard.copy(fontSizeMode = mode)
-                isDirty = true
+                hasUnsavedChanges = true
                 renderCurrentSubTab()
             })
         }
@@ -489,7 +489,7 @@ class CustomizePageController(
             isChecked = draftCard.showDescription
             setOnCheckedChangeListener { _, c ->
                 draftCard = draftCard.copy(showDescription = c)
-                isDirty = true
+                hasUnsavedChanges = true
                 updateCardPreview()
             }
         })
@@ -498,7 +498,7 @@ class CustomizePageController(
         opts.addView(createSecondaryButton("Terapkan ke Semua Jadwal dengan Judul Ini") {
             val ev = scheduleList[selectedEventIdx]
             MarginPrefs.saveCardStyleForEvent(context, ev, draftCard, applyToSimilarTitles = true)
-            isDirty = false
+            hasUnsavedChanges = false
             onSaved()
             Toast.makeText(context, "Gaya diterapkan ke semua jadwal \"${ev.title}\"!", Toast.LENGTH_SHORT).show()
         }.apply {
@@ -511,7 +511,7 @@ class CustomizePageController(
             val ev = scheduleList[selectedEventIdx]
             MarginPrefs.resetCardStyleForEvent(context, ev)
             draftCard = MarginPrefs.getCardStyleForEvent(context, ev)
-            isDirty = false
+            hasUnsavedChanges = false
             onSaved()
             renderCurrentSubTab()
         }.apply {
@@ -541,7 +541,7 @@ class CustomizePageController(
             if (newIdx == currentPilOrBar) return@buildSegmentedToggle
             onRequestSubTabSwitchGuard {
                 currentPilOrBar = newIdx
-                isDirty = false
+                hasUnsavedChanges = false
                 renderCurrentSubTab()
             }
         })
@@ -636,7 +636,7 @@ class CustomizePageController(
                     }
                     setOnClickListener {
                         draftPill = draftPill.copy(position = pos, offsetX = 0)
-                        isDirty = true
+                        hasUnsavedChanges = true
                         renderCurrentSubTab()
                     }
                 }
@@ -647,19 +647,19 @@ class CustomizePageController(
 
             // Manual 4-way arrow pad
             posAndManual.addView(buildManualArrowPad(
-                onUp = { draftPill = draftPill.copy(offsetY = (draftPill.offsetY - 4).coerceAtLeast(-40)); isDirty = true; updateBezel() },
-                onDown = { draftPill = draftPill.copy(offsetY = (draftPill.offsetY + 4).coerceAtMost(120)); isDirty = true; updateBezel() },
-                onLeft = { draftPill = draftPill.copy(offsetX = (draftPill.offsetX - 6).coerceAtLeast(-100)); isDirty = true; updateBezel() },
-                onRight = { draftPill = draftPill.copy(offsetX = (draftPill.offsetX + 6).coerceAtMost(100)); isDirty = true; updateBezel() }
+                onUp = { draftPill = draftPill.copy(offsetY = (draftPill.offsetY - 4).coerceAtLeast(-40)); hasUnsavedChanges = true; updateBezel() },
+                onDown = { draftPill = draftPill.copy(offsetY = (draftPill.offsetY + 4).coerceAtMost(120)); hasUnsavedChanges = true; updateBezel() },
+                onLeft = { draftPill = draftPill.copy(offsetX = (draftPill.offsetX - 6).coerceAtLeast(-100)); hasUnsavedChanges = true; updateBezel() },
+                onRight = { draftPill = draftPill.copy(offsetX = (draftPill.offsetX + 6).coerceAtMost(100)); hasUnsavedChanges = true; updateBezel() }
             ))
             opts.addView(posAndManual)
 
             // Width & Length (20..100 with -10, -5, ▽, [val], △, +5, +10)
             opts.addView(buildStepStepperRow("Width", draftPill.widthValue, 20, 100) { v ->
-                draftPill = draftPill.copy(widthValue = v); isDirty = true; updateBezel()
+                draftPill = draftPill.copy(widthValue = v); hasUnsavedChanges = true; updateBezel()
             })
             opts.addView(buildStepStepperRow("Length", draftPill.lengthValue, 20, 100) { v ->
-                draftPill = draftPill.copy(lengthValue = v); isDirty = true; updateBezel()
+                draftPill = draftPill.copy(lengthValue = v); hasUnsavedChanges = true; updateBezel()
             })
 
             // Color mode: 1 Color / Gradient / Based on Kartu Home
@@ -671,7 +671,7 @@ class CustomizePageController(
                 PillStyleConfig.COLOR_CARD to "Ikuti Kartu Home"
             ).forEach { (m, l) ->
                 colorRow.addView(makeMiniChip(l, draftPill.colorMode == m) {
-                    draftPill = draftPill.copy(colorMode = m); isDirty = true; renderCurrentSubTab()
+                    draftPill = draftPill.copy(colorMode = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 })
             }
             opts.addView(HorizontalScrollView(context).apply { addView(colorRow) })
@@ -679,13 +679,13 @@ class CustomizePageController(
             if (draftPill.colorMode != PillStyleConfig.COLOR_CARD) {
                 opts.addView(makeSmallLabel("Warna 1"))
                 opts.addView(buildColorSwatches(draftPill.color1) { c ->
-                    draftPill = draftPill.copy(color1 = c); isDirty = true; updateBezel()
+                    draftPill = draftPill.copy(color1 = c); hasUnsavedChanges = true; updateBezel()
                 })
             }
             if (draftPill.colorMode == PillStyleConfig.COLOR_GRADIENT) {
                 opts.addView(makeSmallLabel("Warna 2"))
                 opts.addView(buildColorSwatches(draftPill.color2) { c ->
-                    draftPill = draftPill.copy(color2 = c); isDirty = true; updateBezel()
+                    draftPill = draftPill.copy(color2 = c); hasUnsavedChanges = true; updateBezel()
                 })
             }
 
@@ -699,30 +699,30 @@ class CustomizePageController(
                 PillStyleConfig.CONTENT_BOTH to "Keduanya"
             ).forEach { (m, l) ->
                 contentRow.addView(makeMiniChip(l, draftPill.contentMode == m) {
-                    draftPill = draftPill.copy(contentMode = m); isDirty = true; renderCurrentSubTab()
+                    draftPill = draftPill.copy(contentMode = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 })
             }
             opts.addView(HorizontalScrollView(context).apply { addView(contentRow) })
 
             opts.addView(buildSliderRow("Transparansi PIL", draftPill.transparencyPercent, 30, 100, "%") { v ->
-                draftPill = draftPill.copy(transparencyPercent = v); isDirty = true; updateBezel()
+                draftPill = draftPill.copy(transparencyPercent = v); hasUnsavedChanges = true; updateBezel()
             })
             opts.addView(buildSliderRow("Corner Radius", draftPill.cornerRadiusDp, 4, 36, "dp") { v ->
-                draftPill = draftPill.copy(cornerRadiusDp = v); isDirty = true; updateBezel()
+                draftPill = draftPill.copy(cornerRadiusDp = v); hasUnsavedChanges = true; updateBezel()
             })
             opts.addView(buildSliderRow("Ukuran Font", draftPill.fontSizeSp, 9, 15, "sp") { v ->
-                draftPill = draftPill.copy(fontSizeSp = v); isDirty = true; updateBezel()
+                draftPill = draftPill.copy(fontSizeSp = v); hasUnsavedChanges = true; updateBezel()
             })
             opts.addView(CheckBox(context).apply {
                 text = "Efek Neon Border / Shadow"
                 setTextColor(Color.WHITE)
                 isChecked = draftPill.neonBorder
                 setOnCheckedChangeListener { _, c ->
-                    draftPill = draftPill.copy(neonBorder = c); isDirty = true; updateBezel()
+                    draftPill = draftPill.copy(neonBorder = c); hasUnsavedChanges = true; updateBezel()
                 }
             })
             opts.addView(createSecondaryButton("Reset PIL ke Default") {
-                draftPill = PillStyleConfig(); isDirty = true; renderCurrentSubTab()
+                draftPill = PillStyleConfig(); hasUnsavedChanges = true; renderCurrentSubTab()
             }.apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) }
             })
@@ -743,7 +743,7 @@ class CustomizePageController(
                 MarginBarStyleConfig.MODEL_FLOATING to "Pil Panjang Mengambang"
             ).forEach { (m, l) ->
                 modelRow.addView(makeMiniChip(l, draftBar.model == m) {
-                    draftBar = draftBar.copy(model = m); isDirty = true; renderCurrentSubTab()
+                    draftBar = draftBar.copy(model = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 }.apply {
                     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                         bottomMargin = dp(6)
@@ -754,18 +754,18 @@ class CustomizePageController(
             modelAndManual.addView(modelCol)
 
             modelAndManual.addView(buildManualArrowPad(
-                onUp = { draftBar = draftBar.copy(offsetY = (draftBar.offsetY + 4).coerceAtMost(100)); isDirty = true; updateBezel() },
-                onDown = { draftBar = draftBar.copy(offsetY = (draftBar.offsetY - 4).coerceAtLeast(-20)); isDirty = true; updateBezel() },
-                onLeft = { draftBar = draftBar.copy(offsetX = (draftBar.offsetX - 6).coerceAtLeast(-100)); isDirty = true; updateBezel() },
-                onRight = { draftBar = draftBar.copy(offsetX = (draftBar.offsetX + 6).coerceAtMost(100)); isDirty = true; updateBezel() }
+                onUp = { draftBar = draftBar.copy(offsetY = (draftBar.offsetY + 4).coerceAtMost(100)); hasUnsavedChanges = true; updateBezel() },
+                onDown = { draftBar = draftBar.copy(offsetY = (draftBar.offsetY - 4).coerceAtLeast(-20)); hasUnsavedChanges = true; updateBezel() },
+                onLeft = { draftBar = draftBar.copy(offsetX = (draftBar.offsetX - 6).coerceAtLeast(-100)); hasUnsavedChanges = true; updateBezel() },
+                onRight = { draftBar = draftBar.copy(offsetX = (draftBar.offsetX + 6).coerceAtMost(100)); hasUnsavedChanges = true; updateBezel() }
             ))
             opts.addView(modelAndManual)
 
             opts.addView(buildStepStepperRow("Width", draftBar.widthValue, 20, 100) { v ->
-                draftBar = draftBar.copy(widthValue = v); isDirty = true; updateBezel()
+                draftBar = draftBar.copy(widthValue = v); hasUnsavedChanges = true; updateBezel()
             })
             opts.addView(buildStepStepperRow("Length", draftBar.lengthValue, 20, 100) { v ->
-                draftBar = draftBar.copy(lengthValue = v); isDirty = true; updateBezel()
+                draftBar = draftBar.copy(lengthValue = v); hasUnsavedChanges = true; updateBezel()
             })
 
             opts.addView(makeSectionHeader("Warna MarginBar"))
@@ -776,7 +776,7 @@ class CustomizePageController(
                 MarginBarStyleConfig.COLOR_CARD to "Ikuti Kartu Home"
             ).forEach { (m, l) ->
                 barColorRow.addView(makeMiniChip(l, draftBar.colorMode == m) {
-                    draftBar = draftBar.copy(colorMode = m); isDirty = true; renderCurrentSubTab()
+                    draftBar = draftBar.copy(colorMode = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 })
             }
             opts.addView(HorizontalScrollView(context).apply { addView(barColorRow) })
@@ -784,13 +784,13 @@ class CustomizePageController(
             if (draftBar.colorMode != MarginBarStyleConfig.COLOR_CARD) {
                 opts.addView(makeSmallLabel("Warna 1"))
                 opts.addView(buildColorSwatches(draftBar.color1) { c ->
-                    draftBar = draftBar.copy(color1 = c); isDirty = true; updateBezel()
+                    draftBar = draftBar.copy(color1 = c); hasUnsavedChanges = true; updateBezel()
                 })
             }
             if (draftBar.colorMode == MarginBarStyleConfig.COLOR_GRADIENT) {
                 opts.addView(makeSmallLabel("Warna 2"))
                 opts.addView(buildColorSwatches(draftBar.color2) { c ->
-                    draftBar = draftBar.copy(color2 = c); isDirty = true; updateBezel()
+                    draftBar = draftBar.copy(color2 = c); hasUnsavedChanges = true; updateBezel()
                 })
             }
 
@@ -801,27 +801,27 @@ class CustomizePageController(
                 MarginBarStyleConfig.CONTENT_TITLE_REMAINING to "Judul + Sisa Menit"
             ).forEach { (m, l) ->
                 contentRow.addView(makeMiniChip(l, draftBar.contentMode == m) {
-                    draftBar = draftBar.copy(contentMode = m); isDirty = true; renderCurrentSubTab()
+                    draftBar = draftBar.copy(contentMode = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 })
             }
             opts.addView(contentRow)
 
             opts.addView(buildSliderRow("Transparansi (88% AMOLED / 100% Solid)", draftBar.transparencyPercent, 40, 100, "%") { v ->
-                draftBar = draftBar.copy(transparencyPercent = v); isDirty = true; updateBezel()
+                draftBar = draftBar.copy(transparencyPercent = v); hasUnsavedChanges = true; updateBezel()
             })
             opts.addView(buildSliderRow("Corner Radius (Mode Floating)", draftBar.cornerRadiusDp, 0, 30, "dp") { v ->
-                draftBar = draftBar.copy(cornerRadiusDp = v); isDirty = true; updateBezel()
+                draftBar = draftBar.copy(cornerRadiusDp = v); hasUnsavedChanges = true; updateBezel()
             })
             opts.addView(CheckBox(context).apply {
                 text = "Glow / Shadow Tipis"
                 setTextColor(Color.WHITE)
                 isChecked = draftBar.glowShadow
                 setOnCheckedChangeListener { _, c ->
-                    draftBar = draftBar.copy(glowShadow = c); isDirty = true; updateBezel()
+                    draftBar = draftBar.copy(glowShadow = c); hasUnsavedChanges = true; updateBezel()
                 }
             })
             opts.addView(createSecondaryButton("Reset MarginBar ke Default") {
-                draftBar = MarginBarStyleConfig(); isDirty = true; renderCurrentSubTab()
+                draftBar = MarginBarStyleConfig(); hasUnsavedChanges = true; renderCurrentSubTab()
             }.apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) }
             })
@@ -1092,7 +1092,7 @@ class CustomizePageController(
                     }
                     if (newMode != draftAlarm.descriptionMode) {
                         draftAlarm = draftAlarm.copy(descriptionMode = newMode)
-                        isDirty = true
+                        hasUnsavedChanges = true
                         updateAlarmMockup()
                     }
                 }
@@ -1114,7 +1114,7 @@ class CustomizePageController(
                 val mins = txt.toIntOrNull()?.coerceIn(1, 60) ?: 5
                 if (mins != draftAlarm.snoozeMinutes) {
                     draftAlarm = draftAlarm.copy(snoozeMinutes = mins)
-                    isDirty = true
+                    hasUnsavedChanges = true
                     updateAlarmMockup()
                 }
             })
@@ -1134,7 +1134,7 @@ class CustomizePageController(
             addTextChangedListener(simpleTextWatcher { txt ->
                 if (txt != draftAlarm.warningText) {
                     draftAlarm = draftAlarm.copy(warningText = txt)
-                    isDirty = true
+                    hasUnsavedChanges = true
                     updateAlarmMockup()
                 }
             })
@@ -1154,7 +1154,7 @@ class CustomizePageController(
             addTextChangedListener(simpleTextWatcher { txt ->
                 if (txt != draftAlarm.motivationText) {
                     draftAlarm = draftAlarm.copy(motivationText = txt)
-                    isDirty = true
+                    hasUnsavedChanges = true
                     updateAlarmMockup()
                 }
             })

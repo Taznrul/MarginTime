@@ -458,7 +458,7 @@ class MainActivity : AppCompatActivity() {
                 AlarmScheduler.scheduleNextEventAlarm(this)
             },
             onRequestSubTabSwitchGuard = { proceed ->
-                if (customizeController.isDirty) {
+                if (customizeController.hasUnsavedChanges) {
                     showUnsavedModal(proceed)
                 } else {
                     proceed()
@@ -555,7 +555,7 @@ class MainActivity : AppCompatActivity() {
         targetSetSub: AuroraNavView.SettingsSubTab
     ) {
         val leavingCustomizeDirty = currentMainTab == AuroraNavView.MainTab.CUSTOMIZE &&
-            customizeController.isDirty &&
+            customizeController.hasUnsavedChanges &&
             (targetMain != AuroraNavView.MainTab.CUSTOMIZE || targetCustSub != currentCustSub)
 
         if (leavingCustomizeDirty) {
