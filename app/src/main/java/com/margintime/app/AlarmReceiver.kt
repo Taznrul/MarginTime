@@ -22,18 +22,22 @@ class AlarmReceiver : BroadcastReceiver() {
                 val title = intent.getStringExtra(AlarmScheduler.EXTRA_EVENT_TITLE)
                     ?.takeIf { it.isNotBlank() }
                     ?: "Jadwal MarginTime"
+                val desc = intent.getStringExtra(AlarmScheduler.EXTRA_EVENT_DESC).orEmpty()
                 val startMillis = intent.getLongExtra(AlarmScheduler.EXTRA_EVENT_START, 0L)
                 val endMillis = intent.getLongExtra(AlarmScheduler.EXTRA_EVENT_END, 0L)
                 val isSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_SNOOZE, false)
+                val replayRemaining = intent.getIntExtra(AlarmScheduler.EXTRA_REPLAY_REMAINING, 0)
 
                 val fullScreenIntent = Intent(context, AlarmActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP
                     putExtra(AlarmScheduler.EXTRA_EVENT_TITLE, title)
+                    putExtra(AlarmScheduler.EXTRA_EVENT_DESC, desc)
                     putExtra(AlarmScheduler.EXTRA_EVENT_START, startMillis)
                     putExtra(AlarmScheduler.EXTRA_EVENT_END, endMillis)
                     putExtra(AlarmScheduler.EXTRA_IS_SNOOZE, isSnooze)
+                    putExtra(AlarmScheduler.EXTRA_REPLAY_REMAINING, replayRemaining)
                 }
 
                 NotificationHelper.showAlarmNotification(
@@ -45,7 +49,6 @@ class AlarmReceiver : BroadcastReceiver() {
                     fullScreenIntent = fullScreenIntent
                 )
 
-                // Saat layar sedang terbuka dan izin overlay aktif, tampilkan langsung ala panggilan masuk.
                 if (Settings.canDrawOverlays(context)) {
                     try {
                         context.startActivity(fullScreenIntent)
@@ -60,7 +63,6 @@ class AlarmReceiver : BroadcastReceiver() {
                     fromMillis = System.currentTimeMillis() + 1_000L
                 )
 
-                // Perbarui pill overlay jika layanan sedang berjalan.
                 if (OverlayService.isRunning) {
                     OverlayService.requestRefresh(context)
                 }

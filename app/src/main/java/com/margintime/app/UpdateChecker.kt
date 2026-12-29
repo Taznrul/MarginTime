@@ -82,7 +82,7 @@ object UpdateChecker {
         val displayVersion = if (info.versionName.isNotBlank()) {
             "v${info.versionName}"
         } else {
-            "v1.0.${info.versionCode}"
+            "v2.0.${info.versionCode}"
         }
 
         val message = buildString {

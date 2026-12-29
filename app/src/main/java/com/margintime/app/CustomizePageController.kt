@@ -1,0 +1,1501 @@
+package com.margintime.app
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
+import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import com.google.android.material.button.MaterialButton
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Mengelola seluruh halaman CUSTOMIZE (3 Sub-Menu):
+ * 1. CARD (sticky daftar ramping + panah ▷, live preview, Save, opsi lengkap)
+ * 2. PIL & MarginBar (segmented toggle geser, bezel HP < 1/2, Aurora + Save, opsi lengkap)
+ * 3. ALARM (preview HP utuh interaktif + trek tunda acak + peringatan merah, opsi lengkap)
+ */
+class CustomizePageController(
+    private val context: Context,
+    private val container: FrameLayout,
+    private val onSaved: () -> Unit,
+    private val onRequestSubTabSwitchGuard: (proceed: () -> Unit) -> Unit
+) {
+
+    var isDirty: Boolean = false
+        private set
+
+    private var currentSubTab = AuroraNavView.CustomizeSubTab.CARD
+    private var currentPilOrBar = 0 // 0 = PIL, 1 = MarginBar
+
+    private var scheduleList: List<CalendarEvent> = emptyList()
+    private var selectedEventIdx: Int = 0
+
+    // Draft models (only persisted when user taps Save!)
+    private var draftCard = CardStyleConfig()
+    private var draftPill = PillStyleConfig()
+    private var draftBar = MarginBarStyleConfig()
+    private var draftAlarm = AlarmCustomizeConfig()
+
+    private val density = context.resources.displayMetrics.density
+    private fun dp(v: Int) = (v * density).toInt()
+
+    private val swatchColors = intArrayOf(
+        Color.parseColor("#2563EB"),
+        Color.parseColor("#00C853"),
+        Color.parseColor("#7C3AED"),
+        Color.parseColor("#E53935"),
+        Color.parseColor("#F59E0B"),
+        Color.parseColor("#06B6D4"),
+        Color.parseColor("#EC4899"),
+        Color.parseColor("#1E293B")
+    )
+
+    fun showSubTab(subTab: AuroraNavView.CustomizeSubTab, events: List<CalendarEvent>) {
+        currentSubTab = subTab
+        scheduleList = events.ifEmpty { defaultPreviewEvents() }
+        if (selectedEventIdx !in scheduleList.indices) {
+            selectedEventIdx = 0
+        }
+        reloadDraftsFromPrefs()
+        renderCurrentSubTab()
+    }
+
+    fun reloadDraftsFromPrefs() {
+        val selectedEv = scheduleList.getOrNull(selectedEventIdx) ?: defaultPreviewEvents().first()
+        draftCard = MarginPrefs.getCardStyleForEvent(context, selectedEv)
+        draftPill = MarginPrefs.getPillStyle(context)
+        draftBar = MarginPrefs.getMarginBarStyle(context)
+        draftAlarm = MarginPrefs.getAlarmCustom(context)
+        isDirty = false
+    }
+
+    fun saveCurrentDraft() {
+        when (currentSubTab) {
+            AuroraNavView.CustomizeSubTab.CARD -> {
+                val ev = scheduleList.getOrNull(selectedEventIdx) ?: return
+                MarginPrefs.saveCardStyleForEvent(context, ev, draftCard, applyToSimilarTitles = false)
+            }
+            AuroraNavView.CustomizeSubTab.PIL_MARGINBAR -> {
+                if (currentPilOrBar == 0) {
+                    MarginPrefs.savePillStyle(context, draftPill)
+                } else {
+                    MarginPrefs.saveMarginBarStyle(context, draftBar)
+                }
+                OverlayService.requestRefresh(context)
+            }
+            AuroraNavView.CustomizeSubTab.ALARM -> {
+                MarginPrefs.saveAlarmCustom(context, draftAlarm)
+            }
+        }
+        isDirty = false
+        onSaved()
+        Toast.makeText(context, "Perubahan disimpan! Logo ↻ muncul di Home.", Toast.LENGTH_SHORT).show()
+    }
+
+    fun discardCurrentDraft() {
+        reloadDraftsFromPrefs()
+        renderCurrentSubTab()
+    }
+
+    private fun renderCurrentSubTab() {
+        container.removeAllViews()
+        val view = when (currentSubTab) {
+            AuroraNavView.CustomizeSubTab.CARD -> buildCardPage()
+            AuroraNavView.CustomizeSubTab.PIL_MARGINBAR -> buildPilMarginBarPage()
+            AuroraNavView.CustomizeSubTab.ALARM -> buildAlarmPage()
+        }
+        container.addView(view)
+    }
+
+    // =========================================================================
+    // 1. SUB-MENU: CARD
+    // =========================================================================
+    private fun buildCardPage(): View {
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        val currentEv = scheduleList[selectedEventIdx]
+
+        // Top Aurora Blue Header + Dynamic Date
+        val header = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58))
+            setBackgroundResource(R.drawable.bg_aurora_blue_top)
+        }
+        val tvDate = TextView(context).apply {
+            text = formatIndonesianDate(currentEv.startMillis)
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+            ).apply { bottomMargin = dp(6) }
+        }
+        header.addView(tvDate)
+        root.addView(header)
+
+        // Sticky Compact Schedule Picker (Full Title Only + ▷ arrow indicator)
+        val pickerCard = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(94)).apply {
+                setMargins(dp(16), dp(4), dp(16), dp(6))
+            }
+        }
+        val pickerScroll = ScrollView(context).apply {
+            configureAutoHideScrollbar(this)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        val pickerList = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        pickerScroll.addView(pickerList)
+        pickerCard.addView(pickerScroll)
+        root.addView(pickerCard)
+
+        // Sticky Live Preview Card + Save button
+        val previewCard = ScheduleCardView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(144)).apply {
+                setMargins(dp(16), dp(2), dp(16), dp(6))
+            }
+        }
+        root.addView(previewCard)
+
+        val btnSave = createSaveButton { saveCurrentDraft() }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
+                setMargins(dp(16), 0, dp(16), dp(8))
+            }
+        }
+        root.addView(btnSave)
+
+        fun updateCardPreview() {
+            val ev = scheduleList[selectedEventIdx]
+            tvDate.text = formatIndonesianDate(ev.startMillis)
+            previewCard.bind(
+                title = ev.title,
+                description = ev.description,
+                duration = NotificationHelper.formatDurationShort(ev.startMillis, ev.endMillis),
+                subTime = "next: -28m",
+                style = draftCard,
+                cardStatus = ScheduleCardView.CardStatus.CURRENT
+            )
+        }
+
+        fun renderPickerRows() {
+            pickerList.removeAllViews()
+            scheduleList.forEachIndexed { idx, ev ->
+                val isSelected = idx == selectedEventIdx
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(8), dp(6), dp(8), dp(6))
+                    if (isSelected) {
+                        background = GradientDrawable().apply {
+                            setColor(Color.parseColor("#1D3B66"))
+                            cornerRadius = dp(8).toFloat()
+                            setStroke(dp(1), Color.parseColor("#38BDF8"))
+                        }
+                    }
+                    setOnClickListener {
+                        if (idx == selectedEventIdx) return@setOnClickListener
+                        onRequestSubTabSwitchGuard {
+                            selectedEventIdx = idx
+                            draftCard = MarginPrefs.getCardStyleForEvent(context, scheduleList[idx])
+                            isDirty = false
+                            renderCurrentSubTab()
+                        }
+                    }
+                }
+                row.addView(TextView(context).apply {
+                    text = if (isSelected) "▷" else " "
+                    setTextColor(Color.parseColor("#38BDF8"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTypeface(null, Typeface.BOLD)
+                    layoutParams = LinearLayout.LayoutParams(dp(18), ViewGroup.LayoutParams.WRAP_CONTENT)
+                })
+                row.addView(TextView(context).apply {
+                    text = ev.title
+                    setTextColor(if (isSelected) Color.WHITE else Color.parseColor("#94A3B8"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
+                    maxLines = 1
+                })
+                pickerList.addView(row)
+            }
+        }
+
+        renderPickerRows()
+        updateCardPreview()
+
+        // Scrollable Options Panel (Auto-Hide Scrollbar)
+        val optionsScroll = ScrollView(context).apply {
+            configureAutoHideScrollbar(this)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        val opts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(24))
+        }
+        optionsScroll.addView(opts)
+        root.addView(optionsScroll)
+
+        // 1. Mode Warna: Exclusive COLOUR vs GRADIENT
+        val modeRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val cbFlat = CheckBox(context).apply {
+            text = "COLOUR (1 Warna)"
+            setTextColor(Color.WHITE)
+            isChecked = draftCard.colorMode == CardStyleConfig.MODE_FLAT
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val cbGrad = CheckBox(context).apply {
+            text = "GRADIENT (2 Warna)"
+            setTextColor(Color.WHITE)
+            isChecked = draftCard.colorMode == CardStyleConfig.MODE_GRADIENT
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        modeRow.addView(cbFlat)
+        modeRow.addView(cbGrad)
+        opts.addView(modeRow)
+
+        val flatBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(6)
+            }
+        }
+        flatBox.addView(makeSmallLabel("Warna Flat (1 Warna)"))
+        flatBox.addView(buildColorSwatches(draftCard.flatColor) { picked ->
+            draftCard = draftCard.copy(flatColor = picked, colorMode = CardStyleConfig.MODE_FLAT)
+            isDirty = true
+            updateCardPreview()
+        })
+        flatBox.addView(createSecondaryButton("Auto-Color (Flat — Ikuti Emoji / Grup)") {
+            val ev = scheduleList[selectedEventIdx]
+            draftCard = draftCard.copy(
+                colorMode = CardStyleConfig.MODE_FLAT,
+                flatColor = MarginPrefs.autoFlatColorForTitle(ev.title)
+            )
+            isDirty = true
+            renderCurrentSubTab()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)).apply {
+                topMargin = dp(8)
+            }
+        })
+        opts.addView(flatBox)
+
+        val gradBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(8)
+            }
+        }
+        gradBox.addView(makeSmallLabel("5 Template Gaya Gradient"))
+        val gradNames = listOf("0° Horiz", "90° Vert", "45° Diag", "135° Diag", "Radial")
+        val gradTemplateRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        gradNames.forEachIndexed { i, label ->
+            val chip = makeMiniChip(label, draftCard.gradStyle == i) {
+                draftCard = draftCard.copy(gradStyle = i, colorMode = CardStyleConfig.MODE_GRADIENT)
+                isDirty = true
+                renderCurrentSubTab()
+            }
+            gradTemplateRow.addView(chip)
+        }
+        gradBox.addView(HorizontalScrollView(context).apply { addView(gradTemplateRow) })
+        gradBox.addView(makeSmallLabel("Color 1").apply { setPadding(0, dp(6), 0, 0) })
+        gradBox.addView(buildColorSwatches(draftCard.gradColor1) { picked ->
+            draftCard = draftCard.copy(gradColor1 = picked, colorMode = CardStyleConfig.MODE_GRADIENT)
+            isDirty = true
+            updateCardPreview()
+        })
+        gradBox.addView(makeSmallLabel("Color 2").apply { setPadding(0, dp(6), 0, 0) })
+        gradBox.addView(buildColorSwatches(draftCard.gradColor2) { picked ->
+            draftCard = draftCard.copy(gradColor2 = picked, colorMode = CardStyleConfig.MODE_GRADIENT)
+            isDirty = true
+            updateCardPreview()
+        })
+        opts.addView(gradBox)
+
+        fun applyExclusiveModeDimming() {
+            val isFlat = draftCard.colorMode == CardStyleConfig.MODE_FLAT
+            cbFlat.isChecked = isFlat
+            cbGrad.isChecked = !isFlat
+            setViewTreeEnabled(flatBox, isFlat)
+            flatBox.alpha = if (isFlat) 1f else 0.36f
+            setViewTreeEnabled(gradBox, !isFlat)
+            gradBox.alpha = if (!isFlat) 1f else 0.36f
+        }
+        applyExclusiveModeDimming()
+
+        cbFlat.setOnClickListener {
+            draftCard = draftCard.copy(colorMode = CardStyleConfig.MODE_FLAT)
+            isDirty = true
+            applyExclusiveModeDimming()
+            updateCardPreview()
+        }
+        cbGrad.setOnClickListener {
+            draftCard = draftCard.copy(colorMode = CardStyleConfig.MODE_GRADIENT)
+            isDirty = true
+            applyExclusiveModeDimming()
+            updateCardPreview()
+        }
+
+        // 2. Transparency Slider + Percentage top-right
+        opts.addView(buildSliderRow("Transparency", draftCard.transparencyPercent, 20, 100, "%") { v ->
+            draftCard = draftCard.copy(transparencyPercent = v)
+            isDirty = true
+            updateCardPreview()
+        })
+
+        // 3. Efek Glass 3D
+        opts.addView(CheckBox(context).apply {
+            text = "Efek Glass 3D (Bayangan dalam + Pantulan Kaca)"
+            setTextColor(Color.WHITE)
+            isChecked = draftCard.glass3d
+            setOnCheckedChangeListener { _, checked ->
+                draftCard = draftCard.copy(glass3d = checked)
+                isDirty = true
+                updateCardPreview()
+            }
+        })
+
+        // 4. Pengaturan Box Time
+        opts.addView(makeSectionHeader("Pengaturan Box Time"))
+        opts.addView(CheckBox(context).apply {
+            text = "Tampilkan durasi jadwal (menit/jam)"
+            setTextColor(Color.WHITE)
+            isChecked = draftCard.showDuration
+            setOnCheckedChangeListener { _, c ->
+                draftCard = draftCard.copy(showDuration = c)
+                isDirty = true
+                updateCardPreview()
+            }
+        })
+        opts.addView(CheckBox(context).apply {
+            text = "Tampilkan ikon jam"
+            setTextColor(Color.WHITE)
+            isChecked = draftCard.showClockIcon
+            setOnCheckedChangeListener { _, c ->
+                draftCard = draftCard.copy(showClockIcon = c)
+                isDirty = true
+                updateCardPreview()
+            }
+        })
+        opts.addView(CheckBox(context).apply {
+            text = "Tampilkan hitung mundur jadwal (baris bawah)"
+            setTextColor(Color.WHITE)
+            isChecked = draftCard.showNextCountdown
+            setOnCheckedChangeListener { _, c ->
+                draftCard = draftCard.copy(showNextCountdown = c)
+                isDirty = true
+                updateCardPreview()
+            }
+        })
+        opts.addView(makeSmallLabel("Warna Font Box Time"))
+        opts.addView(buildColorSwatches(draftCard.boxTimeTextColor, intArrayOf(
+            Color.WHITE, Color.parseColor("#FDE047"), Color.parseColor("#38BDF8"),
+            Color.parseColor("#00E676"), Color.parseColor("#FB7185")
+        )) { c ->
+            draftCard = draftCard.copy(boxTimeTextColor = c)
+            isDirty = true
+            updateCardPreview()
+        })
+
+        // 5. Corner Radius, Border & Glow, Tipografi, Toggle Deskripsi
+        opts.addView(makeSectionHeader("Bentuk, Border & Tipografi"))
+        opts.addView(buildSliderRow("Corner Radius", draftCard.cornerRadiusDp, 4, 32, "dp") { v ->
+            draftCard = draftCard.copy(cornerRadiusDp = v)
+            isDirty = true
+            updateCardPreview()
+        })
+        opts.addView(buildSliderRow("Ketebalan Border", draftCard.borderWidthDp, 0, 4, "dp") { v ->
+            draftCard = draftCard.copy(borderWidthDp = v)
+            isDirty = true
+            updateCardPreview()
+        })
+        opts.addView(makeSmallLabel("Warna Border / Neon Glow"))
+        opts.addView(buildColorSwatches(draftCard.borderColor) { c ->
+            draftCard = draftCard.copy(borderColor = c)
+            isDirty = true
+            updateCardPreview()
+        })
+
+        opts.addView(makeSmallLabel("Warna Teks Kartu").apply { setPadding(0, dp(8), 0, 0) })
+        val textModeRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(
+            CardStyleConfig.TEXT_AUTO to "Auto-Kontras",
+            CardStyleConfig.TEXT_WHITE to "Putih",
+            CardStyleConfig.TEXT_BLACK to "Hitam"
+        ).forEach { (mode, lbl) ->
+            textModeRow.addView(makeMiniChip(lbl, draftCard.textColorMode == mode) {
+                draftCard = draftCard.copy(textColorMode = mode)
+                isDirty = true
+                renderCurrentSubTab()
+            })
+        }
+        opts.addView(textModeRow)
+
+        opts.addView(makeSmallLabel("Ukuran Font").apply { setPadding(0, dp(8), 0, 0) })
+        val fontRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(
+            CardStyleConfig.FONT_SMALL to "Kecil",
+            CardStyleConfig.FONT_NORMAL to "Normal",
+            CardStyleConfig.FONT_LARGE to "Besar"
+        ).forEach { (mode, lbl) ->
+            fontRow.addView(makeMiniChip(lbl, draftCard.fontSizeMode == mode) {
+                draftCard = draftCard.copy(fontSizeMode = mode)
+                isDirty = true
+                renderCurrentSubTab()
+            })
+        }
+        opts.addView(fontRow)
+
+        opts.addView(CheckBox(context).apply {
+            text = "Tampilkan Deskripsi di Kartu Home"
+            setTextColor(Color.WHITE)
+            isChecked = draftCard.showDescription
+            setOnCheckedChangeListener { _, c ->
+                draftCard = draftCard.copy(showDescription = c)
+                isDirty = true
+                updateCardPreview()
+            }
+        })
+
+        // Aksi Cepat
+        opts.addView(createSecondaryButton("Terapkan ke Semua Jadwal dengan Judul Ini") {
+            val ev = scheduleList[selectedEventIdx]
+            MarginPrefs.saveCardStyleForEvent(context, ev, draftCard, applyToSimilarTitles = true)
+            isDirty = false
+            onSaved()
+            Toast.makeText(context, "Gaya diterapkan ke semua jadwal \"${ev.title}\"!", Toast.LENGTH_SHORT).show()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
+                topMargin = dp(10)
+            }
+        })
+
+        opts.addView(createSecondaryButton("Reset Kartu ke Default") {
+            val ev = scheduleList[selectedEventIdx]
+            MarginPrefs.resetCardStyleForEvent(context, ev)
+            draftCard = MarginPrefs.getCardStyleForEvent(context, ev)
+            isDirty = false
+            onSaved()
+            renderCurrentSubTab()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
+                topMargin = dp(8)
+            }
+        })
+
+        return root
+    }
+
+    // =========================================================================
+    // 2. SUB-MENU: PIL & MarginBar
+    // =========================================================================
+    private fun buildPilMarginBarPage(): View {
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setPadding(0, dp(14), 0, 0)
+        }
+
+        // Top Segmented Bar (PIL | MarginBar) with smooth sliding pill
+        root.addView(buildSegmentedToggle(currentPilOrBar) { newIdx ->
+            if (newIdx == currentPilOrBar) return@buildSegmentedToggle
+            onRequestSubTabSwitchGuard {
+                currentPilOrBar = newIdx
+                isDirty = false
+                renderCurrentSubTab()
+            }
+        })
+
+        val previewLabel = TextView(context).apply {
+            text = if (currentPilOrBar == 0) "Preview PIL" else "Preview MarginBar"
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(8)
+            }
+        }
+        root.addView(previewLabel)
+
+        // < 1/2 Phone Bezel Preview + Aurora + Centered Save Button
+        val previewBox = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(192))
+        }
+        val bezelView = PhoneBezelPreviewView(context).apply {
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        previewBox.addView(bezelView)
+
+        val btnSave = createSaveButton { saveCurrentDraft() }.apply {
+            layoutParams = FrameLayout.LayoutParams(dp(120), dp(38), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                bottomMargin = dp(4)
+            }
+        }
+        previewBox.addView(btnSave)
+        root.addView(previewBox)
+
+        val sampleEv = scheduleList.firstOrNull() ?: defaultPreviewEvents().first()
+        val cardColor = MarginPrefs.getCardStyleForEvent(context, sampleEv).flatColor
+
+        fun updateBezel() {
+            if (currentPilOrBar == 0) {
+                bezelView.setPillPreview(draftPill, cardColor, sampleEv.title)
+            } else {
+                bezelView.setMarginBarPreview(draftBar, cardColor, sampleEv.title)
+            }
+        }
+        updateBezel()
+
+        // Scrollable Options Panel (Auto-Hide Scrollbar)
+        val scroll = ScrollView(context).apply {
+            configureAutoHideScrollbar(this)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        val opts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(24))
+        }
+        scroll.addView(opts)
+        root.addView(scroll)
+
+        if (currentPilOrBar == 0) {
+            // #PIL OPTIONS
+            val posAndManual = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            val posCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f)
+            }
+            posCol.addView(makeSmallLabel("Position"))
+            val posRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf(
+                PillStyleConfig.POS_LEFT to "left",
+                PillStyleConfig.POS_CENTER to "center",
+                PillStyleConfig.POS_RIGHT to "right"
+            ).forEach { (pos, lbl) ->
+                val isSelected = draftPill.position == pos
+                val btn = TextView(context).apply {
+                    text = lbl
+                    gravity = Gravity.CENTER
+                    setTextColor(if (isSelected) Color.WHITE else Color.parseColor("#94A3B8"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
+                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                    elevation = if (isSelected) dp(6).toFloat() else 0f
+                    background = GradientDrawable().apply {
+                        setColor(if (isSelected) Color.parseColor("#2563EB") else Color.parseColor("#1E2430"))
+                        cornerRadius = dp(8).toFloat()
+                        setStroke(dp(1), if (isSelected) Color.parseColor("#93C5FD") else Color.parseColor("#334155"))
+                    }
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = dp(4)
+                    }
+                    setOnClickListener {
+                        draftPill = draftPill.copy(position = pos, offsetX = 0)
+                        isDirty = true
+                        renderCurrentSubTab()
+                    }
+                }
+                posRow.addView(btn)
+            }
+            posCol.addView(posRow)
+            posAndManual.addView(posCol)
+
+            // Manual 4-way arrow pad
+            posAndManual.addView(buildManualArrowPad(
+                onUp = { draftPill = draftPill.copy(offsetY = (draftPill.offsetY - 4).coerceAtLeast(-40)); isDirty = true; updateBezel() },
+                onDown = { draftPill = draftPill.copy(offsetY = (draftPill.offsetY + 4).coerceAtMost(120)); isDirty = true; updateBezel() },
+                onLeft = { draftPill = draftPill.copy(offsetX = (draftPill.offsetX - 6).coerceAtLeast(-100)); isDirty = true; updateBezel() },
+                onRight = { draftPill = draftPill.copy(offsetX = (draftPill.offsetX + 6).coerceAtMost(100)); isDirty = true; updateBezel() }
+            ))
+            opts.addView(posAndManual)
+
+            // Width & Length (20..100 with -10, -5, ▽, [val], △, +5, +10)
+            opts.addView(buildStepStepperRow("Width", draftPill.widthValue, 20, 100) { v ->
+                draftPill = draftPill.copy(widthValue = v); isDirty = true; updateBezel()
+            })
+            opts.addView(buildStepStepperRow("Length", draftPill.lengthValue, 20, 100) { v ->
+                draftPill = draftPill.copy(lengthValue = v); isDirty = true; updateBezel()
+            })
+
+            // Color mode: 1 Color / Gradient / Based on Kartu Home
+            opts.addView(makeSectionHeader("Warna PIL"))
+            val colorRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf(
+                PillStyleConfig.COLOR_FLAT to "1 Color",
+                PillStyleConfig.COLOR_GRADIENT to "Gradient",
+                PillStyleConfig.COLOR_CARD to "Ikuti Kartu Home"
+            ).forEach { (m, l) ->
+                colorRow.addView(makeMiniChip(l, draftPill.colorMode == m) {
+                    draftPill = draftPill.copy(colorMode = m); isDirty = true; renderCurrentSubTab()
+                })
+            }
+            opts.addView(HorizontalScrollView(context).apply { addView(colorRow) })
+
+            if (draftPill.colorMode != PillStyleConfig.COLOR_CARD) {
+                opts.addView(makeSmallLabel("Warna 1"))
+                opts.addView(buildColorSwatches(draftPill.color1) { c ->
+                    draftPill = draftPill.copy(color1 = c); isDirty = true; updateBezel()
+                })
+            }
+            if (draftPill.colorMode == PillStyleConfig.COLOR_GRADIENT) {
+                opts.addView(makeSmallLabel("Warna 2"))
+                opts.addView(buildColorSwatches(draftPill.color2) { c ->
+                    draftPill = draftPill.copy(color2 = c); isDirty = true; updateBezel()
+                })
+            }
+
+            // Konten Informasi Waktu
+            opts.addView(makeSectionHeader("Konten Informasi Waktu"))
+            val contentRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf(
+                PillStyleConfig.CONTENT_TITLE_REMAINING to "Judul + Sisa",
+                PillStyleConfig.CONTENT_DURATION to "Durasi",
+                PillStyleConfig.CONTENT_REMAINING to "Sisa Waktu",
+                PillStyleConfig.CONTENT_BOTH to "Keduanya"
+            ).forEach { (m, l) ->
+                contentRow.addView(makeMiniChip(l, draftPill.contentMode == m) {
+                    draftPill = draftPill.copy(contentMode = m); isDirty = true; renderCurrentSubTab()
+                })
+            }
+            opts.addView(HorizontalScrollView(context).apply { addView(contentRow) })
+
+            opts.addView(buildSliderRow("Transparansi PIL", draftPill.transparencyPercent, 30, 100, "%") { v ->
+                draftPill = draftPill.copy(transparencyPercent = v); isDirty = true; updateBezel()
+            })
+            opts.addView(buildSliderRow("Corner Radius", draftPill.cornerRadiusDp, 4, 36, "dp") { v ->
+                draftPill = draftPill.copy(cornerRadiusDp = v); isDirty = true; updateBezel()
+            })
+            opts.addView(buildSliderRow("Ukuran Font", draftPill.fontSizeSp, 9, 15, "sp") { v ->
+                draftPill = draftPill.copy(fontSizeSp = v); isDirty = true; updateBezel()
+            })
+            opts.addView(CheckBox(context).apply {
+                text = "Efek Neon Border / Shadow"
+                setTextColor(Color.WHITE)
+                isChecked = draftPill.neonBorder
+                setOnCheckedChangeListener { _, c ->
+                    draftPill = draftPill.copy(neonBorder = c); isDirty = true; updateBezel()
+                }
+            })
+            opts.addView(createSecondaryButton("Reset PIL ke Default") {
+                draftPill = PillStyleConfig(); isDirty = true; renderCurrentSubTab()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) }
+            })
+        } else {
+            // #MARGINBAR OPTIONS
+            val modelAndManual = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val modelCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f)
+            }
+            modelCol.addView(makeSmallLabel("Model MarginBar"))
+            val modelRow = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            listOf(
+                MarginBarStyleConfig.MODEL_FULL_WIDTH to "Ujung ke Ujung (Full-Width)",
+                MarginBarStyleConfig.MODEL_FLOATING to "Pil Panjang Mengambang"
+            ).forEach { (m, l) ->
+                modelRow.addView(makeMiniChip(l, draftBar.model == m) {
+                    draftBar = draftBar.copy(model = m); isDirty = true; renderCurrentSubTab()
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(6)
+                    }
+                })
+            }
+            modelCol.addView(modelRow)
+            modelAndManual.addView(modelCol)
+
+            modelAndManual.addView(buildManualArrowPad(
+                onUp = { draftBar = draftBar.copy(offsetY = (draftBar.offsetY + 4).coerceAtMost(100)); isDirty = true; updateBezel() },
+                onDown = { draftBar = draftBar.copy(offsetY = (draftBar.offsetY - 4).coerceAtLeast(-20)); isDirty = true; updateBezel() },
+                onLeft = { draftBar = draftBar.copy(offsetX = (draftBar.offsetX - 6).coerceAtLeast(-100)); isDirty = true; updateBezel() },
+                onRight = { draftBar = draftBar.copy(offsetX = (draftBar.offsetX + 6).coerceAtMost(100)); isDirty = true; updateBezel() }
+            ))
+            opts.addView(modelAndManual)
+
+            opts.addView(buildStepStepperRow("Width", draftBar.widthValue, 20, 100) { v ->
+                draftBar = draftBar.copy(widthValue = v); isDirty = true; updateBezel()
+            })
+            opts.addView(buildStepStepperRow("Length", draftBar.lengthValue, 20, 100) { v ->
+                draftBar = draftBar.copy(lengthValue = v); isDirty = true; updateBezel()
+            })
+
+            opts.addView(makeSectionHeader("Warna MarginBar"))
+            val barColorRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf(
+                MarginBarStyleConfig.COLOR_FLAT to "1 Color",
+                MarginBarStyleConfig.COLOR_GRADIENT to "Gradient",
+                MarginBarStyleConfig.COLOR_CARD to "Ikuti Kartu Home"
+            ).forEach { (m, l) ->
+                barColorRow.addView(makeMiniChip(l, draftBar.colorMode == m) {
+                    draftBar = draftBar.copy(colorMode = m); isDirty = true; renderCurrentSubTab()
+                })
+            }
+            opts.addView(HorizontalScrollView(context).apply { addView(barColorRow) })
+
+            if (draftBar.colorMode != MarginBarStyleConfig.COLOR_CARD) {
+                opts.addView(makeSmallLabel("Warna 1"))
+                opts.addView(buildColorSwatches(draftBar.color1) { c ->
+                    draftBar = draftBar.copy(color1 = c); isDirty = true; updateBezel()
+                })
+            }
+            if (draftBar.colorMode == MarginBarStyleConfig.COLOR_GRADIENT) {
+                opts.addView(makeSmallLabel("Warna 2"))
+                opts.addView(buildColorSwatches(draftBar.color2) { c ->
+                    draftBar = draftBar.copy(color2 = c); isDirty = true; updateBezel()
+                })
+            }
+
+            opts.addView(makeSectionHeader("Konten Teks (Wajib 1 Baris Auto-Resize)"))
+            val contentRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            listOf(
+                MarginBarStyleConfig.CONTENT_TITLE_ONLY to "Judul Saja",
+                MarginBarStyleConfig.CONTENT_TITLE_REMAINING to "Judul + Sisa Menit"
+            ).forEach { (m, l) ->
+                contentRow.addView(makeMiniChip(l, draftBar.contentMode == m) {
+                    draftBar = draftBar.copy(contentMode = m); isDirty = true; renderCurrentSubTab()
+                })
+            }
+            opts.addView(contentRow)
+
+            opts.addView(buildSliderRow("Transparansi (88% AMOLED / 100% Solid)", draftBar.transparencyPercent, 40, 100, "%") { v ->
+                draftBar = draftBar.copy(transparencyPercent = v); isDirty = true; updateBezel()
+            })
+            opts.addView(buildSliderRow("Corner Radius (Mode Floating)", draftBar.cornerRadiusDp, 0, 30, "dp") { v ->
+                draftBar = draftBar.copy(cornerRadiusDp = v); isDirty = true; updateBezel()
+            })
+            opts.addView(CheckBox(context).apply {
+                text = "Glow / Shadow Tipis"
+                setTextColor(Color.WHITE)
+                isChecked = draftBar.glowShadow
+                setOnCheckedChangeListener { _, c ->
+                    draftBar = draftBar.copy(glowShadow = c); isDirty = true; updateBezel()
+                }
+            })
+            opts.addView(createSecondaryButton("Reset MarginBar ke Default") {
+                draftBar = MarginBarStyleConfig(); isDirty = true; renderCurrentSubTab()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) }
+            })
+        }
+
+        return root
+    }
+
+    // =========================================================================
+    // 3. SUB-MENU: ALARM
+    // =========================================================================
+    private fun buildAlarmPage(): View {
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setPadding(0, dp(14), 0, 0)
+        }
+
+        // Top Label ALARM + Preview Alarm
+        val badge = TextView(context).apply {
+            text = "ALARM"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTypeface(null, Typeface.BOLD)
+            setPadding(dp(20), dp(6), dp(20), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1E3A8A"))
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1.2f.toInt()), Color.parseColor("#38BDF8"))
+            }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+        }
+        root.addView(badge)
+
+        root.addView(TextView(context).apply {
+            text = "Preview Alarm (Interaktif — Coba Geser Lingkaran Tunda)"
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(6)
+            }
+        })
+
+        // Full Phone Mockup Preview (1 full screen mini phone) + Save
+        val mockupFrame = FrameLayout(context).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0B0B0B"))
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(3), Color.parseColor("#475569"))
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(236), dp(290)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            clipToOutline = true
+        }
+
+        val mockInner = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(14), dp(14), dp(14), dp(12))
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+
+        val mockTopGroup = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        mockTopGroup.addView(TextView(context).apply {
+            text = "⏰"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            gravity = Gravity.CENTER
+        })
+        mockTopGroup.addView(TextView(context).apply {
+            text = "09:00 - 10:30"
+            setTextColor(Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+            setTypeface(null, Typeface.BOLD)
+        })
+        val tvMockMotivation = TextView(context).apply {
+            setTextColor(Color.parseColor("#00E676"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            gravity = Gravity.CENTER
+            maxLines = 2
+        }
+        mockTopGroup.addView(tvMockMotivation)
+        mockInner.addView(mockTopGroup)
+
+        mockInner.addView(TextView(context).apply {
+            text = "Deep Work Kotlin"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            maxLines = 2
+            setPadding(0, dp(6), 0, dp(6))
+        })
+
+        val mockDescBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_alarm_desc_box)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        val tvMockDesc = TextView(context).apply {
+            text = "Menyelesaikan implementasi MarginTime v2.0, cek performa overlay, dan uji alarm layar penuh tanpa distraksi."
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+            maxLines = 2
+        }
+        var mockExpanded = false
+        val tvMockExpand = TextView(context).apply {
+            text = "▼"
+            setTextColor(Color.parseColor("#FFB300"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            gravity = Gravity.END
+            setOnClickListener {
+                mockExpanded = !mockExpanded
+                tvMockDesc.maxLines = if (mockExpanded) 6 else 2
+                text = if (mockExpanded) "▲" else "▼"
+            }
+        }
+        mockDescBox.addView(tvMockDesc)
+        mockDescBox.addView(tvMockExpand)
+        mockInner.addView(mockDescBox)
+
+        // Spacer
+        mockInner.addView(View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        })
+
+        // Tombol Mulai Beraksen
+        mockInner.addView(TextView(context).apply {
+            text = "Mulai"
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#051B0E"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTypeface(null, Typeface.BOLD)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#00E676"))
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), Color.parseColor("#A7F3D0"))
+            }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34))
+        })
+
+        // Bar Tunda Interaktif
+        val mockSnoozeTrack = ChallengeSnoozeTrackView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
+                topMargin = dp(6)
+            }
+        }
+        mockInner.addView(mockSnoozeTrack)
+        mockupFrame.addView(mockInner)
+
+        // Top-Half Deep Red Warning Overlay inside Preview Mockup!
+        val mockWarningOverlay = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundResource(R.drawable.bg_alarm_warning_red)
+            setPadding(dp(12), dp(22), dp(12), dp(12))
+            alpha = 0f
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150), Gravity.TOP)
+        }
+        val tvMockWarning = TextView(context).apply {
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        mockWarningOverlay.addView(tvMockWarning)
+        mockupFrame.addView(mockWarningOverlay)
+
+        mockSnoozeTrack.onDragStateChanged = { dragging, _ ->
+            if (dragging) {
+                mockWarningOverlay.visibility = View.VISIBLE
+                mockWarningOverlay.animate().alpha(1f).setDuration(150L).start()
+                mockTopGroup.animate().alpha(0.08f).setDuration(150L).start()
+            } else {
+                mockWarningOverlay.animate().alpha(0f).setDuration(150L).withEndAction {
+                    mockWarningOverlay.visibility = View.GONE
+                }.start()
+                mockTopGroup.animate().alpha(1f).setDuration(150L).start()
+            }
+        }
+        mockSnoozeTrack.onSnoozeCompleted = {
+            Toast.makeText(context, "Trek tunda selesai! (+${draftAlarm.snoozeMinutes} menit)", Toast.LENGTH_SHORT).show()
+            mockSnoozeTrack.configure(draftAlarm.snoozeMinutes, randomizePattern = true)
+        }
+
+        fun updateAlarmMockup() {
+            tvMockMotivation.text = draftAlarm.motivationText
+            tvMockMotivation.visibility = if (draftAlarm.motivationText.isBlank()) View.GONE else View.VISIBLE
+            tvMockWarning.text = draftAlarm.warningText.ifBlank { AlarmCustomizeConfig.DEFAULT_WARNING }
+            mockSnoozeTrack.configure(draftAlarm.snoozeMinutes, randomizePattern = false)
+
+            when (draftAlarm.descriptionMode) {
+                AlarmCustomizeConfig.DESC_NONE -> mockDescBox.visibility = View.GONE
+                AlarmCustomizeConfig.DESC_HALF -> {
+                    mockDescBox.visibility = View.VISIBLE
+                    tvMockDesc.maxLines = 2
+                    tvMockExpand.visibility = View.VISIBLE
+                }
+                else -> {
+                    mockDescBox.visibility = View.VISIBLE
+                    tvMockDesc.maxLines = 6
+                    tvMockExpand.visibility = View.GONE
+                }
+            }
+        }
+        updateAlarmMockup()
+
+        root.addView(mockupFrame)
+
+        root.addView(createSaveButton { saveCurrentDraft() }.apply {
+            layoutParams = LinearLayout.LayoutParams(dp(136), dp(38)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(8)
+                bottomMargin = dp(4)
+            }
+        })
+
+        // Scrollable Alarm Customize Options (Auto-Hide Scrollbar)
+        val scroll = ScrollView(context).apply {
+            configureAutoHideScrollbar(this)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        val opts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(24))
+        }
+        scroll.addView(opts)
+        root.addView(scroll)
+
+        // 1. Dropdown Tampilan Deskripsi
+        opts.addView(makeSmallLabel("Tampilan Deskripsi di Layar Alarm"))
+        val descOptions = listOf(
+            "Tidak menampilkan deskripsi sama sekali",
+            "Menampilkan deskripsi separuh (+ panah ▼)",
+            "Menampilkan seluruh deskripsi"
+        )
+        val descSpinner = Spinner(context).apply {
+            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, descOptions)
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setSelection(
+                when (draftAlarm.descriptionMode) {
+                    AlarmCustomizeConfig.DESC_NONE -> 0
+                    AlarmCustomizeConfig.DESC_FULL -> 2
+                    else -> 1
+                },
+                false
+            )
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                    val newMode = when (pos) {
+                        0 -> AlarmCustomizeConfig.DESC_NONE
+                        2 -> AlarmCustomizeConfig.DESC_FULL
+                        else -> AlarmCustomizeConfig.DESC_HALF
+                    }
+                    if (newMode != draftAlarm.descriptionMode) {
+                        draftAlarm = draftAlarm.copy(descriptionMode = newMode)
+                        isDirty = true
+                        updateAlarmMockup()
+                    }
+                }
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
+        }
+        opts.addView(descSpinner)
+
+        // 2. Durasi Tunda (default 5 menit)
+        opts.addView(makeSmallLabel("Tunda ... menit (default 5 menit)").apply { setPadding(0, dp(10), 0, dp(4)) })
+        val etSnooze = EditText(context).apply {
+            setText(draftAlarm.snoozeMinutes.toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            addTextChangedListener(simpleTextWatcher { txt ->
+                val mins = txt.toIntOrNull()?.coerceIn(1, 60) ?: 5
+                if (mins != draftAlarm.snoozeMinutes) {
+                    draftAlarm = draftAlarm.copy(snoozeMinutes = mins)
+                    isDirty = true
+                    updateAlarmMockup()
+                }
+            })
+        }
+        opts.addView(etSnooze)
+
+        // 3. Isi Peringatan (maks 80 karakter)
+        opts.addView(makeSmallLabel("Isi Peringatan Tunda (maks 80 karakter)").apply { setPadding(0, dp(10), 0, dp(4)) })
+        val etWarning = EditText(context).apply {
+            setText(draftAlarm.warningText)
+            hint = AlarmCustomizeConfig.DEFAULT_WARNING
+            filters = arrayOf(InputFilter.LengthFilter(80))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            addTextChangedListener(simpleTextWatcher { txt ->
+                if (txt != draftAlarm.warningText) {
+                    draftAlarm = draftAlarm.copy(warningText = txt)
+                    isDirty = true
+                    updateAlarmMockup()
+                }
+            })
+        }
+        opts.addView(etWarning)
+
+        // 4. Kolom Motivasi (maks 60 karakter, default kosong)
+        opts.addView(makeSmallLabel("Teks Motivasi Opsional (maks 60 karakter, default kosong)").apply { setPadding(0, dp(10), 0, dp(4)) })
+        val etMotivation = EditText(context).apply {
+            setText(draftAlarm.motivationText)
+            hint = "Kosongkan jika tidak perlu…"
+            filters = arrayOf(InputFilter.LengthFilter(60))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            addTextChangedListener(simpleTextWatcher { txt ->
+                if (txt != draftAlarm.motivationText) {
+                    draftAlarm = draftAlarm.copy(motivationText = txt)
+                    isDirty = true
+                    updateAlarmMockup()
+                }
+            })
+        }
+        opts.addView(etMotivation)
+
+        return root
+    }
+
+    // =========================================================================
+    // UI HELPERS
+    // =========================================================================
+    private fun buildSegmentedToggle(activeIdx: Int, onSelect: (Int) -> Unit): View {
+        val wrapper = FrameLayout(context).apply {
+            setBackgroundResource(R.drawable.bg_segmented_track)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
+                setMargins(dp(56), 0, dp(16), 0)
+            }
+        }
+
+        val pillHighlight = View(context).apply {
+            setBackgroundResource(R.drawable.bg_segmented_pill)
+            layoutParams = FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        wrapper.addView(pillHighlight)
+
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+
+        val tab0 = TextView(context).apply {
+            text = "PIL"
+            gravity = Gravity.CENTER
+            setTextColor(if (activeIdx == 0) Color.WHITE else Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            setOnClickListener { onSelect(0) }
+        }
+        val tab1 = TextView(context).apply {
+            text = "MarginBar"
+            gravity = Gravity.CENTER
+            setTextColor(if (activeIdx == 1) Color.WHITE else Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            setOnClickListener { onSelect(1) }
+        }
+        row.addView(tab0)
+        row.addView(tab1)
+        wrapper.addView(row)
+
+        wrapper.post {
+            val halfW = (wrapper.width - dp(8)) / 2
+            pillHighlight.layoutParams = FrameLayout.LayoutParams(halfW, ViewGroup.LayoutParams.MATCH_PARENT)
+            pillHighlight.translationX = if (activeIdx == 0) 0f else halfW.toFloat()
+        }
+
+        return wrapper
+    }
+
+    private fun buildManualArrowPad(
+        onUp: () -> Unit,
+        onDown: () -> Unit,
+        onLeft: () -> Unit,
+        onRight: () -> Unit
+    ): View {
+        val col = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(10), 0, 0, 0)
+        }
+        col.addView(makeSmallLabel("Manual").apply { gravity = Gravity.CENTER })
+        col.addView(makeArrowBtn("△", onUp))
+        val mid = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        mid.addView(makeArrowBtn("◁", onLeft))
+        mid.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(dp(18), dp(1)) })
+        mid.addView(makeArrowBtn("▷", onRight))
+        col.addView(mid)
+        col.addView(makeArrowBtn("▽", onDown))
+        return col
+    }
+
+    private fun makeArrowBtn(symbol: String, onClick: () -> Unit): View {
+        return TextView(context).apply {
+            text = symbol
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1E293B"))
+                cornerRadius = dp(6).toFloat()
+                setStroke(dp(1), Color.parseColor("#475569"))
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(26)).apply {
+                setMargins(dp(2), dp(2), dp(2), dp(2))
+            }
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun buildStepStepperRow(
+        label: String,
+        initialVal: Int,
+        minVal: Int,
+        maxVal: Int,
+        onChange: (Int) -> Unit
+    ): View {
+        var value = initialVal
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(10)
+            }
+        }
+        row.addView(TextView(context).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT)
+        })
+
+        val tvVal = TextView(context).apply {
+            text = value.toString()
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#38BDF8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(dp(34), ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+
+        fun applyDelta(delta: Int) {
+            val next = (value + delta).coerceIn(minVal, maxVal)
+            if (next != value) {
+                value = next
+                tvVal.text = value.toString()
+                onChange(value)
+            }
+        }
+
+        row.addView(makeStepBtn("-10") { applyDelta(-10) })
+        row.addView(makeStepBtn("-5") { applyDelta(-5) })
+        row.addView(makeStepBtn("▽") { applyDelta(-1) })
+        row.addView(tvVal)
+        row.addView(makeStepBtn("△") { applyDelta(1) })
+        row.addView(makeStepBtn("+5") { applyDelta(5) })
+        row.addView(makeStepBtn("+10") { applyDelta(10) })
+
+        return row
+    }
+
+    private fun makeStepBtn(txt: String, onClick: () -> Unit): View {
+        return TextView(context).apply {
+            text = txt
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1E2430"))
+                cornerRadius = dp(6).toFloat()
+                setStroke(dp(1), Color.parseColor("#334155"))
+            }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(3)
+            }
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun buildColorSwatches(
+        selectedColor: Int,
+        palette: IntArray = swatchColors,
+        onPick: (Int) -> Unit
+    ): View {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        palette.forEach { col ->
+            val dot = View(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(col)
+                    setStroke(dp(if (col == selectedColor) 3 else 1), if (col == selectedColor) Color.WHITE else Color.parseColor("#475569"))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply {
+                    marginEnd = dp(8)
+                }
+                setOnClickListener { onPick(col) }
+            }
+            row.addView(dot)
+        }
+        return HorizontalScrollView(context).apply { addView(row) }
+    }
+
+    private fun buildSliderRow(
+        label: String,
+        initial: Int,
+        min: Int,
+        max: Int,
+        suffix: String,
+        onChanged: (Int) -> Unit
+    ): View {
+        val col = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(10)
+            }
+        }
+        val topRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        topRow.addView(TextView(context).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val tvPercent = TextView(context).apply {
+            text = "$initial$suffix"
+            setTextColor(Color.parseColor("#38BDF8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTypeface(null, Typeface.BOLD)
+        }
+        topRow.addView(tvPercent)
+        col.addView(topRow)
+
+        val seekBar = SeekBar(context).apply {
+            this.max = max - min
+            progress = (initial - min).coerceIn(0, max - min)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    val v = min + p
+                    tvPercent.text = "$v$suffix"
+                    if (fromUser) onChanged(v)
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        col.addView(seekBar)
+        return col
+    }
+
+    private fun makeMiniChip(label: String, active: Boolean, onClick: () -> Unit): View {
+        return TextView(context).apply {
+            text = label
+            setTextColor(if (active) Color.WHITE else Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+            background = GradientDrawable().apply {
+                setColor(if (active) Color.parseColor("#2563EB") else Color.parseColor("#1E2430"))
+                cornerRadius = dp(999).toFloat()
+                setStroke(dp(1), if (active) Color.parseColor("#60A5FA") else Color.parseColor("#334155"))
+            }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(6)
+            }
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun createSaveButton(onClick: () -> Unit): MaterialButton {
+        return MaterialButton(context).apply {
+            text = "Save"
+            isAllCaps = false
+            setTextColor(Color.parseColor("#051B0E"))
+            setBackgroundColor(Color.parseColor("#00E676"))
+            cornerRadius = dp(12)
+            setTypeface(null, Typeface.BOLD)
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun createSecondaryButton(label: String, onClick: () -> Unit): MaterialButton {
+        return MaterialButton(context).apply {
+            text = label
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#242424"))
+            cornerRadius = dp(12)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun makeSectionHeader(title: String): TextView = TextView(context).apply {
+        text = title.uppercase(Locale.getDefault())
+        setTextColor(Color.parseColor("#38BDF8"))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        setTypeface(null, Typeface.BOLD)
+        letterSpacing = 0.08f
+        setPadding(0, dp(14), 0, dp(4))
+    }
+
+    private fun makeSmallLabel(title: String): TextView = TextView(context).apply {
+        text = title
+        setTextColor(Color.parseColor("#A3A3A3"))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+    }
+
+    private fun setViewTreeEnabled(view: View, enabled: Boolean) {
+        view.isEnabled = enabled
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                setViewTreeEnabled(view.getChildAt(i), enabled)
+            }
+        }
+    }
+
+    private fun configureAutoHideScrollbar(scrollView: ScrollView) {
+        scrollView.isVerticalScrollBarEnabled = true
+        scrollView.isScrollbarFadingEnabled = true
+        scrollView.scrollBarFadeDuration = 400
+    }
+
+    private fun simpleTextWatcher(onText: (String) -> Unit): TextWatcher = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        override fun afterTextChanged(s: Editable?) { onText(s?.toString().orEmpty()) }
+    }
+
+    private fun formatIndonesianDate(millis: Long): String {
+        val locale = Locale("id", "ID")
+        val day = SimpleDateFormat("EEEE", locale).format(Date(millis))
+            .replaceFirstChar { it.uppercase(locale) }
+        val rest = SimpleDateFormat("dd MMMM yyyy", locale).format(Date(millis))
+            .uppercase(locale)
+        return "$day - $rest"
+    }
+
+    private fun defaultPreviewEvents(): List<CalendarEvent> {
+        val now = System.currentTimeMillis()
+        return listOf(
+            CalendarEvent(1L, "🟣 Deep Work Kotlin", "Fokus membangun fitur inti MarginTime v2.0", now, now + 60 * 60_000L, "sample_1"),
+            CalendarEvent(2L, "🟢 Review & Refactor", "Audit performa overlay dan sinkronisasi iCal", now + 90 * 60_000L, now + 135 * 60_000L, "sample_2"),
+            CalendarEvent(3L, "🔵 Riset Arsitektur", "Persiapan sprint dan dokumentasi rilis", now + 180 * 60_000L, now + 240 * 60_000L, "sample_3")
+        )
+    }
+}

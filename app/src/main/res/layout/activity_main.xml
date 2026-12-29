@@ -1,261 +1,352 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootFrame"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_primary"
-    android:fillViewport="true">
+    android:background="@color/bg_primary">
 
-    <LinearLayout
+    <!-- Ilusi Background Parallax -->
+    <View
+        android:id="@+id/parallaxBgLayer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="28dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="28dp">
+        android:layout_height="match_parent"
+        android:alpha="0.22"
+        android:background="@drawable/bg_aurora_blue_top" />
 
+    <!-- Konten Utama (di atas Bottom Navigation Bar permanen) -->
+    <FrameLayout
+        android:id="@+id/mainContentRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingBottom="104dp">
+
+        <!-- ======================================================= -->
+        <!-- HALAMAN 1: HOME (Stack Kartu Payment 3 Minggu)          -->
+        <!-- ======================================================= -->
         <LinearLayout
+            android:id="@+id/pageHome"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="match_parent"
+            android:orientation="vertical">
 
-            <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginEnd="12dp"
-                android:contentDescription="@string/app_name"
-                android:src="@android:drawable/ic_lock_idle_alarm"
-                app:tint="@color/accent_primary" />
+            <!-- Area Gradasi LED Atas + Pull-to-Refresh + Logo Refresh Bersyarat -->
+            <FrameLayout
+                android:id="@+id/homePullRefreshZone"
+                android:layout_width="match_parent"
+                android:layout_height="68dp"
+                android:background="@drawable/bg_top_led_gradient">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <LinearLayout
+                <TextView
+                    android:id="@+id/tvRefreshIndicator"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal|top"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_pill"
+                    android:paddingStart="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="4dp"
+                    android:text="↻ Tarik untuk refresh"
+                    android:textColor="@color/accent_yellow"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvHomeDateHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal|bottom"
+                    android:layout_marginBottom="4dp"
+                    android:letterSpacing="0.06"
+                    android:text="Selasa - 06 JANUARI 2027"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <!-- Tumpukan Kartu Jadwal (Scroll Reveal, Snap, Zoom In, Edge Blur) -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvHomeCards"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:overScrollMode="never"
+                    android:paddingStart="18dp"
+                    android:paddingTop="76dp"
+                    android:paddingEnd="18dp"
+                    android:paddingBottom="76dp" />
+
+                <TextView
+                    android:id="@+id/tvHomeEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:padding="28dp"
+                    android:text="Belum ada jadwal pada rentang 3 minggu.\nMasukkan link iCal di Settings → DATA atau aktifkan izin Kalender."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <!-- Baris Informasi Bawah: Kiri = Selanjutnya Neon | Kanan = FAB Panah Dinamis -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tvHomeNextTitle"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/app_name"
-                        android:textColor="@color/text_primary"
-                        android:textSize="24sp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:shadowColor="#AA00E676"
+                        android:shadowDx="0"
+                        android:shadowDy="0"
+                        android:shadowRadius="10"
+                        android:text="Selanjutnya : -"
+                        android:textColor="#E2FCEB"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvAppVersion"
+                        android:id="@+id/tvHomeNextCountdown"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:textColor="@color/accent_primary"
+                        android:shadowColor="#AA38BDF8"
+                        android:shadowDx="0"
+                        android:shadowDy="0"
+                        android:shadowRadius="10"
+                        android:text="⏱ -"
+                        android:textColor="@color/accent_blue"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/app_subtitle"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:id="@+id/fabReturnCurrent"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_fab_neon"
+                    android:elevation="6dp"
+                    android:gravity="center"
+                    android:text="↑"
+                    android:textColor="@color/accent_yellow"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- ======================================================= -->
+        <!-- HALAMAN 2: CUSTOMIZE (CARD | PIL & MarginBar | ALARM)   -->
+        <!-- ======================================================= -->
+        <FrameLayout
+            android:id="@+id/pageCustomize"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <!-- ======================================================= -->
+        <!-- HALAMAN 3: SETTINGS (PIL & MarginBar | ALARM | DATA)    -->
+        <!-- ======================================================= -->
+        <FrameLayout
+            android:id="@+id/pageSettings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+    <!-- Bottom Navigation Bar 3 Kartu Permanen + Aurora Melengkung -->
+    <com.margintime.app.AuroraNavView
+        android:id="@+id/auroraNavView"
+        android:layout_width="match_parent"
+        android:layout_height="112dp"
+        android:layout_gravity="bottom" />
+
+    <!-- Tombol Sidebar (≡) Permanen di Pojok Kiri Atas di SELURUH Halaman -->
+    <TextView
+        android:id="@+id/btnSidebar"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_pill"
+        android:elevation="8dp"
+        android:gravity="center"
+        android:text="≡"
+        android:textColor="@color/text_primary"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <!-- Backdrop Sidebar (Klik untuk menutup) -->
+    <View
+        android:id="@+id/sidebarBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="#B006080D"
+        android:clickable="true"
+        android:elevation="12dp"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <!-- Panel Sidebar (1/3 Lebar Layar — Geser Kiri ke Kanan) -->
+    <LinearLayout
+        android:id="@+id/sidebarPanel"
+        android:layout_width="150dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="#F0161B24"
+        android:elevation="14dp"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="24dp"
+        android:visibility="gone">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="10dp"
-            android:letterSpacing="0.08"
-            android:text="@string/section_status"
-            android:textAllCaps="true"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
+            android:text="@string/app_name"
+            android:textColor="@color/accent_primary"
+            android:textSize="18sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSidebarVersion"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="v2.0.1"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="14dp"
+            android:background="@color/stroke_subtle" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.08"
+            android:text="ROADMAP"
+            android:textColor="@color/accent_blue"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="4dp"
+            android:padding="10dp"
+            android:text="• Custom nada alarm per jadwal\n• Widget Home Screen\n• Statistik fokus mingguan\n• Sinkronisasi multi-kalender"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Proteksi Alert Belum Save (Menonaktifkan semua tombol kecuali Save & Lupakan) -->
+    <FrameLayout
+        android:id="@+id/unsavedOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#CC05070B"
+        android:clickable="true"
+        android:elevation="20dp"
+        android:focusable="true"
+        android:padding="28dp"
+        android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="center"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingTop="16dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="16dp">
+            android:padding="20dp">
 
             <TextView
-                android:id="@+id/tvTodayCount"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:text="Perubahan Belum Disimpan"
+                android:textColor="@color/accent_yellow"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tvNextEvent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="3dp"
+                android:text="Anda memiliki perubahan kustomisasi yang belum disimpan. Simpan perubahan sebelum berpindah halaman?"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/tvServiceStatus"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:layout_marginTop="18dp"
+                android:orientation="horizontal">
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="12dp"
-                android:background="@color/stroke_subtle" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnUnsavedDiscard"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:text="Lupakan"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    app:backgroundTint="@color/bg_button_secondary"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/stroke_subtle"
+                    app:strokeWidth="1dp" />
 
-            <TextView
-                android:id="@+id/tvStatusCalendarNotif"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tvStatusOverlay"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tvStatusFullScreen"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tvStatusBattery"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textSize="13sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnUnsavedSave"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="Save"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_on_accent"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/accent_primary"
+                    app:cornerRadius="12dp" />
+            </LinearLayout>
         </LinearLayout>
+    </FrameLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="10dp"
-            android:letterSpacing="0.08"
-            android:text="@string/section_permissions"
-            android:textAllCaps="true"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPermCalendarNotif"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:gravity="start|center_vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="@string/btn_perm_calendar_notif"
-            android:textAllCaps="false"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            app:backgroundTint="@color/bg_button_secondary"
-            app:cornerRadius="12dp"
-            app:strokeColor="@color/stroke_subtle"
-            app:strokeWidth="1dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPermOverlay"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="10dp"
-            android:gravity="start|center_vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="@string/btn_perm_overlay"
-            android:textAllCaps="false"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            app:backgroundTint="@color/bg_button_secondary"
-            app:cornerRadius="12dp"
-            app:strokeColor="@color/stroke_subtle"
-            app:strokeWidth="1dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPermFullScreen"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="10dp"
-            android:gravity="start|center_vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="@string/btn_perm_fullscreen"
-            android:textAllCaps="false"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            app:backgroundTint="@color/bg_button_secondary"
-            app:cornerRadius="12dp"
-            app:strokeColor="@color/stroke_subtle"
-            app:strokeWidth="1dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPermBattery"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="10dp"
-            android:gravity="start|center_vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="@string/btn_perm_battery"
-            android:textAllCaps="false"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            app:backgroundTint="@color/bg_button_secondary"
-            app:cornerRadius="12dp"
-            app:strokeColor="@color/stroke_subtle"
-            app:strokeWidth="1dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSyncActivate"
-            android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:layout_marginTop="24dp"
-            android:text="@string/btn_sync_activate"
-            android:textAllCaps="false"
-            android:textColor="@color/text_on_accent"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/accent_primary"
-            app:cornerRadius="14dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCheckUpdate"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:text="@string/btn_check_update"
-            android:textAllCaps="false"
-            android:textColor="@color/accent_primary"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/bg_card"
-            app:cornerRadius="12dp"
-            app:strokeColor="@color/accent_primary_dark"
-            app:strokeWidth="1dp" />
-
-    </LinearLayout>
-</ScrollView>
+</FrameLayout>

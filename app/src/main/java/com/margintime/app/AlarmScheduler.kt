@@ -11,13 +11,17 @@ object AlarmScheduler {
 
     const val EXTRA_EVENT_ID = "extra_event_id"
     const val EXTRA_EVENT_TITLE = "extra_event_title"
+    const val EXTRA_EVENT_DESC = "extra_event_desc"
     const val EXTRA_EVENT_START = "extra_event_start"
     const val EXTRA_EVENT_END = "extra_event_end"
     const val EXTRA_IS_SNOOZE = "extra_is_snooze"
+    const val EXTRA_REPLAY_REMAINING = "extra_replay_remaining"
+    const val EXTRA_IS_TEST = "extra_is_test"
 
     private const val REQUEST_CODE_EVENT_ALARM = 1001
     private const val REQUEST_CODE_SNOOZE_ALARM = 1002
     private const val REQUEST_CODE_SHOW_INTENT = 1003
+    private const val REQUEST_CODE_REPLAY_ALARM = 1004
 
     fun scheduleNextEventAlarm(
         context: Context,
@@ -29,15 +33,20 @@ object AlarmScheduler {
             return null
         }
 
+        val settings = MarginPrefs.getSettings(context)
+        val replayCount = if (settings.replayEnabled) settings.replayMaxCount else 0
+
         scheduleExactAlarmClock(
             context = context,
             triggerAtMillis = nextEvent.startMillis,
             requestCode = REQUEST_CODE_EVENT_ALARM,
             eventId = nextEvent.id,
             title = nextEvent.title,
+            description = nextEvent.description,
             startMillis = nextEvent.startMillis,
             endMillis = nextEvent.endMillis,
-            isSnooze = false
+            isSnooze = false,
+            replayRemaining = replayCount
         )
         return nextEvent
     }
@@ -45,22 +54,50 @@ object AlarmScheduler {
     fun scheduleSnooze(
         context: Context,
         title: String,
+        description: String,
         eventStartMillis: Long,
         eventEndMillis: Long,
-        minutes: Int = 5
+        minutes: Int = MarginPrefs.getAlarmCustom(context).snoozeMinutes
     ): Long {
-        val triggerAtMillis = System.currentTimeMillis() + minutes * 60_000L
+        val triggerAtMillis = System.currentTimeMillis() + minutes.coerceIn(1, 60) * 60_000L
         scheduleExactAlarmClock(
             context = context,
             triggerAtMillis = triggerAtMillis,
             requestCode = REQUEST_CODE_SNOOZE_ALARM,
             eventId = -1L,
             title = title,
+            description = description,
             startMillis = eventStartMillis,
             endMillis = eventEndMillis,
-            isSnooze = true
+            isSnooze = true,
+            replayRemaining = 0
         )
         return triggerAtMillis
+    }
+
+    fun scheduleReplay(
+        context: Context,
+        title: String,
+        description: String,
+        eventStartMillis: Long,
+        eventEndMillis: Long,
+        intervalMinutes: Int,
+        remainingCount: Int
+    ) {
+        if (remainingCount <= 0) return
+        val triggerAtMillis = System.currentTimeMillis() + intervalMinutes.coerceIn(1, 30) * 60_000L
+        scheduleExactAlarmClock(
+            context = context,
+            triggerAtMillis = triggerAtMillis,
+            requestCode = REQUEST_CODE_REPLAY_ALARM,
+            eventId = -2L,
+            title = title,
+            description = description,
+            startMillis = eventStartMillis,
+            endMillis = eventEndMillis,
+            isSnooze = false,
+            replayRemaining = remainingCount
+        )
     }
 
     fun cancelEventAlarm(context: Context) {
@@ -86,9 +123,11 @@ object AlarmScheduler {
         requestCode: Int,
         eventId: Long,
         title: String,
+        description: String,
         startMillis: Long,
         endMillis: Long,
-        isSnooze: Boolean
+        isSnooze: Boolean,
+        replayRemaining: Int
     ) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
 
@@ -105,9 +144,11 @@ object AlarmScheduler {
             action = ACTION_TRIGGER_ALARM
             putExtra(EXTRA_EVENT_ID, eventId)
             putExtra(EXTRA_EVENT_TITLE, title)
+            putExtra(EXTRA_EVENT_DESC, description)
             putExtra(EXTRA_EVENT_START, startMillis)
             putExtra(EXTRA_EVENT_END, endMillis)
             putExtra(EXTRA_IS_SNOOZE, isSnooze)
+            putExtra(EXTRA_REPLAY_REMAINING, replayRemaining)
         }
 
         val operationIntent = PendingIntent.getBroadcast(

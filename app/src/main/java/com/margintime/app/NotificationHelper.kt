@@ -25,6 +25,7 @@ object NotificationHelper {
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val settings = MarginPrefs.getSettings(context)
 
         val overlayChannel = NotificationChannel(
             CHANNEL_OVERLAY_ID,
@@ -41,10 +42,9 @@ object NotificationHelper {
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = context.getString(R.string.channel_alarm_desc)
-            setBypassDnd(true)
+            setBypassDnd(settings.bypassDnd)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            enableVibration(true)
-            // Audio alarm diputar secara eksplisit oleh AlarmActivity agar tidak terjadi suara ganda.
+            enableVibration(settings.vibrateOnAlarm)
             setSound(null, null)
         }
 
@@ -145,6 +145,29 @@ object NotificationHelper {
         if (startMillis <= 0L || endMillis <= 0L) {
             return "Waktunya mulai sekarang"
         }
-        return "${formatTime(startMillis)} – ${formatTime(endMillis)}"
+        return "${formatTime(startMillis)} - ${formatTime(endMillis)}"
+    }
+
+    fun formatDurationShort(startMillis: Long, endMillis: Long): String {
+        val mins = ((endMillis - startMillis).coerceAtLeast(60_000L) / 60_000L).toInt()
+        val h = mins / 60
+        val m = mins % 60
+        return when {
+            h > 0 && m > 0 -> "${h}j ${m}m"
+            h > 0 -> "${h}j"
+            else -> "${m}m"
+        }
+    }
+
+    fun formatCountdownShort(diffMillis: Long): String {
+        val totalMins = ((diffMillis.coerceAtLeast(0L) + 59_999L) / 60_000L).toInt()
+        val h = totalMins / 60
+        val m = totalMins % 60
+        return when {
+            h >= 24 -> "-${h / 24}h"
+            h > 0 && m > 0 -> "-${h}j ${m}m"
+            h > 0 -> "-${h}j"
+            else -> "-${m}m"
+        }
     }
 }
