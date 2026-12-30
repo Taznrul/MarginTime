@@ -60,6 +60,7 @@ class ChallengeSnoozeTrackView @JvmOverloads constructor(
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
+        fontFeatureSettings = "tnum"
     }
 
     private val barRect = RectF()
@@ -182,8 +183,8 @@ class ChallengeSnoozeTrackView @JvmOverloads constructor(
         bgPaint.shader = LinearGradient(
             0f, 0f, w, h,
             intArrayOf(
-                if (isDragging) Color.parseColor("#2A1215") else Color.parseColor("#1D222B"),
-                if (isDragging) Color.parseColor("#180C0E") else Color.parseColor("#141820")
+                if (isDragging) Color.parseColor("#241114") else Color.parseColor("#181A1F"),
+                if (isDragging) Color.parseColor("#160B0D") else Color.parseColor("#121418")
             ),
             null,
             Shader.TileMode.CLAMP
@@ -191,11 +192,11 @@ class ChallengeSnoozeTrackView @JvmOverloads constructor(
         canvas.drawRoundRect(barRect, radius, radius, bgPaint)
         bgPaint.shader = null
 
-        borderPaint.strokeWidth = dp(1.8f)
+        borderPaint.strokeWidth = dp(1.5f)
         borderPaint.color = when {
             isOffTrack -> Color.parseColor("#FF1744")
             isDragging -> Color.parseColor("#F59E0B")
-            else -> Color.parseColor("#475569")
+            else -> Color.argb(46, 237, 237, 239)
         }
         canvas.drawRoundRect(barRect, radius, radius, borderPaint)
 

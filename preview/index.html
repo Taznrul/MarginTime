@@ -3,71 +3,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MarginTime v2.0 — Interactive Web Preview</title>
+  <title>MarginTime v2.0 — Interactive Preview</title>
   <style>
     :root {
-      --bg-page: #07090d;
-      --bg-primary: #121212;
-      --bg-card: #1e1e1e;
-      --bg-secondary: #242424;
-      --bg-alarm: #0b0b0b;
-      --stroke: #2e2e2e;
-      --text-primary: #f5f5f5;
-      --text-secondary: #a3a3a3;
+      /* Refined Graphite / Obsidian Neutral Ramp (Synced 1:1 with colors.xml) */
+      --bg-page: #08090b;
+      --bg-deepest: #0c0d10;
+      --bg-primary: #111215;
+      --bg-card: #181a1f;
+      --bg-raised: #21242b;
+      --bg-alarm: #0a0b0e;
+
+      /* Quiet Hairlines */
+      --hairline: rgba(237, 237, 239, 0.08);
+      --hairline-strong: rgba(237, 237, 239, 0.16);
+
+      /* Three Text Roles */
+      --text-primary: #ededef;
+      --text-secondary: #9c9ea6;
+      --text-muted: #747781;
+      --text-on-accent: #07160d;
+
+      /* Purposeful Accents & Semantic Colors */
       --accent-green: #00e676;
-      --accent-green-dark: #00c853;
+      --accent-green-soft: #4cc38a;
       --accent-blue: #38bdf8;
+      --accent-blue-fill: #1d4ed8;
       --accent-yellow: #facc15;
-      --accent-amber: #ffb300;
+      --accent-alarm: #f59e0b;
       --danger-red: #ff1744;
       --danger-dark: #d50000;
+
+      /* Single Unified Motion Curve */
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at top, #151b26 0%, var(--bg-page) 65%);
+      background: radial-gradient(circle at 50% 0%, #15171c 0%, var(--bg-page) 64%);
       color: var(--text-primary);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px 12px 32px;
-      gap: 14px;
+      padding: 20px 12px 32px;
+      gap: 16px;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .top-meta { text-align: center; max-width: 420px; }
-    .top-meta h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; }
-    .top-meta p { font-size: 11.5px; color: var(--text-secondary); margin-top: 3px; }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    .top-meta { text-align: center; max-width: 400px; }
+    .top-meta h1 { font-size: 16px; font-weight: 600; color: var(--text-primary); letter-spacing: 0; }
+    .top-meta p { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
 
     /* Responsive Vertical Phone Frame */
     .phone-frame {
       position: relative;
       width: 100%;
       max-width: 396px;
-      height: min(812px, 84vh);
+      height: min(816px, 84vh);
       min-height: 640px;
       background: var(--bg-primary);
-      border-radius: 38px;
-      border: 8px solid #20252e;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+      border-radius: 36px;
+      border: 8px solid #1d2026;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.72), inset 0 0 0 1px var(--hairline);
       overflow: hidden;
       display: flex;
       flex-direction: column;
       user-select: none;
     }
 
-    /* Parallax background illusion */
+    /* Subtle Neutral Tonal Parallax Backdrop (No competing color blobs) */
     .parallax-bg {
       position: absolute;
-      inset: -10% -20%;
+      inset: -8% -16%;
       pointer-events: none;
-      background:
-        radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.14), transparent 42%),
-        radial-gradient(circle at 50% 20%, rgba(250, 204, 21, 0.11), transparent 45%),
-        radial-gradient(circle at 80% 15%, rgba(0, 230, 118, 0.14), transparent 42%);
-      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      background: radial-gradient(circle at 50% 18%, rgba(237, 237, 239, 0.045), transparent 56%);
+      transition: transform 320ms var(--ease);
       z-index: 0;
     }
 
@@ -80,32 +95,32 @@
       align-items: center;
       justify-content: space-between;
       font-size: 11px;
-      font-weight: 600;
-      color: #b4becb;
+      font-weight: 500;
+      color: var(--text-secondary);
       flex-shrink: 0;
     }
-    .status-notch { width: 76px; height: 15px; background: #05070a; border-radius: 999px; }
+    .status-notch { width: 76px; height: 16px; background: #07080a; border-radius: 999px; }
 
     /* Live System Overlays Inside Phone Frame (PIL & MarginBar) */
     .live-pill {
       position: absolute;
-      top: 34px;
+      top: 32px;
       z-index: 32;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 4px 10px;
-      font-weight: 700;
+      gap: 8px;
+      padding: 4px 12px;
+      font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      transition: all 0.22s ease;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
       pointer-events: none;
     }
     .live-pill.clickable { pointer-events: auto; cursor: pointer; }
-    .live-pill.hidden { opacity: 0; transform: scale(0.85); pointer-events: none; }
-    .live-pill-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .live-pill.hidden { opacity: 0; transform: scale(0.92); pointer-events: none; }
+    .live-pill-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 
     .live-marginbar {
       position: absolute;
@@ -116,39 +131,41 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 4px 12px;
-      font-weight: 700;
+      gap: 8px;
+      padding: 4px 16px;
+      font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      transition: all 0.22s ease;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
       pointer-events: none;
     }
-    .live-marginbar.hidden { opacity: 0; transform: translate(-50%, 14px); }
+    .live-marginbar.hidden { opacity: 0; transform: translate(-50%, 12px); }
 
     /* Permanent Top-Left Sidebar Button (≡) */
     .sidebar-trigger {
       position: absolute;
-      top: 34px;
-      left: 10px;
+      top: 32px;
+      left: 12px;
       z-index: 40;
       width: 40px;
       height: 40px;
       border-radius: 999px;
-      border: 1px solid #3a4352;
-      background: rgba(24, 29, 38, 0.9);
+      border: 1px solid var(--hairline-strong);
+      background: rgba(24, 26, 31, 0.92);
       color: var(--text-primary);
-      font-size: 20px;
-      font-weight: 700;
+      font-size: 18px;
+      font-weight: 500;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      transition: background-color 150ms var(--ease), transform 120ms var(--ease);
     }
+    .sidebar-trigger:hover { background: var(--bg-raised); }
+    .sidebar-trigger:active { transform: scale(0.96); }
 
-    /* Main Canvas (Blurred when sidebar or unsaved modal opens) */
+    /* Main Canvas */
     .phone-stage {
       position: relative;
       z-index: 2;
@@ -156,23 +173,22 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      transition: filter 0.24s ease;
+      transition: filter 220ms var(--ease);
     }
-    .phone-stage.blurred { filter: blur(6px) brightness(0.6); pointer-events: none; }
+    .phone-stage.blurred { filter: blur(6px) brightness(0.55); pointer-events: none; }
 
-    /* Horizontal Single-Sheet Canvas */
     .canvas-viewport {
       position: relative;
       flex: 1;
       overflow: hidden;
-      padding-bottom: 108px;
+      padding-bottom: 112px;
     }
 
     .canvas-track {
       display: flex;
       width: 300%;
       height: 100%;
-      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 320ms var(--ease);
     }
 
     .main-page {
@@ -184,21 +200,17 @@
       position: relative;
     }
 
-    /* Auto-Hide Custom Scrollbar */
+    /* Auto-Hide Scrollbar */
     .auto-scroll {
       overflow-y: auto;
       scrollbar-width: thin;
       scrollbar-color: transparent transparent;
     }
-    .auto-scroll.scrolling { scrollbar-color: rgba(148, 163, 184, 0.55) transparent; }
-    .auto-scroll::-webkit-scrollbar { width: 5px; }
+    .auto-scroll.scrolling { scrollbar-color: rgba(156, 158, 166, 0.45) transparent; }
+    .auto-scroll::-webkit-scrollbar { width: 4px; }
     .auto-scroll::-webkit-scrollbar-track { background: transparent; }
-    .auto-scroll::-webkit-scrollbar-thumb {
-      background: transparent;
-      border-radius: 999px;
-      transition: background 0.3s ease;
-    }
-    .auto-scroll.scrolling::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.65); }
+    .auto-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+    .auto-scroll.scrolling::-webkit-scrollbar-thumb { background: rgba(156, 158, 166, 0.55); }
 
     /* ====================================================== */
     /* HOME PAGE                                              */
@@ -206,7 +218,7 @@
     .home-led-top {
       height: 64px;
       flex-shrink: 0;
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.48) 0%, rgba(250, 204, 21, 0.14) 55%, rgba(18, 18, 18, 0) 100%);
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.32) 0%, rgba(250, 204, 21, 0.1) 55%, rgba(17, 18, 21, 0) 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -218,24 +230,22 @@
     .refresh-pill {
       position: absolute;
       top: 8px;
-      padding: 3px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(18, 22, 30, 0.92);
-      border: 1px solid rgba(250, 204, 21, 0.7);
+      background: rgba(24, 26, 31, 0.94);
+      border: 1px solid rgba(250, 204, 21, 0.48);
       color: var(--accent-yellow);
-      font-size: 10.5px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
       display: none;
-      animation: pulseRefresh 1.4s ease-in-out infinite;
     }
     .refresh-pill.visible { display: inline-flex; align-items: center; gap: 4px; }
-    @keyframes pulseRefresh { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 
     .date-header {
-      font-size: 13.5px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
       color: var(--text-primary);
     }
 
@@ -243,7 +253,7 @@
       flex: 1;
       overflow-y: auto;
       scroll-snap-type: y mandatory;
-      padding: 86px 16px 86px;
+      padding: 76px 16px 76px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -254,25 +264,25 @@
     /* Schedule Payment Card */
     .sched-card {
       position: relative;
-      min-height: 174px;
-      padding: 15px;
+      min-height: 176px;
+      padding: 16px;
       scroll-snap-align: center;
       overflow: hidden;
       flex-shrink: 0;
-      transition: transform 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+      transition: transform 200ms var(--ease), opacity 200ms var(--ease);
     }
     .sched-card.glass-3d::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(128deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 36%, transparent 45%, rgba(0,0,0,0.28) 100%);
+      background: linear-gradient(128deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.05) 36%, transparent 46%, rgba(0,0,0,0.26) 100%);
       pointer-events: none;
     }
     .sched-card.glass-3d::after {
       content: "";
       position: absolute;
-      top: 0; left: 10%; right: 10%; height: 1.5px;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+      top: 0; left: 10%; right: 10%; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.52), transparent);
       pointer-events: none;
     }
     .card-top-row {
@@ -281,33 +291,39 @@
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
-    .card-title { font-weight: 800; line-height: 1.2; word-break: break-word; }
-    .card-desc { position: relative; z-index: 1; margin-top: 10px; line-height: 1.4; opacity: 0.88; }
+    .card-title { font-weight: 600; line-height: 1.25; word-break: break-word; }
+    .card-desc { position: relative; z-index: 1; margin-top: 12px; line-height: 1.45; opacity: 0.86; }
 
     .box-time {
       flex-shrink: 0;
-      min-width: 74px;
+      min-width: 76px;
       padding: 6px 8px;
-      border-radius: 11px;
-      background: rgba(0, 0, 0, 0.42);
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 10px;
+      background: rgba(8, 10, 14, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       text-align: center;
-      font-weight: 700;
+      font-weight: 500;
       line-height: 1.3;
     }
-    .box-time .bt-row1 { font-size: 11.5px; }
-    .box-time .bt-row2 { font-size: 10px; opacity: 0.88; margin-top: 2px; }
+    .box-time .bt-row1 {
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .box-time .bt-row2 { font-size: 10.5px; opacity: 0.84; margin-top: 2px; }
 
     .home-bottom-info {
-      height: 46px;
+      height: 52px;
       flex-shrink: 0;
       padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
     }
     .next-neon-wrap {
       flex: 1;
@@ -318,44 +334,43 @@
       gap: 8px;
     }
     .next-neon-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #e6ffef;
-      text-shadow: 0 0 10px rgba(0, 230, 118, 0.72);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-shadow: 0 0 8px rgba(0, 230, 118, 0.45);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .next-neon-count {
-      font-size: 11.5px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--accent-blue);
-      text-shadow: 0 0 10px rgba(56, 189, 248, 0.78);
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
       flex-shrink: 0;
     }
     .fab-return {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
-      border: 1.8px solid var(--accent-yellow);
-      background: #1e293b;
+      border: 1.5px solid var(--accent-yellow);
+      background: var(--bg-card);
       color: var(--accent-yellow);
-      font-size: 17px;
-      font-weight: 800;
+      font-size: 16px;
+      font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
       flex-shrink: 0;
     }
-    .fab-return.hidden { opacity: 0; transform: scale(0.5); pointer-events: none; }
+    .fab-return.hidden { opacity: 0; transform: scale(0.6); pointer-events: none; }
 
     /* ====================================================== */
-    /* CUSTOMIZE & SETTINGS COMMON CONTROLS                   */
+    /* CUSTOMIZE & SETTINGS COMMON CONTROLS (4PX GRID)        */
     /* ====================================================== */
     .aurora-blue-header {
-      height: 52px;
+      height: 56px;
       flex-shrink: 0;
-      background: linear-gradient(180deg, rgba(56, 189, 248, 0.44) 0%, rgba(18, 18, 18, 0) 100%);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(17, 18, 21, 0) 100%);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -363,193 +378,208 @@
     }
 
     .compact-picker {
-      margin: 4px 14px 6px;
-      height: 82px;
+      margin: 8px 16px 8px;
+      height: 88px;
       background: var(--bg-card);
-      border: 1px solid var(--stroke);
-      border-radius: 12px;
-      padding: 4px 6px;
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 8px;
       flex-shrink: 0;
     }
     .picker-item {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 8px;
-      border-radius: 7px;
-      font-size: 12px;
-      color: #94a3b8;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
       cursor: pointer;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
     }
     .picker-item.active {
-      background: #1c355c;
-      border: 1px solid var(--accent-blue);
-      color: #fff;
-      font-weight: 700;
+      background: var(--bg-raised);
+      border: 1px solid var(--hairline-strong);
+      color: var(--text-primary);
+      font-weight: 500;
     }
 
     .sticky-preview-wrap {
-      padding: 0 14px 6px;
+      padding: 0 16px 8px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .btn-save-main {
       width: 100%;
-      height: 36px;
+      height: 40px;
       border: none;
-      border-radius: 11px;
-      background: linear-gradient(90deg, #00e676, #00c853);
-      color: #051b0e;
+      border-radius: 10px;
+      background: var(--accent-green);
+      color: var(--text-on-accent);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(0, 230, 118, 0.35);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: background-color 140ms var(--ease), transform 120ms var(--ease);
     }
+    .btn-save-main:hover { background: #17eb84; }
+    .btn-save-main:active { transform: scale(0.98); }
 
     .opts-scroll {
       flex: 1;
-      padding: 6px 14px 20px;
+      padding: 8px 16px 24px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .opt-card {
       background: var(--bg-card);
-      border: 1px solid var(--stroke);
-      border-radius: 13px;
-      padding: 11px;
-      transition: opacity 0.2s ease;
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 16px;
+      transition: opacity 180ms var(--ease);
     }
     .opt-card.dimmed { opacity: 0.35; pointer-events: none; }
 
     .opt-title {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
-      color: var(--accent-blue);
-      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
     }
-    .opt-title.green { color: var(--accent-green); }
 
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .row-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
 
-    .swatch-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 5px; }
+    .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .swatch {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      border: 2px solid #475569;
+      border: 1.5px solid var(--hairline-strong);
       cursor: pointer;
+      transition: transform 140ms var(--ease), border-color 140ms var(--ease);
     }
-    .swatch.active { border-color: #fff; transform: scale(1.12); }
+    .swatch.active { border: 2px solid #fff; transform: scale(1.1); }
 
     .chip-btn {
-      padding: 6px 10px;
-      border-radius: 999px;
-      border: 1px solid #334155;
-      background: #1b2230;
-      color: #cbd5e1;
-      font-size: 11px;
-      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-raised);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
     }
     .chip-btn.active {
-      background: #2563eb;
-      border-color: #93c5fd;
-      color: #fff;
-      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.45);
+      background: var(--accent-blue-fill);
+      border-color: var(--accent-blue);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
     .chip-btn.active-green {
       background: var(--accent-green);
-      border-color: #a7f3d0;
-      color: #051b0e;
+      border-color: transparent;
+      color: var(--text-on-accent);
+      font-weight: 600;
     }
 
     .btn-subtle {
       width: 100%;
-      padding: 9px 10px;
+      height: 40px;
+      padding: 0 12px;
       border-radius: 10px;
-      border: 1px solid #363f4f;
-      background: var(--bg-secondary);
+      border: 1px solid var(--hairline);
+      background: var(--bg-raised);
       color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 12.5px;
+      font-weight: 500;
       cursor: pointer;
+      transition: background-color 140ms var(--ease), transform 120ms var(--ease);
     }
+    .btn-subtle:hover { background: #292d36; }
+    .btn-subtle:active { transform: scale(0.985); }
 
     label.check-line {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
+      gap: 12px;
+      font-size: 13px;
       color: var(--text-primary);
-      padding: 4px 0;
+      padding: 6px 0;
       cursor: pointer;
     }
-    label.check-line small { display: block; font-size: 10.5px; color: var(--text-secondary); font-weight: 400; }
-
-    input[type="range"] { width: 100%; accent-color: var(--accent-blue); margin-top: 4px; }
-    input[type="text"], input[type="number"], select {
-      width: 100%;
-      background: #141820;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      color: #fff;
-      padding: 8px 10px;
-      font-family: inherit;
-      font-size: 12px;
-      outline: none;
+    label.check-line small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-weight: 400;
+      margin-top: 2px;
     }
 
-    /* Segmented Sliding Toggle (PIL | MarginBar) */
+    input[type="range"] { width: 100%; accent-color: var(--accent-blue); margin-top: 8px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg-raised);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      color: var(--text-primary);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--hairline-strong); }
+
+    /* Segmented Sliding Toggle (PIL | MarginBar — nested radii 12px / 8px) */
     .seg-toggle {
       position: relative;
-      margin: 12px 14px 6px 56px;
-      height: 38px;
-      padding: 3px;
-      border-radius: 999px;
-      background: #1a2230;
-      border: 1px solid #334155;
+      margin: 12px 16px 8px 60px;
+      height: 40px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
       display: grid;
       grid-template-columns: 1fr 1fr;
       flex-shrink: 0;
     }
     .seg-slider {
       position: absolute;
-      top: 3px; left: 3px; bottom: 3px;
-      width: calc(50% - 3px);
-      border-radius: 999px;
-      background: #2563eb;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      top: 4px; left: 4px; bottom: 4px;
+      width: calc(50% - 4px);
+      border-radius: 8px;
+      background: var(--accent-blue-fill);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      transition: transform 240ms var(--ease);
     }
-    .seg-toggle.green .seg-slider { background: var(--accent-green); box-shadow: 0 0 12px rgba(0, 230, 118, 0.45); }
+    .seg-toggle.green .seg-slider { background: var(--accent-green); border-color: transparent; }
     .seg-toggle.right .seg-slider { transform: translateX(100%); }
     .seg-btn {
       position: relative;
       z-index: 1;
       border: none;
       background: transparent;
-      color: #94a3b8;
-      font-size: 12px;
-      font-weight: 800;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .seg-btn.active { color: #fff; }
-    .seg-toggle.green .seg-btn.active { color: #051b0e; }
+    .seg-btn.active { color: var(--text-primary); }
+    .seg-toggle.green .seg-btn.active { color: var(--text-on-accent); }
 
     /* Bezel Phone Preview (< 1/2 Phone) */
     .bezel-stage {
       position: relative;
-      height: 168px;
-      margin: 4px 14px;
+      height: 172px;
+      margin: 4px 16px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -558,17 +588,17 @@
     }
     .bezel-phone {
       position: relative;
-      width: 240px;
-      height: 190px;
-      background: linear-gradient(160deg, #1b2333, #0e131b);
-      border: 3px solid #475569;
+      width: 244px;
+      height: 192px;
+      background: linear-gradient(160deg, #181a1f, #0c0d10);
+      border: 2px solid #2e313a;
       overflow: hidden;
     }
-    .bezel-phone.top-half { border-radius: 26px 26px 0 0; align-self: flex-start; margin-top: 4px; }
-    .bezel-phone.bottom-half { border-radius: 0 0 26px 26px; align-self: flex-end; margin-bottom: 10px; }
+    .bezel-phone.top-half { border-radius: 28px 28px 0 0; align-self: flex-start; margin-top: 4px; }
+    .bezel-phone.bottom-half { border-radius: 0 0 28px 28px; align-self: flex-end; margin-bottom: 12px; }
     .bezel-notch {
-      width: 54px; height: 13px; border-radius: 0 0 10px 10px;
-      background: #05070a; margin: 0 auto;
+      width: 52px; height: 12px; border-radius: 0 0 8px 8px;
+      background: #07080a; margin: 0 auto;
     }
     .bezel-aurora-fade {
       position: absolute;
@@ -578,18 +608,18 @@
     }
     .bezel-aurora-fade.bottom {
       bottom: 0;
-      background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.25) 55%, #121212 100%);
+      background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.18) 55%, var(--bg-primary) 100%);
     }
     .bezel-aurora-fade.top {
       top: 0;
-      background: linear-gradient(0deg, transparent, rgba(56, 189, 248, 0.22) 55%, #121212 100%);
+      background: linear-gradient(0deg, transparent, rgba(56, 189, 248, 0.16) 55%, var(--bg-primary) 100%);
     }
     .bezel-save-overlay {
       position: absolute;
       bottom: 4px;
       left: 50%;
       transform: translateX(-50%);
-      width: 118px;
+      width: 120px;
       z-index: 6;
     }
     .mock-pill {
@@ -597,7 +627,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 700;
+      font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -607,41 +637,41 @@
     /* Stepper & Manual Arrows */
     .stepper-row {
       display: grid;
-      grid-template-columns: 46px repeat(3, 1fr) 30px repeat(3, 1fr);
-      gap: 3px;
+      grid-template-columns: 48px repeat(3, 1fr) 32px repeat(3, 1fr);
+      gap: 4px;
       align-items: center;
-      margin-top: 6px;
+      margin-top: 8px;
     }
     .step-btn {
-      padding: 5px 0;
+      padding: 6px 0;
       border-radius: 6px;
-      border: 1px solid #334155;
-      background: #1c222e;
-      color: #fff;
-      font-size: 10.5px;
-      font-weight: 700;
+      border: 1px solid var(--hairline);
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 500;
       cursor: pointer;
     }
-    .step-val { text-align: center; font-size: 12px; font-weight: 800; color: var(--accent-blue); }
+    .step-val { text-align: center; font-size: 12px; font-weight: 600; color: var(--accent-blue); }
 
     .manual-pad {
       display: grid;
-      grid-template-columns: repeat(3, 26px);
-      gap: 3px;
+      grid-template-columns: repeat(3, 28px);
+      gap: 4px;
       justify-content: center;
     }
     .arrow-btn {
       height: 24px;
       border-radius: 6px;
-      border: 1px solid #475569;
-      background: #1e293b;
-      color: #fff;
+      border: 1px solid var(--hairline);
+      background: var(--bg-raised);
+      color: var(--text-primary);
       font-size: 11px;
       cursor: pointer;
     }
 
     /* ====================================================== */
-    /* HAPTIC SQUISH NEON SWITCH (SETTINGS)                   */
+    /* HAPTIC SQUISH NEON SWITCH (SETTINGS — BLUEPRINT HERO)  */
     /* ====================================================== */
     .squish-wrap {
       position: relative;
@@ -653,54 +683,47 @@
     }
     .squish-glow {
       position: absolute;
-      width: 190px;
-      height: 110px;
+      width: 192px;
+      height: 112px;
       border-radius: 50%;
-      filter: blur(22px);
+      filter: blur(24px);
       pointer-events: none;
-      transition: background 0.3s ease;
+      transition: background-color 280ms var(--ease);
     }
     .squish-track {
       position: relative;
       width: 132px;
-      height: 58px;
+      height: 60px;
       border-radius: 999px;
-      background: #161a22;
-      border: 2.5px solid var(--accent-green);
+      background: var(--bg-card);
+      border: 2px solid var(--accent-green);
       cursor: pointer;
       display: flex;
       align-items: center;
-      padding: 5px;
-      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+      padding: 6px;
+      transition: border-color 200ms var(--ease);
     }
-    .squish-track.off {
-      border-color: var(--danger-red);
-      box-shadow: 0 0 24px rgba(255, 23, 68, 0.36);
-    }
-    .squish-track.on {
-      border-color: var(--accent-green);
-      box-shadow: 0 0 24px rgba(0, 230, 118, 0.36);
-    }
+    .squish-track.off { border-color: var(--danger-red); }
+    .squish-track.on { border-color: var(--accent-green); }
     .squish-thumb {
       width: 44px;
       height: 44px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #fff, var(--accent-green));
       transform: translateX(72px);
-      transition: background 0.2s ease;
     }
     .squish-track.off .squish-thumb {
       background: radial-gradient(circle at 30% 30%, #fff, var(--danger-red));
       transform: translateX(0);
     }
-    .squish-thumb.jitter { animation: thumbJitter 0.14s linear; }
+    .squish-thumb.jitter { animation: thumbJitter 140ms linear; }
     @keyframes thumbJitter {
       0%,100% { margin-left: 0; }
       25% { margin-left: -4px; }
       50% { margin-left: 4px; }
       75% { margin-left: -3px; }
     }
-    .squish-thumb.squish-hit { animation: thumbSquish 0.24s cubic-bezier(0.22, 1.4, 0.36, 1); }
+    .squish-thumb.squish-hit { animation: thumbSquish 240ms var(--ease); }
     @keyframes thumbSquish {
       0% { scale: 1.24 0.78; }
       60% { scale: 0.92 1.08; }
@@ -714,23 +737,23 @@
       opacity: 0;
       pointer-events: none;
     }
-    .squish-ring.burst { animation: ringBurst 0.34s ease-out; }
+    .squish-ring.burst { animation: ringBurst 320ms ease-out; }
     @keyframes ringBurst {
-      0% { transform: scale(1); opacity: 0.9; }
-      100% { transform: scale(1.36, 1.55); opacity: 0; }
+      0% { transform: scale(1); opacity: 0.85; }
+      100% { transform: scale(1.36, 1.52); opacity: 0; }
     }
     .squish-label {
-      margin-top: 6px;
-      font-size: 18px;
-      font-weight: 900;
-      letter-spacing: 0.14em;
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
     }
 
     /* Animated Lightning Divider ⚡ */
     .lightning-divider {
       position: relative;
-      height: 22px;
-      margin: 2px 16px 4px;
+      height: 24px;
+      margin: 4px 16px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -739,8 +762,8 @@
     .lightning-divider::before {
       content: "";
       position: absolute;
-      left: 0; right: 0; height: 1.5px;
-      background: linear-gradient(90deg, transparent, #334155, #38bdf8, #334155, transparent);
+      left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--hairline-strong), rgba(56,189,248,0.6), var(--hairline-strong), transparent);
     }
     .lightning-bolt {
       position: relative;
@@ -748,12 +771,11 @@
       font-size: 13px;
       padding: 0 8px;
       background: var(--bg-primary);
-      text-shadow: 0 0 10px #38bdf8;
       animation: boltGlide 2.2s ease-in-out infinite;
     }
     @keyframes boltGlide {
-      0%,100% { transform: translateX(-18px) scale(0.95); }
-      50% { transform: translateX(18px) scale(1.12); }
+      0%,100% { transform: translateX(-16px); }
+      50% { transform: translateX(16px); }
     }
 
     /* ====================================================== */
@@ -762,12 +784,12 @@
     .alarm-mockup {
       position: relative;
       width: 236px;
-      height: 274px;
+      height: 280px;
       margin: 4px auto;
-      background: #0b0b0b;
-      border: 3px solid #475569;
+      background: var(--bg-alarm);
+      border: 2px solid #2e313a;
       border-radius: 24px;
-      padding: 12px;
+      padding: 16px 12px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -780,14 +802,14 @@
       inset: 0;
       z-index: 70;
       background: var(--bg-alarm);
-      padding: 42px 20px 28px;
+      padding: 48px 24px 32px;
       display: flex;
       flex-direction: column;
       align-items: center;
       opacity: 0;
       pointer-events: none;
-      transform: scale(1.03);
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transform: scale(1.02);
+      transition: opacity 200ms var(--ease), transform 200ms var(--ease);
     }
     .alarm-fullscreen.visible { opacity: 1; pointer-events: auto; transform: scale(1); }
 
@@ -795,30 +817,30 @@
       position: absolute;
       top: 0; left: 0; right: 0;
       height: 52%;
-      background: linear-gradient(180deg, rgba(185, 28, 28, 0.96) 0%, rgba(153, 27, 27, 0.8) 58%, rgba(11, 11, 11, 0) 100%);
+      background: linear-gradient(180deg, rgba(185, 28, 28, 0.96) 0%, rgba(153, 27, 27, 0.8) 58%, rgba(10, 11, 14, 0) 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 36px 20px 14px;
+      padding: 40px 24px 16px;
       text-align: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.18s ease;
+      transition: opacity 180ms var(--ease);
       z-index: 8;
     }
     .alarm-warning-red.visible { opacity: 1; }
 
     .alarm-desc-box {
       width: 100%;
-      background: #191f2b;
-      border: 1.5px solid #475569;
-      border-radius: 12px;
-      padding: 9px 11px;
-      margin-top: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 16px;
       text-align: left;
     }
-    .alarm-desc-text { font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+    .alarm-desc-text { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
     .alarm-desc-text.clamped {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -827,14 +849,14 @@
     }
     .alarm-expand-btn {
       float: right;
-      margin-top: 4px;
-      padding: 2px 8px;
+      margin-top: 8px;
+      padding: 2px 10px;
       border-radius: 999px;
-      border: 1px solid #475569;
-      background: #121620;
-      color: var(--accent-amber);
-      font-size: 10px;
-      font-weight: 800;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-raised);
+      color: var(--accent-alarm);
+      font-size: 11px;
+      font-weight: 600;
       cursor: pointer;
     }
 
@@ -846,58 +868,51 @@
       display: block;
     }
 
-    /* Sneak Peek & Danger Zone */
+    /* Quiet Graphite Sneak Peek & High-Contrast Red Danger Zone */
     .sneak-peek {
-      background: linear-gradient(135deg, #1e1b4b, #172554);
-      border: 1.4px solid #6366f1;
-      border-radius: 14px;
-      padding: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 16px;
+      padding: 16px;
     }
     .danger-zone {
-      background: #2e0b0e;
-      border: 2px solid var(--danger-red);
-      border-radius: 15px;
-      padding: 14px;
-      box-shadow: 0 0 20px rgba(255, 23, 68, 0.25);
+      background: #260a0d;
+      border: 1.5px solid var(--danger-red);
+      border-radius: 16px;
+      padding: 16px;
     }
     .btn-danger {
       width: 100%;
-      margin-top: 10px;
-      padding: 11px;
+      height: 44px;
+      margin-top: 12px;
       border: none;
-      border-radius: 11px;
+      border-radius: 10px;
       background: var(--danger-dark);
       color: #fff;
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
     }
 
-    /* ====================================================== */
-    /* BOTTOM NAVIGATION 3 CARDS + CURVED AURORA CANVAS       */
-    /* ====================================================== */
+    /* Bottom Navigation Canvas */
     .aurora-nav-canvas {
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      left: 0; right: 0; bottom: 0;
       width: 100%;
       height: 112px;
       z-index: 25;
       cursor: pointer;
     }
 
-    /* ====================================================== */
-    /* SIDEBAR 1/3 WIDTH SLIDE-IN                             */
-    /* ====================================================== */
+    /* Sidebar 1/3 Width */
     .sidebar-backdrop {
       position: absolute;
       inset: 0;
       z-index: 48;
-      background: rgba(5, 8, 14, 0.56);
+      background: rgba(7, 8, 11, 0.56);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease;
+      transition: opacity 200ms var(--ease);
     }
     .sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
 
@@ -905,41 +920,41 @@
       position: absolute;
       top: 0; left: 0; bottom: 0;
       width: 34%;
-      min-width: 132px;
+      min-width: 136px;
       z-index: 50;
-      background: rgba(20, 26, 36, 0.96);
-      border-right: 1px solid #334155;
-      padding: 36px 12px 20px;
+      background: var(--bg-deepest);
+      border-right: 1px solid var(--hairline);
+      padding: 32px 16px 24px;
       transform: translateX(-105%);
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 240ms var(--ease);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
     .sidebar-drawer.open { transform: translateX(0); }
 
-    /* Modals (Unsaved Alert, Update, Danger Confirm, Add App) */
+    /* Modals */
     .modal-backdrop {
       position: absolute;
       inset: 0;
       z-index: 80;
-      background: rgba(4, 7, 12, 0.78);
+      background: rgba(7, 8, 11, 0.78);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 24px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.18s ease;
+      transition: opacity 180ms var(--ease);
     }
     .modal-backdrop.open { opacity: 1; pointer-events: auto; }
     .modal-box {
       width: 100%;
       background: var(--bg-card);
-      border: 1px solid #384354;
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
     }
 
     /* Toast */
@@ -947,112 +962,112 @@
       position: absolute;
       left: 50%;
       bottom: 120px;
-      transform: translate(-50%, 10px);
+      transform: translate(-50%, 8px);
       z-index: 95;
       max-width: 88%;
-      padding: 8px 14px;
+      padding: 8px 16px;
       border-radius: 999px;
-      background: rgba(20, 24, 32, 0.96);
-      border: 1px solid #475569;
-      color: #fff;
-      font-size: 11.5px;
-      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline-strong);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
       text-align: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
     }
     .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
-    /* External Simulator Helper Bar */
+    /* External Simulator Controls */
     .sim-bar {
       width: 100%;
       max-width: 396px;
       background: var(--bg-card);
-      border: 1px solid var(--stroke);
+      border: 1px solid var(--hairline);
       border-radius: 16px;
-      padding: 12px;
+      padding: 16px;
     }
     .sim-bar-title {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
     }
     .sim-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 7px;
+      gap: 8px;
     }
     .sim-btn {
-      padding: 9px 8px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: var(--bg-secondary);
-      color: #f8fafc;
-      font-size: 11.5px;
-      font-weight: 700;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
     }
-    .sim-btn:hover { border-color: var(--accent-blue); }
-    .sim-btn.active { background: rgba(0, 230, 118, 0.16); border-color: var(--accent-green); color: var(--accent-green); }
+    .sim-btn:hover { background: #292d36; border-color: var(--hairline-strong); }
+    .sim-btn.active { background: rgba(0, 230, 118, 0.14); border-color: var(--accent-green-soft); color: var(--accent-green); }
 
     @media (max-width: 430px) {
-      body { padding: 8px 6px 22px; }
+      body { padding: 8px 8px 24px; }
       .phone-frame { height: 82vh; min-height: 580px; border-width: 6px; border-radius: 30px; }
     }
   </style>
 </head>
 <body>
   <header class="top-meta">
-    <h1>MarginTime v2.0 — Aurora Interactive Preview</h1>
-    <p>100% Sinkron dengan Blueprint FINAL &amp; APK Android (<code>com.margintime.app</code>)</p>
+    <h1>MarginTime v2.0</h1>
+    <p>Preview interaktif sinkron dengan APK Android (<code>com.margintime.app</code>)</p>
   </header>
 
   <main class="phone-frame" id="phoneFrame">
     <div class="parallax-bg" id="parallaxBg"></div>
 
-    <div class="status-bar">
+    <div class="status-bar tnum">
       <span id="statusClock">09:15</span>
       <div class="status-notch"></div>
       <span id="statusModeLabel">5G · 92%</span>
     </div>
 
     <!-- Live Simulated System Overlays -->
-    <div class="live-pill" id="livePill">
+    <div class="live-pill tnum" id="livePill">
       <span class="live-pill-dot" id="livePillDot"></span>
-      <span id="livePillText">🟣 Deep Work Kotlin · 42m</span>
+      <span id="livePillText">🟣 Deep Work Kotlin · 42:00</span>
     </div>
-    <div class="live-marginbar" id="liveMarginBar">
+    <div class="live-marginbar tnum" id="liveMarginBar">
       <span class="live-pill-dot" id="liveBarDot"></span>
-      <span id="liveBarText">🟣 Deep Work Kotlin · -42m</span>
+      <span id="liveBarText">🟣 Deep Work Kotlin · -42:00</span>
     </div>
 
     <!-- Permanent Sidebar Trigger (≡) -->
     <button class="sidebar-trigger" id="btnSidebar" type="button" aria-label="Menu Sidebar">≡</button>
 
-    <!-- Blur-able Main App Stage -->
+    <!-- Main Stage -->
     <div class="phone-stage" id="phoneStage">
       <div class="canvas-viewport">
         <div class="canvas-track" id="canvasTrack">
           <!-- PAGE 0: CUSTOMIZE -->
           <section class="main-page" id="pageCustomize"></section>
 
-          <!-- PAGE 1: HOME (Base Center) -->
+          <!-- PAGE 1: HOME -->
           <section class="main-page" id="pageHome">
             <div class="home-led-top" id="homePullZone" title="Tarik ke bawah untuk refresh">
               <div class="refresh-pill" id="homeRefreshBadge">↻ Tarik untuk refresh</div>
-              <div class="date-header" id="homeDateHeader">Selasa - 06 JANUARI 2027</div>
+              <div class="date-header tnum" id="homeDateHeader">Selasa - 06 JANUARI 2027</div>
             </div>
             <div class="home-stack" id="homeStack"></div>
             <div class="home-bottom-info">
               <div class="next-neon-wrap">
                 <span class="next-neon-title" id="homeNextTitle">Selanjutnya : 🟢 Review PR &amp; Sync</span>
-                <span class="next-neon-count" id="homeNextCountdown">⏱ -28m</span>
+                <span class="next-neon-count tnum" id="homeNextCountdown">-28m</span>
               </div>
               <button class="fab-return hidden" id="fabReturn" type="button" title="Kembali ke jadwal saat ini">↑</button>
             </div>
@@ -1070,42 +1085,48 @@
     <!-- Sidebar 1/3 Width -->
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     <aside class="sidebar-drawer" id="sidebarDrawer">
-      <div style="font-size:17px;font-weight:800;color:var(--accent-green);">MarginTime</div>
-      <div id="sidebarVersion" style="font-size:12.5px;font-weight:700;color:#fff;">v2.0.1</div>
-      <div style="height:1px;background:#2e3748;margin:4px 0;"></div>
-      <div style="font-size:10px;font-weight:800;letter-spacing:0.08em;color:var(--accent-blue);">ROADMAP</div>
-      <div style="font-size:11px;color:#a3a3a3;line-height:1.55;background:#161b24;border:1px solid #2e3748;border-radius:10px;padding:9px;">
-        • Custom nada alarm per jadwal<br />
-        • Widget Home Screen<br />
-        • Statistik fokus mingguan<br />
-        • Multi-kalender iCal
+      <div>
+        <div style="font-size:16px;font-weight:600;color:var(--text-primary);">MarginTime</div>
+        <div id="sidebarVersion" class="tnum" style="font-size:12px;font-weight:500;color:var(--accent-green);margin-top:4px;">v2.0.1</div>
+      </div>
+      <div style="height:1px;background:var(--hairline);"></div>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:8px;">Mendatang</div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;background:var(--bg-card);border:1px solid var(--hairline);border-radius:12px;padding:12px;">
+          • Nada alarm per jadwal<br />
+          • Widget layar utama<br />
+          • Statistik fokus mingguan<br />
+          • Multi-kalender iCal
+        </div>
       </div>
     </aside>
 
     <!-- Full-Screen Alarm Simulator -->
     <section class="alarm-fullscreen" id="alarmFullscreen">
       <div class="alarm-warning-red" id="alarmFsWarning">
-        <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;color:#fecaca;">⚠ PERINGATAN TUNDA</div>
-        <div id="alarmFsWarningText" style="margin-top:12px;font-size:18px;font-weight:800;color:#fff;line-height:1.35;"></div>
+        <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:#fecaca;">Peringatan Tunda</div>
+        <div id="alarmFsWarningText" style="margin-top:12px;font-size:18px;font-weight:600;color:#fff;line-height:1.35;"></div>
       </div>
-      <div id="alarmFsTopGroup" style="text-align:center;transition:opacity 0.18s ease;">
-        <div style="font-size:46px;">⏰</div>
-        <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--accent-amber);margin-top:4px;">JADWAL DIMULAI</div>
-        <div id="alarmFsTime" style="font-size:16px;font-weight:700;color:#94a3b8;margin-top:4px;">09:00 - 10:30</div>
-        <div id="alarmFsMotivation" style="font-size:13px;font-style:italic;color:var(--accent-green);margin-top:6px;"></div>
+      <div id="alarmFsTopGroup" style="text-align:center;transition:opacity 180ms var(--ease);">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent-alarm)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>
+        </svg>
+        <div style="font-size:12px;font-weight:600;letter-spacing:0.08em;color:var(--accent-alarm);margin-top:12px;">JADWAL DIMULAI</div>
+        <div id="alarmFsTime" class="tnum" style="font-size:15px;font-weight:500;color:var(--text-secondary);margin-top:4px;">09:00 - 10:30</div>
+        <div id="alarmFsMotivation" style="font-size:13px;color:var(--accent-green);margin-top:8px;"></div>
       </div>
       <div style="flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
-        <div id="alarmFsTitle" style="font-size:26px;font-weight:800;line-height:1.18;">🟣 Deep Work Kotlin</div>
+        <div id="alarmFsTitle" style="font-size:26px;font-weight:600;line-height:1.2;">🟣 Deep Work Kotlin</div>
         <div class="alarm-desc-box" id="alarmFsDescBox">
           <div class="alarm-desc-text clamped" id="alarmFsDesc"></div>
           <button class="alarm-expand-btn" id="alarmFsExpandBtn" type="button">▼</button>
         </div>
       </div>
-      <button id="alarmFsStartBtn" type="button" style="width:100%;height:52px;border-radius:15px;border:1.5px solid #a7f3d0;background:var(--accent-green);color:#051b0e;font-size:16px;font-weight:800;cursor:pointer;">Mulai</button>
-      <canvas id="alarmFsTrack" class="snooze-track-canvas" height="58" style="margin-top:12px;"></canvas>
+      <button id="alarmFsStartBtn" type="button" style="width:100%;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,0.22);background:var(--accent-green);color:var(--text-on-accent);font-size:16px;font-weight:600;cursor:pointer;">Mulai</button>
+      <canvas id="alarmFsTrack" class="snooze-track-canvas" height="60" style="margin-top:12px;"></canvas>
     </section>
 
-    <!-- Generic Modal (Unsaved Alert / Update / Danger Zone / Add App) -->
+    <!-- Modals -->
     <div class="modal-backdrop" id="modalBackdrop">
       <div class="modal-box" id="modalBox"></div>
     </div>
@@ -1116,38 +1137,36 @@
   <!-- External Simulator Testing Controls -->
   <section class="sim-bar">
     <div class="sim-bar-title">
-      <span>Panel Uji Simulator v2.0</span>
+      <span>Panel uji simulator</span>
       <span id="simFullscreenTag" style="color:var(--accent-blue);">Mode: Normal</span>
     </div>
     <div class="sim-grid">
-      <button class="sim-btn" id="simOnboarding" type="button">👋 First-Time Onboarding</button>
-      <button class="sim-btn" id="simScheduleChange" type="button">↻ Ubah Jadwal (Badge)</button>
-      <button class="sim-btn" id="simFullscreen" type="button">📺 Simulasi Fullscreen</button>
-      <button class="sim-btn" id="simTestAlarm" type="button">⏰ Uji Alarm Trek Acak</button>
+      <button class="sim-btn" id="simOnboarding" type="button">First-Time Onboarding</button>
+      <button class="sim-btn" id="simScheduleChange" type="button">Ubah Jadwal (Badge ↻)</button>
+      <button class="sim-btn" id="simFullscreen" type="button">Simulasi Fullscreen</button>
+      <button class="sim-btn" id="simTestAlarm" type="button">Uji Alarm Trek Acak</button>
     </div>
   </section>
 
   <script>
-    // =========================================================================
-    // 1. STATE & 3-WEEK SAMPLE DATASET (MINGGU KEMARIN, MINGGU INI, MINGGU DEPAN)
-    // =========================================================================
-    const SWATCHES = ["#2563EB", "#00C853", "#7C3AED", "#E53935", "#F59E0B", "#06B6D4", "#EC4899", "#1E293B"];
+    const SWATCHES = ["#2563EB", "#00C853", "#7C3AED", "#E53935", "#F59E0B", "#06B6D4", "#EC4899", "#21242B"];
     const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
     const BULAN = ["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"];
+    const CLOCK_SVG = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
 
     function buildThreeWeekSample() {
       const now = Date.now();
       const H = 3600000, D = 86400000;
       return [
         { id: "w1_1", title: "🔵 Evaluasi Sprint Minggu Lalu", desc: "Meninjau target yang tercapai minggu kemarin dan backlog tersisa.", start: now - 5*D, end: now - 5*D + H },
-        { id: "w1_2", title: "🟢 Olahraga Pagi", desc: "Lari santai 30 menit + peregangan tubuh agar energi terjaga.", start: now - 2*D, end: now - 2*D + 45*60000 },
-        { id: "w2_0", title: "🟡 Standup & Planning Pagi", desc: "Sinkronisasi prioritas tugas hari ini dan cek kalender.", start: now - 2*H, end: now - H },
+        { id: "w1_2", title: "🟢 Olahraga Pagi", desc: "Lari santai 30 menit dan peregangan tubuh agar energi terjaga.", start: now - 2*D, end: now - 2*D + 45*60000 },
+        { id: "w2_0", title: "🟡 Standup & Planning Pagi", desc: "Sinkronisasi prioritas tugas hari ini dan pengecekan kalender.", start: now - 2*H, end: now - H },
         { id: "w2_1", title: "🟣 Deep Work Kotlin", desc: "Membangun UI Aurora v2.0, Trek Menantang Alarm, dan sinkronisasi iCal 3 minggu tanpa distraksi.", start: now - 18*60000, end: now + 42*60000 },
-        { id: "w2_2", title: "🟢 Review PR & Sync", desc: "Verifikasi build GitHub Actions, cek release APK & preview GitHub Pages.", start: now + 70*60000, end: now + 115*60000 },
+        { id: "w2_2", title: "🟢 Review PR & Sync", desc: "Verifikasi build GitHub Actions, cek release APK dan preview GitHub Pages.", start: now + 70*60000, end: now + 115*60000 },
         { id: "w2_3", title: "🟠 Riset Arsitektur Overlay", desc: "Pengujian adaptif WindowInsets navigasi 3 tombol dan gestur Android 15.", start: now + 3*H, end: now + 4*H },
-        { id: "w2_4", title: "🔴 Deadline Laporan Mingguan", desc: "Finalisasi dokumentasi perubahan v2.0 dan publish catatan rilis.", start: now + D + H, end: now + D + 2*H },
+        { id: "w2_4", title: "🔴 Deadline Laporan Mingguan", desc: "Finalisasi dokumentasi perubahan v2.0 dan catatan rilis.", start: now + D + H, end: now + D + 2*H },
         { id: "w3_1", title: "🟣 Deep Work Kotlin", desc: "Optimasi baterai dan eksperimen nada dering alarm per jadwal.", start: now + 6*D, end: now + 6*D + 90*60000 },
-        { id: "w3_2", title: "🔵 Demo & Retro Minggu Depan", desc: "Evaluasi pemakaian harian MarginTime selama 1 minggu penuh.", start: now + 8*D, end: now + 8*D + H }
+        { id: "w3_2", title: "🔵 Demo & Retro Minggu Depan", desc: "Evaluasi pemakaian harian MarginTime selama satu minggu penuh.", start: now + 8*D, end: now + 8*D + H }
       ];
     }
 
@@ -1185,12 +1204,12 @@
 
     const state = {
       versionName: "2.0.1",
-      mainTab: "HOME", // CUSTOMIZE | HOME | SETTINGS
-      custSub: "CARD", // CARD | PIL_MARGINBAR | ALARM
-      setSub: "PIL_MARGINBAR", // PIL_MARGINBAR | ALARM | DATA
-      custPilOrBar: 0, // 0=PIL, 1=MarginBar
+      mainTab: "HOME",
+      custSub: "CARD",
+      setSub: "PIL_MARGINBAR",
+      custPilOrBar: 0,
       setPilOrBar: 0,
-      isDirty: false,
+      hasUnsavedChanges: false,
       homeNeedsRefresh: false,
       simFullscreenApp: false,
       alarmActive: false,
@@ -1206,7 +1225,7 @@
       },
       bar: {
         model: "FULL_WIDTH", offsetX: 0, offsetY: 0, width: 55, length: 60,
-        colorMode: "CARD", color1: "#111827", color2: "#2563EB",
+        colorMode: "CARD", color1: "#181A1F", color2: "#2563EB",
         contentMode: "TITLE_REMAINING", transparency: 88, cornerRadius: 18, glowShadow: true
       },
       alarmCustom: {
@@ -1218,7 +1237,6 @@
       settings: {
         pilEnabled: true,
         marginBarEnabled: true,
-        // Locked #PIL defaults per blueprint
         pilAutoHideFullscreen: false,
         pilHideOnKeyboard: false,
         pilShowOnLockScreen: true,
@@ -1252,9 +1270,7 @@
         icalUrl: "https://calendar.google.com/calendar/ical/demo/basic.ics",
         syncIntervalMin: 30,
         lastSyncText: "Hari ini, 09:00",
-        perms: {
-          overlay: true, fsi: true, notif: true, battery: true, usage: true, install: true
-        }
+        perms: { overlay: true, fsi: true, notif: true, battery: true, usage: true, install: true }
       },
       draftCard: null,
       draftPill: null,
@@ -1265,23 +1281,20 @@
     function groupKeyOf(title) {
       return title.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim() || "default";
     }
-
     function getCardStyle(ev) {
       if (state.cardStylesByKey[ev.id]) return { ...state.cardStylesByKey[ev.id] };
       const g = groupKeyOf(ev.title);
       if (state.cardStylesByGroup[g]) return { ...state.cardStylesByGroup[g] };
       return { ...defaultCardStyle(), flatColor: autoFlatColorForTitle(ev.title) };
     }
-
     function loadDrafts() {
       const ev = state.events[state.selectedCardIdx] || state.events[0];
       state.draftCard = getCardStyle(ev);
       state.draftPill = { ...state.pill };
       state.draftBar = { ...state.bar };
       state.draftAlarm = { ...state.alarmCustom };
-      state.isDirty = false;
+      state.hasUnsavedChanges = false;
     }
-
     function saveCurrentDraft() {
       if (state.custSub === "CARD") {
         const ev = state.events[state.selectedCardIdx];
@@ -1294,21 +1307,16 @@
       } else if (state.custSub === "ALARM") {
         state.alarmCustom = { ...state.draftAlarm };
       }
-      state.isDirty = false;
+      state.hasUnsavedChanges = false;
       state.homeNeedsRefresh = true;
       updateRefreshBadge();
       updateLiveOverlays();
-      showToast("Perubahan disimpan! Logo ↻ muncul di Home.");
+      showToast("Perubahan disimpan. Tarik atas di Home untuk refresh");
     }
 
-    // =========================================================================
-    // 2. HELPERS (DATES, COLORS, SCROLLBAR AUTO-HIDE, TOAST, MODAL)
-    // =========================================================================
     function formatDateIndo(ms) {
       const d = new Date(ms);
-      const day = HARI[d.getDay()];
-      const dd = String(d.getDate()).padStart(2, "0");
-      return `${day} - ${dd} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+      return `${HARI[d.getDay()]} - ${String(d.getDate()).padStart(2, "0")} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
     }
     function formatTimeHM(ms) {
       const d = new Date(ms);
@@ -1325,7 +1333,6 @@
       if (h >= 24) return `-${Math.floor(h / 24)}h`;
       return h > 0 && r > 0 ? `-${h}j ${r}m` : h > 0 ? `-${h}j` : `-${m}m`;
     }
-
     function hexToRgb(hex) {
       const h = hex.replace("#", "");
       return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
@@ -1337,8 +1344,8 @@
     function grayHex(hex) {
       const [r,g,b] = hexToRgb(hex);
       const lum = Math.round(0.299*r + 0.587*g + 0.114*b);
-      const gVal = Math.min(108, Math.max(48, Math.round(48 + lum * 0.24)));
-      return `rgb(${gVal}, ${gVal}, ${gVal + 3})`;
+      const gVal = Math.min(100, Math.max(44, Math.round(44 + lum * 0.22)));
+      return `rgb(${gVal}, ${gVal}, ${gVal + 2})`;
     }
     function rgbaFromHex(hex, alpha) {
       const [r,g,b] = hexToRgb(hex);
@@ -1361,7 +1368,7 @@
       el.addEventListener("scroll", () => {
         el.classList.add("scrolling");
         clearTimeout(timer);
-        timer = setTimeout(() => el.classList.remove("scrolling"), 650);
+        timer = setTimeout(() => el.classList.remove("scrolling"), 600);
       });
     }
 
@@ -1381,15 +1388,15 @@
     }
 
     function guardUnsaved(proceed) {
-      if (state.mainTab === "CUSTOMIZE" && state.isDirty) {
+      if (state.mainTab === "CUSTOMIZE" && state.hasUnsavedChanges) {
         openModal(`
-          <div style="font-size:16px;font-weight:800;color:var(--accent-yellow);">Perubahan Belum Disimpan</div>
-          <p style="margin-top:8px;font-size:12.5px;color:var(--text-secondary);line-height:1.45;">
-            Anda memiliki perubahan kustomisasi yang belum disimpan. Simpan perubahan sebelum berpindah?
+          <div style="font-size:16px;font-weight:600;color:var(--text-primary);">Perubahan belum disimpan</div>
+          <p style="margin-top:8px;font-size:13px;color:var(--text-secondary);line-height:1.45;">
+            Simpan perubahan kustomisasi sebelum berpindah ke halaman lain?
           </p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;">
-            <button id="mDiscard" type="button" style="height:42px;border-radius:11px;border:1px solid #384354;background:#242424;color:#fff;font-weight:700;cursor:pointer;">Lupakan</button>
-            <button id="mSave" type="button" style="height:42px;border-radius:11px;border:none;background:var(--accent-green);color:#051b0e;font-weight:800;cursor:pointer;">Save</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;">
+            <button id="mDiscard" type="button" class="btn-subtle">Lupakan</button>
+            <button id="mSave" type="button" class="btn-save-main">Save</button>
           </div>
         `, (box) => {
           box.querySelector("#mSave").onclick = () => { saveCurrentDraft(); closeModal(); proceed(); };
@@ -1401,14 +1408,14 @@
     }
 
     // =========================================================================
-    // 3. CARD HTML RENDERER (SHARED BY HOME & CUSTOMIZE LIVE PREVIEW)
+    // SCHEDULE CARD RENDERER
     // =========================================================================
     function buildCardHtml(ev, style, status, nextEv) {
       const now = Date.now();
       const alpha = status === "UPCOMING" ? 1 : (style.transparency / 100);
       const mapColor = (hex) => {
         if (status === "PAST") return grayHex(hex);
-        if (status === "UPCOMING") return dimHex(hex, 0.38); // dimmed ~62%, 100% opaque
+        if (status === "UPCOMING") return dimHex(hex, 0.38);
         return rgbaFromHex(hex, alpha);
       };
 
@@ -1430,16 +1437,17 @@
       else if (style.textColorMode === "BLACK") textColor = "#0F172A";
       else if (style.textColorMode === "AUTO" && lum > 165) textColor = "#0F172A";
 
-      const titleSize = style.fontSizeMode === "SMALL" ? "16px" : style.fontSizeMode === "LARGE" ? "22px" : "18.5px";
-      const descSize = style.fontSizeMode === "SMALL" ? "11px" : style.fontSizeMode === "LARGE" ? "13.5px" : "12px";
+      const titleSize = style.fontSizeMode === "SMALL" ? "16px" : style.fontSizeMode === "LARGE" ? "22px" : "19px";
+      const descSize = style.fontSizeMode === "SMALL" ? "12px" : style.fontSizeMode === "LARGE" ? "14px" : "13px";
 
       const dur = formatDuration(ev.start, ev.end);
       const subTime = status === "PAST" ? "-"
         : status === "CURRENT" ? `next: ${formatCountdown((nextEv ? nextEv.start : ev.end) - now)}`
         : formatCountdown(ev.start - now);
 
-      const borderCol = status === "PAST" ? "#52525B" : status === "UPCOMING" ? dimHex(style.borderColor, 0.45) : style.borderColor;
+      const borderCol = status === "PAST" ? "#3F424A" : status === "UPCOMING" ? dimHex(style.borderColor, 0.45) : style.borderColor;
       const boxFontCol = status === "PAST" ? "#D4D4D8" : style.boxTimeColor;
+      const nestedBoxR = Math.max(8, Math.min(12, style.cornerRadius - 8));
 
       return `
         <div class="sched-card ${style.glass3d ? "glass-3d" : ""}"
@@ -1447,8 +1455,8 @@
           <div class="card-top-row">
             <div class="card-title" style="font-size:${titleSize};">${ev.title}</div>
             ${(style.showDuration || style.showNextCountdown) ? `
-              <div class="box-time" style="color:${boxFontCol};">
-                ${style.showDuration ? `<div class="bt-row1">${style.showClockIcon ? "⏱ " : ""}${dur}</div>` : ""}
+              <div class="box-time tnum" style="color:${boxFontCol};border-radius:${nestedBoxR}px;">
+                ${style.showDuration ? `<div class="bt-row1">${style.showClockIcon ? CLOCK_SVG : ""}<span>${dur}</span></div>` : ""}
                 ${style.showNextCountdown ? `<div class="bt-row2">${subTime}</div>` : ""}
               </div>
             ` : ""}
@@ -1459,7 +1467,7 @@
     }
 
     // =========================================================================
-    // 4. HOME PAGE (STACK, SNAP, ZOOM, BLUR-TO-FOCUS, PULL-TO-REFRESH, FAB)
+    // HOME STACK
     // =========================================================================
     let homeFocusIdx = 3;
     let homeHasScrolledInitially = false;
@@ -1487,7 +1495,7 @@
       document.getElementById("homeNextTitle").textContent =
         nextEv ? `Selanjutnya : ${nextEv.title}` : "Selanjutnya : Tidak ada jadwal";
       document.getElementById("homeNextCountdown").textContent =
-        nextEv ? `⏱ ${formatCountdown(nextEv.start - now)}` : "⏱ -";
+        nextEv ? formatCountdown(nextEv.start - now) : "-";
 
       requestAnimationFrame(() => {
         if (keepScroll && homeHasScrolledInitially) {
@@ -1545,12 +1553,12 @@
 
     function triggerHomeRefresh() {
       state.homeNeedsRefresh = false;
-      renderHomeStack(true); // Preserve scroll position!
-      showToast("Data & tampilan kartu di-refresh (posisi scroll tetap).");
+      renderHomeStack(true);
+      showToast("Data dan kartu diperbarui (posisi scroll tetap)");
     }
 
     // =========================================================================
-    // 5. LIVE OVERLAYS (PIL TOP + MARGINBAR BOTTOM INSIDE PHONE FRAME)
+    // LIVE OVERLAYS (PIL & MARGINBAR)
     // =========================================================================
     function updateLiveOverlays() {
       const now = Date.now();
@@ -1561,7 +1569,6 @@
       const remStr = `${String(Math.floor(remSec / 60)).padStart(2, "0")}:${String(remSec % 60).padStart(2, "0")}`;
       const durStr = curEv ? formatDuration(curEv.start, curEv.end) : "-";
 
-      // PIL
       const pillEl = document.getElementById("livePill");
       const hidePillFs = state.simFullscreenApp && state.settings.pilAutoHideFullscreen;
       const hidePillEmpty = !curEv && !state.settings.pilShowWhenEmpty;
@@ -1570,17 +1577,15 @@
       pillEl.classList.toggle("clickable", state.settings.pilTapOpensApp);
 
       const p = state.pill;
-      const pillW = Math.round(92 + (p.length / 100) * 145);
-      const pillH = Math.round(20 + (p.width / 100) * 16);
-      pillEl.style.width = `${pillW}px`;
-      pillEl.style.height = `${pillH}px`;
+      pillEl.style.width = `${Math.round(92 + (p.length / 100) * 144)}px`;
+      pillEl.style.height = `${Math.round(20 + (p.width / 100) * 16)}px`;
       pillEl.style.borderRadius = `${p.cornerRadius}px`;
       pillEl.style.fontSize = `${p.fontSize}px`;
       pillEl.style.color = p.textColor;
-      pillEl.style.top = `${Math.max(30, 34 + p.offsetY * 0.4)}px`;
+      pillEl.style.top = `${Math.max(32, 34 + p.offsetY * 0.4)}px`;
 
       if (p.position === "LEFT") {
-        pillEl.style.left = `${Math.max(58, 60 + p.offsetX * 0.4)}px`;
+        pillEl.style.left = `${Math.max(60, 60 + p.offsetX * 0.4)}px`;
         pillEl.style.right = "auto";
         pillEl.style.transform = "none";
       } else if (p.position === "CENTER") {
@@ -1588,7 +1593,7 @@
         pillEl.style.right = "auto";
         pillEl.style.transform = "translateX(-50%)";
       } else {
-        pillEl.style.right = `${Math.max(8, 10 - p.offsetX * 0.4)}px`;
+        pillEl.style.right = `${Math.max(8, 12 - p.offsetX * 0.4)}px`;
         pillEl.style.left = "auto";
         pillEl.style.transform = "none";
       }
@@ -1598,18 +1603,17 @@
       pillEl.style.background = p.colorMode === "GRADIENT"
         ? `linear-gradient(90deg, ${rgbaFromHex(p.color1, pA)}, ${rgbaFromHex(p.color2, pA)})`
         : rgbaFromHex(pC1, pA);
-      pillEl.style.border = p.neonBorder ? "1px solid rgba(255,255,255,0.65)" : "1px solid rgba(255,255,255,0.18)";
-      pillEl.style.boxShadow = p.neonBorder ? `0 0 12px ${rgbaFromHex(pC1, 0.55)}` : "none";
+      pillEl.style.border = p.neonBorder ? "1px solid rgba(255,255,255,0.52)" : "1px solid var(--hairline)";
+      pillEl.style.boxShadow = p.neonBorder ? `0 0 10px ${rgbaFromHex(pC1, 0.42)}` : "none";
 
-      document.getElementById("livePillDot").style.background = curEv ? "#00E676" : nextEv ? "#40C4FF" : "#757575";
+      document.getElementById("livePillDot").style.background = curEv ? "#4CC38A" : nextEv ? "#38BDF8" : "#747781";
       document.getElementById("livePillText").textContent = curEv
-        ? (p.contentMode === "DURATION" ? `⏱ ${durStr}`
+        ? (p.contentMode === "DURATION" ? durStr
           : p.contentMode === "REMAINING" ? `-${remStr}`
           : p.contentMode === "BOTH" ? `${durStr} · -${remStr}`
           : `${curEv.title} · ${remStr}`)
         : (nextEv ? `Next: ${nextEv.title}` : "Tidak ada jadwal");
 
-      // MarginBar
       const barEl = document.getElementById("liveMarginBar");
       const hideBarFs = state.simFullscreenApp && state.settings.barApps.some(a => a.enabled);
       const showBar = state.settings.marginBarEnabled && state.settings.perms.overlay && !state.alarmActive && !hideBarFs;
@@ -1617,34 +1621,31 @@
 
       const b = state.bar;
       const isFloating = b.model === "FLOATING";
-      barEl.style.width = isFloating ? `${Math.round(160 + (b.length / 100) * 190)}px` : "100%";
+      barEl.style.width = isFloating ? `${Math.round(160 + (b.length / 100) * 192)}px` : "100%";
       barEl.style.height = `${Math.round(20 + (b.width / 100) * 14)}px`;
       barEl.style.borderRadius = isFloating ? `${b.cornerRadius}px` : "0px";
       barEl.style.bottom = `${Math.max(2, (isFloating ? 6 : 2) + b.offsetY * 0.3)}px`;
       barEl.style.fontSize = "11px";
-      barEl.style.color = "#FFFFFF";
+      barEl.style.color = "#EDEDEF";
 
       const bA = b.transparency / 100;
       const bC1 = b.colorMode === "CARD" ? cardColor : b.color1;
       barEl.style.background = b.colorMode === "GRADIENT"
         ? `linear-gradient(90deg, ${rgbaFromHex(b.color1, bA)}, ${rgbaFromHex(b.color2, bA)})`
         : rgbaFromHex(bC1, bA);
-      barEl.style.boxShadow = b.glowShadow ? `0 0 12px ${rgbaFromHex(bC1, 0.45)}` : "none";
-      document.getElementById("liveBarDot").style.background = curEv ? "#00E676" : "#40C4FF";
+      barEl.style.boxShadow = b.glowShadow ? `0 0 10px ${rgbaFromHex(bC1, 0.38)}` : "none";
+      document.getElementById("liveBarDot").style.background = curEv ? "#4CC38A" : "#38BDF8";
       document.getElementById("liveBarText").textContent = curEv
         ? (b.contentMode === "TITLE_ONLY" ? curEv.title : `${curEv.title} · -${remStr}`)
         : (nextEv ? `Next: ${nextEv.title}` : "Tidak ada jadwal");
     }
 
     // =========================================================================
-    // 6. CHALLENGING SNOOZE TRACK ENGINE (8 RANDOM PATTERNS — POINTER DRAG)
+    // CHALLENGING SNOOZE TRACK (8 RANDOM PATTERNS)
     // =========================================================================
     function attachChallengeTrack(canvas, getMinutes, onDragState, onComplete) {
       let pattern = Math.floor(Math.random() * 8);
-      let dragging = false;
-      let offTrack = false;
-      let progress = 0;
-      let points = [];
+      let dragging = false, offTrack = false, progress = 0, points = [];
 
       function evalPattern(p, t) {
         const env = t < 0.08 ? t / 0.08 : t > 0.92 ? (1 - t) / 0.08 : 1;
@@ -1665,11 +1666,10 @@
       function rebuild() {
         const rect = canvas.getBoundingClientRect();
         const w = Math.max(180, Math.round(rect.width || 240));
-        const h = canvas.height || 52;
+        const h = canvas.height || 56;
         if (canvas.width !== w) canvas.width = w;
         points = [];
-        const padX = 24;
-        const startX = w - padX, endX = padX, midY = h / 2, amp = h * 0.28;
+        const padX = 24, startX = w - padX, endX = padX, midY = h / 2, amp = h * 0.28;
         for (let i = 0; i <= 72; i++) {
           const t = i / 72;
           points.push({ x: startX + (endX - startX) * t, y: midY + evalPattern(pattern, t) * amp });
@@ -1682,79 +1682,68 @@
         const w = canvas.width, h = canvas.height, r = h / 2;
         ctx.clearRect(0, 0, w, h);
 
-        // Bar frame
         ctx.beginPath();
         ctx.roundRect(1.5, 1.5, w - 3, h - 3, r);
-        ctx.fillStyle = dragging ? "#261114" : "#181e28";
+        ctx.fillStyle = dragging ? "#241114" : "#181a1f";
         ctx.fill();
-        ctx.lineWidth = 1.8;
-        ctx.strokeStyle = offTrack ? "#FF1744" : dragging ? "#FFB300" : "#475569";
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = offTrack ? "#FF1744" : dragging ? "#F59E0B" : "rgba(237,237,239,0.18)";
         ctx.stroke();
 
         if (!dragging) {
-          ctx.fillStyle = "#E2E8F0";
-          ctx.font = `700 ${h > 48 ? 13 : 11}px -apple-system, sans-serif`;
+          ctx.fillStyle = "#EDEDEF";
+          ctx.font = `600 ${h > 48 ? 13 : 11}px -apple-system, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(`Tunda ${getMinutes()} menit`, (w - 36) / 2, h / 2);
 
           const hx = w - 24, hy = h / 2;
           ctx.beginPath(); ctx.arc(hx, hy, h * 0.27, 0, Math.PI * 2);
-          ctx.fillStyle = "#F8FAFC"; ctx.fill();
-          ctx.lineWidth = 2; ctx.strokeStyle = "#0F172A"; ctx.stroke();
+          ctx.fillStyle = "#EDEDEF"; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = "#0C0D10"; ctx.stroke();
         } else {
-          // Full path
           ctx.beginPath();
           points.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-          ctx.strokeStyle = "rgba(148,163,184,0.45)";
-          ctx.lineWidth = 3.6;
+          ctx.strokeStyle = "rgba(156,158,166,0.45)";
+          ctx.lineWidth = 3.5;
           ctx.lineCap = "round";
           ctx.stroke();
 
-          // Progress path
           const activeIdx = Math.round(progress * (points.length - 1));
           ctx.beginPath();
           for (let i = 0; i <= activeIdx; i++) {
             i === 0 ? ctx.moveTo(points[i].x, points[i].y) : ctx.lineTo(points[i].x, points[i].y);
           }
-          ctx.strokeStyle = offTrack ? "#FF1744" : "#FFB300";
+          ctx.strokeStyle = offTrack ? "#FF1744" : "#F59E0B";
           ctx.lineWidth = 4;
           ctx.stroke();
 
-          // Finish target
           const endPt = points[points.length - 1];
           ctx.beginPath(); ctx.arc(endPt.x, endPt.y, 5.5, 0, Math.PI * 2);
           ctx.fillStyle = "#00E676"; ctx.fill();
 
-          // Handle
           const curPt = points[activeIdx];
           ctx.beginPath(); ctx.arc(curPt.x, curPt.y, h * 0.27, 0, Math.PI * 2);
-          ctx.fillStyle = offTrack ? "#FF1744" : "#FFB300"; ctx.fill();
-          ctx.lineWidth = 2; ctx.strokeStyle = "#0F172A"; ctx.stroke();
+          ctx.fillStyle = offTrack ? "#FF1744" : "#F59E0B"; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = "#0C0D10"; ctx.stroke();
         }
       }
 
       function getLocal(e) {
         const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+        return { x: (e.clientX - rect.left) * (canvas.width / rect.width), y: (e.clientY - rect.top) * (canvas.height / rect.height) };
       }
 
       canvas.onpointerdown = (e) => {
         rebuild();
-        const pt = getLocal(e);
-        const start = points[0];
+        const pt = getLocal(e), start = points[0];
         if (Math.hypot(pt.x - start.x, pt.y - start.y) <= 36) {
           canvas.setPointerCapture(e.pointerId);
-          dragging = true;
-          offTrack = false;
-          progress = 0;
+          dragging = true; offTrack = false; progress = 0;
           onDragState(true);
           draw();
         }
       };
-
       canvas.onpointermove = (e) => {
         if (!dragging) return;
         const pt = getLocal(e);
@@ -1769,8 +1758,7 @@
           offTrack = false;
           progress = bestIdx / (points.length - 1);
           if (progress >= 0.96) {
-            dragging = false;
-            progress = 0;
+            dragging = false; progress = 0;
             onDragState(false);
             if (navigator.vibrate && state.settings.vibrateOnSnoozeFinish) navigator.vibrate(180);
             pattern = Math.floor(Math.random() * 8);
@@ -1781,14 +1769,10 @@
         }
         draw();
       };
-
       const cancelDrag = () => {
         if (!dragging) return;
-        dragging = false;
-        offTrack = false;
-        progress = 0;
-        onDragState(false);
-        draw();
+        dragging = false; offTrack = false; progress = 0;
+        onDragState(false); draw();
       };
       canvas.onpointerup = cancelDrag;
       canvas.onpointercancel = cancelDrag;
@@ -1801,7 +1785,7 @@
     }
 
     // =========================================================================
-    // 7. CUSTOMIZE PAGE RENDERER (CARD | PIL & MarginBar | ALARM)
+    // CUSTOMIZE PAGE RENDERER
     // =========================================================================
     function renderCustomizePage() {
       const page = document.getElementById("pageCustomize");
@@ -1815,7 +1799,7 @@
 
         page.innerHTML = `
           <div class="aurora-blue-header">
-            <div class="date-header">${formatDateIndo(ev.start)}</div>
+            <div class="date-header tnum">${formatDateIndo(ev.start)}</div>
           </div>
           <div class="compact-picker" id="custPicker">
             ${state.events.map((item, idx) => `
@@ -1832,30 +1816,30 @@
           <div class="opts-scroll" id="custOptsScroll">
             <div class="opt-card">
               <div class="row-between">
-                <label class="check-line"><input type="checkbox" id="cbModeFlat" ${isFlat ? "checked" : ""} /> <b>COLOUR (1 Warna)</b></label>
-                <label class="check-line"><input type="checkbox" id="cbModeGrad" ${!isFlat ? "checked" : ""} /> <b>GRADIENT (2 Warna)</b></label>
+                <label class="check-line"><input type="checkbox" id="cbModeFlat" ${isFlat ? "checked" : ""} /> <span>Colour (1 Warna)</span></label>
+                <label class="check-line"><input type="checkbox" id="cbModeGrad" ${!isFlat ? "checked" : ""} /> <span>Gradient (2 Warna)</span></label>
               </div>
             </div>
 
-            <div class="opt-card ${isFlat ? "" : "dimmed"}" id="boxFlat">
-              <div class="opt-title">Warna Flat (1 Warna)</div>
+            <div class="opt-card ${isFlat ? "" : "dimmed"}">
+              <div class="opt-title">Warna flat (1 warna)</div>
               <div class="swatch-row">${SWATCHES.map(c => `<div class="swatch ${dc.flatColor === c ? "active" : ""}" data-flat="${c}" style="background:${c};"></div>`).join("")}</div>
-              <button class="btn-subtle" id="btnAutoFlat" type="button" style="margin-top:8px;">✨ Auto-Color (Flat — Ikuti Emoji &amp; Grup)</button>
+              <button class="btn-subtle" id="btnAutoFlat" type="button" style="margin-top:12px;">Auto-Color (Flat — Ikuti Emoji &amp; Grup)</button>
             </div>
 
-            <div class="opt-card ${!isFlat ? "" : "dimmed"}" id="boxGrad">
-              <div class="opt-title">5 Template Gaya Gradient</div>
+            <div class="opt-card ${!isFlat ? "" : "dimmed"}">
+              <div class="opt-title">5 Template gaya gradient</div>
               <div class="row-wrap">${gradNames.map((n, i) => `<button class="chip-btn ${dc.gradStyle === i ? "active" : ""}" data-gstyle="${i}" type="button">${n}</button>`).join("")}</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:8px;">Color 1</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:12px;">Color 1</div>
               <div class="swatch-row">${SWATCHES.map(c => `<div class="swatch ${dc.gradColor1 === c ? "active" : ""}" data-gc1="${c}" style="background:${c};"></div>`).join("")}</div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:8px;">Color 2</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:12px;">Color 2</div>
               <div class="swatch-row">${SWATCHES.map(c => `<div class="swatch ${dc.gradColor2 === c ? "active" : ""}" data-gc2="${c}" style="background:${c};"></div>`).join("")}</div>
             </div>
 
             <div class="opt-card">
-              <div class="row-between"><span style="font-size:12px;font-weight:700;">Transparency</span><span id="lblCardAlpha" style="font-size:12px;font-weight:800;color:var(--accent-blue);">${dc.transparency}%</span></div>
+              <div class="row-between"><span style="font-size:13px;font-weight:500;">Transparency</span><span id="lblCardAlpha" class="tnum" style="font-size:12px;font-weight:600;color:var(--accent-blue);">${dc.transparency}%</span></div>
               <input type="range" id="rngCardAlpha" min="20" max="100" value="${dc.transparency}" />
-              <label class="check-line" style="margin-top:6px;"><span>Efek Glass 3D (Bayangan &amp; Pantulan Kaca)</span><input type="checkbox" id="cbGlass3d" ${dc.glass3d ? "checked" : ""} /></label>
+              <label class="check-line" style="margin-top:8px;"><span>Efek Glass 3D (Bayangan &amp; Pantulan Kaca)</span><input type="checkbox" id="cbGlass3d" ${dc.glass3d ? "checked" : ""} /></label>
             </div>
 
             <div class="opt-card">
@@ -1863,28 +1847,28 @@
               <label class="check-line"><span>Tampilkan durasi jadwal</span><input type="checkbox" id="cbShowDur" ${dc.showDuration ? "checked" : ""} /></label>
               <label class="check-line"><span>Tampilkan ikon jam</span><input type="checkbox" id="cbShowClk" ${dc.showClockIcon ? "checked" : ""} /></label>
               <label class="check-line"><span>Tampilkan hitung mundur jadwal</span><input type="checkbox" id="cbShowNext" ${dc.showNextCountdown ? "checked" : ""} /></label>
-              <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Warna Font Box Time</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;">Warna font Box Time</div>
               <div class="swatch-row">${["#FFFFFF","#FDE047","#38BDF8","#00E676","#FB7185"].map(c => `<div class="swatch ${dc.boxTimeColor === c ? "active" : ""}" data-btc="${c}" style="background:${c};"></div>`).join("")}</div>
             </div>
 
             <div class="opt-card">
-              <div class="opt-title">Corner Radius, Border &amp; Tipografi</div>
-              <div class="row-between"><span style="font-size:12px;">Corner Radius</span><span style="font-size:12px;color:var(--accent-blue);">${dc.cornerRadius}px</span></div>
+              <div class="opt-title">Bentuk, border &amp; tipografi</div>
+              <div class="row-between"><span style="font-size:13px;">Corner Radius</span><span class="tnum" style="font-size:12px;color:var(--accent-blue);">${dc.cornerRadius}px</span></div>
               <input type="range" id="rngCardRad" min="4" max="32" value="${dc.cornerRadius}" />
-              <div class="row-between" style="margin-top:6px;"><span style="font-size:12px;">Ketebalan Border</span><span style="font-size:12px;color:var(--accent-blue);">${dc.borderWidth}px</span></div>
+              <div class="row-between" style="margin-top:8px;"><span style="font-size:13px;">Ketebalan Border</span><span class="tnum" style="font-size:12px;color:var(--accent-blue);">${dc.borderWidth}px</span></div>
               <input type="range" id="rngCardBorder" min="0" max="4" value="${dc.borderWidth}" />
               <div class="swatch-row">${SWATCHES.map(c => `<div class="swatch ${dc.borderColor === c ? "active" : ""}" data-bdc="${c}" style="background:${c};"></div>`).join("")}</div>
-              <div class="row-wrap" style="margin-top:8px;">
+              <div class="row-wrap" style="margin-top:12px;">
                 ${[["AUTO","Auto-Kontras"],["WHITE","Putih"],["BLACK","Hitam"]].map(([m,l]) => `<button class="chip-btn ${dc.textColorMode === m ? "active" : ""}" data-tmode="${m}" type="button">${l}</button>`).join("")}
               </div>
-              <div class="row-wrap" style="margin-top:6px;">
+              <div class="row-wrap" style="margin-top:8px;">
                 ${[["SMALL","Kecil"],["NORMAL","Normal"],["LARGE","Besar"]].map(([m,l]) => `<button class="chip-btn ${dc.fontSizeMode === m ? "active" : ""}" data-fmode="${m}" type="button">${l}</button>`).join("")}
               </div>
-              <label class="check-line" style="margin-top:6px;"><span>Tampilkan Deskripsi di Kartu Home</span><input type="checkbox" id="cbShowDesc" ${dc.showDescription ? "checked" : ""} /></label>
+              <label class="check-line" style="margin-top:8px;"><span>Tampilkan deskripsi di kartu Home</span><input type="checkbox" id="cbShowDesc" ${dc.showDescription ? "checked" : ""} /></label>
             </div>
 
-            <button class="btn-subtle" id="btnApplySimilar" type="button">Terapkan ke Semua Jadwal dengan Judul Ini</button>
-            <button class="btn-subtle" id="btnResetCard" type="button">Reset Kartu ke Default</button>
+            <button class="btn-subtle" id="btnApplySimilar" type="button">Terapkan ke semua jadwal dengan judul ini</button>
+            <button class="btn-subtle" id="btnResetCard" type="button">Reset kartu ke default</button>
           </div>
         `;
 
@@ -1899,32 +1883,32 @@
           };
         });
         page.querySelector("#btnCustSave").onclick = saveCurrentDraft;
-        page.querySelector("#cbModeFlat").onclick = () => { dc.colorMode = "FLAT"; state.isDirty = true; renderCustomizePage(); };
-        page.querySelector("#cbModeGrad").onclick = () => { dc.colorMode = "GRADIENT"; state.isDirty = true; renderCustomizePage(); };
-        page.querySelectorAll("[data-flat]").forEach(s => s.onclick = () => { dc.flatColor = s.dataset.flat; dc.colorMode = "FLAT"; state.isDirty = true; renderCustomizePage(); });
-        page.querySelector("#btnAutoFlat").onclick = () => { dc.colorMode = "FLAT"; dc.flatColor = autoFlatColorForTitle(ev.title); state.isDirty = true; renderCustomizePage(); };
-        page.querySelectorAll("[data-gstyle]").forEach(b => b.onclick = () => { dc.gradStyle = Number(b.dataset.gstyle); dc.colorMode = "GRADIENT"; state.isDirty = true; renderCustomizePage(); });
-        page.querySelectorAll("[data-gc1]").forEach(s => s.onclick = () => { dc.gradColor1 = s.dataset.gc1; state.isDirty = true; renderCustomizePage(); });
-        page.querySelectorAll("[data-gc2]").forEach(s => s.onclick = () => { dc.gradColor2 = s.dataset.gc2; state.isDirty = true; renderCustomizePage(); });
-        page.querySelector("#rngCardAlpha").oninput = (e) => { dc.transparency = Number(e.target.value); state.isDirty = true; page.querySelector("#lblCardAlpha").textContent = `${dc.transparency}%`; page.querySelector("#custCardPreview").innerHTML = buildCardHtml(ev, dc, "CURRENT", state.events[state.selectedCardIdx + 1]); };
-        page.querySelector("#cbGlass3d").onchange = (e) => { dc.glass3d = e.target.checked; state.isDirty = true; renderCustomizePage(); };
-        page.querySelector("#cbShowDur").onchange = (e) => { dc.showDuration = e.target.checked; state.isDirty = true; renderCustomizePage(); };
-        page.querySelector("#cbShowClk").onchange = (e) => { dc.showClockIcon = e.target.checked; state.isDirty = true; renderCustomizePage(); };
-        page.querySelector("#cbShowNext").onchange = (e) => { dc.showNextCountdown = e.target.checked; state.isDirty = true; renderCustomizePage(); };
-        page.querySelectorAll("[data-btc]").forEach(s => s.onclick = () => { dc.boxTimeColor = s.dataset.btc; state.isDirty = true; renderCustomizePage(); });
-        page.querySelector("#rngCardRad").oninput = (e) => { dc.cornerRadius = Number(e.target.value); state.isDirty = true; renderCustomizePage(); };
-        page.querySelector("#rngCardBorder").oninput = (e) => { dc.borderWidth = Number(e.target.value); state.isDirty = true; renderCustomizePage(); };
-        page.querySelectorAll("[data-bdc]").forEach(s => s.onclick = () => { dc.borderColor = s.dataset.bdc; state.isDirty = true; renderCustomizePage(); });
-        page.querySelectorAll("[data-tmode]").forEach(b => b.onclick = () => { dc.textColorMode = b.dataset.tmode; state.isDirty = true; renderCustomizePage(); });
-        page.querySelectorAll("[data-fmode]").forEach(b => b.onclick = () => { dc.fontSizeMode = b.dataset.fmode; state.isDirty = true; renderCustomizePage(); });
-        page.querySelector("#cbShowDesc").onchange = (e) => { dc.showDescription = e.target.checked; state.isDirty = true; renderCustomizePage(); };
+        page.querySelector("#cbModeFlat").onclick = () => { dc.colorMode = "FLAT"; state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelector("#cbModeGrad").onclick = () => { dc.colorMode = "GRADIENT"; state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelectorAll("[data-flat]").forEach(s => s.onclick = () => { dc.flatColor = s.dataset.flat; dc.colorMode = "FLAT"; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelector("#btnAutoFlat").onclick = () => { dc.colorMode = "FLAT"; dc.flatColor = autoFlatColorForTitle(ev.title); state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelectorAll("[data-gstyle]").forEach(b => b.onclick = () => { dc.gradStyle = Number(b.dataset.gstyle); dc.colorMode = "GRADIENT"; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-gc1]").forEach(s => s.onclick = () => { dc.gradColor1 = s.dataset.gc1; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-gc2]").forEach(s => s.onclick = () => { dc.gradColor2 = s.dataset.gc2; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelector("#rngCardAlpha").oninput = (e) => { dc.transparency = Number(e.target.value); state.hasUnsavedChanges = true; page.querySelector("#lblCardAlpha").textContent = `${dc.transparency}%`; page.querySelector("#custCardPreview").innerHTML = buildCardHtml(ev, dc, "CURRENT", state.events[state.selectedCardIdx + 1]); };
+        page.querySelector("#cbGlass3d").onchange = (e) => { dc.glass3d = e.target.checked; state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelector("#cbShowDur").onchange = (e) => { dc.showDuration = e.target.checked; state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelector("#cbShowClk").onchange = (e) => { dc.showClockIcon = e.target.checked; state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelector("#cbShowNext").onchange = (e) => { dc.showNextCountdown = e.target.checked; state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelectorAll("[data-btc]").forEach(s => s.onclick = () => { dc.boxTimeColor = s.dataset.btc; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelector("#rngCardRad").oninput = (e) => { dc.cornerRadius = Number(e.target.value); state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelector("#rngCardBorder").oninput = (e) => { dc.borderWidth = Number(e.target.value); state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelectorAll("[data-bdc]").forEach(s => s.onclick = () => { dc.borderColor = s.dataset.bdc; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-tmode]").forEach(b => b.onclick = () => { dc.textColorMode = b.dataset.tmode; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-fmode]").forEach(b => b.onclick = () => { dc.fontSizeMode = b.dataset.fmode; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelector("#cbShowDesc").onchange = (e) => { dc.showDescription = e.target.checked; state.hasUnsavedChanges = true; renderCustomizePage(); };
         page.querySelector("#btnApplySimilar").onclick = () => {
           state.cardStylesByGroup[groupKeyOf(ev.title)] = { ...dc };
           delete state.cardStylesByKey[ev.id];
-          state.isDirty = false;
+          state.hasUnsavedChanges = false;
           state.homeNeedsRefresh = true;
           updateRefreshBadge();
-          showToast(`Diterapkan ke semua jadwal "${ev.title}"!`);
+          showToast(`Diterapkan ke semua jadwal "${ev.title}"`);
         };
         page.querySelector("#btnResetCard").onclick = () => {
           delete state.cardStylesByKey[ev.id];
@@ -1941,28 +1925,28 @@
 
         const renderBezelInner = () => {
           if (isPil) {
-            const w = Math.round(70 + (dp.length / 100) * 140);
+            const w = Math.round(72 + (dp.length / 100) * 140);
             const h = Math.round(18 + (dp.width / 100) * 18);
-            const posCss = dp.position === "LEFT" ? `left:${10 + dp.offsetX * 0.4}px;`
+            const posCss = dp.position === "LEFT" ? `left:${12 + dp.offsetX * 0.4}px;`
               : dp.position === "CENTER" ? `left:calc(50% + ${dp.offsetX * 0.4}px);transform:translateX(-50%);`
-              : `right:${10 - dp.offsetX * 0.4}px;`;
+              : `right:${12 - dp.offsetX * 0.4}px;`;
             const c1 = dp.colorMode === "CARD" ? cardCol : dp.color1;
             const bg = dp.colorMode === "GRADIENT"
               ? `linear-gradient(90deg, ${rgbaFromHex(dp.color1, dp.transparency/100)}, ${rgbaFromHex(dp.color2, dp.transparency/100)})`
               : rgbaFromHex(c1, dp.transparency/100);
-            const label = dp.contentMode === "DURATION" ? "⏱ 1j"
+            const label = dp.contentMode === "DURATION" ? "1j"
               : dp.contentMode === "REMAINING" ? "-42m"
               : dp.contentMode === "BOTH" ? "1j · -42m" : "Deep Work · 42m";
             return `
               <div class="bezel-phone top-half">
                 <div class="bezel-notch"></div>
-                <div class="mock-pill" style="${posCss}top:${24 + dp.offsetY * 0.4}px;width:${w}px;height:${h}px;background:${bg};border-radius:${dp.cornerRadius}px;font-size:${dp.fontSize}px;color:${dp.textColor};border:${dp.neonBorder ? "1px solid #fff" : "1px solid #475569"};box-shadow:${dp.neonBorder ? "0 0 12px " + c1 : "none"};">${label}</div>
+                <div class="mock-pill tnum" style="${posCss}top:${24 + dp.offsetY * 0.4}px;width:${w}px;height:${h}px;background:${bg};border-radius:${dp.cornerRadius}px;font-size:${dp.fontSize}px;color:${dp.textColor};border:${dp.neonBorder ? "1px solid rgba(255,255,255,0.65)" : "1px solid var(--hairline)"};box-shadow:${dp.neonBorder ? "0 0 10px " + rgbaFromHex(c1, 0.45) : "none"};">${label}</div>
               </div>
               <div class="bezel-aurora-fade bottom"></div>
             `;
           } else {
             const isFloat = db.model === "FLOATING";
-            const w = isFloat ? `${Math.round(110 + (db.length / 100) * 116)}px` : "100%";
+            const w = isFloat ? `${Math.round(112 + (db.length / 100) * 116)}px` : "100%";
             const h = Math.round(18 + (db.width / 100) * 16);
             const c1 = db.colorMode === "CARD" ? cardCol : db.color1;
             const bg = db.colorMode === "GRADIENT"
@@ -1971,7 +1955,7 @@
             const label = db.contentMode === "TITLE_ONLY" ? "🟣 Deep Work Kotlin" : "🟣 Deep Work Kotlin · -42m";
             return `
               <div class="bezel-phone bottom-half">
-                <div class="mock-pill" style="left:calc(50% + ${db.offsetX * 0.35}px);transform:translateX(-50%);bottom:${12 + db.offsetY * 0.35}px;width:${w};height:${h}px;background:${bg};border-radius:${isFloat ? db.cornerRadius : 0}px;font-size:10.5px;color:#fff;box-shadow:${db.glowShadow ? "0 0 12px " + c1 : "none"};">${label}</div>
+                <div class="mock-pill tnum" style="left:calc(50% + ${db.offsetX * 0.35}px);transform:translateX(-50%);bottom:${12 + db.offsetY * 0.35}px;width:${w};height:${h}px;background:${bg};border-radius:${isFloat ? db.cornerRadius : 0}px;font-size:11px;color:#EDEDEF;box-shadow:${db.glowShadow ? "0 0 10px " + rgbaFromHex(c1, 0.45) : "none"};">${label}</div>
               </div>
               <div class="bezel-aurora-fade top"></div>
             `;
@@ -1979,12 +1963,12 @@
         };
 
         page.innerHTML = `
-          <div class="seg-toggle ${isPil ? "" : "right"}" id="custSegToggle">
+          <div class="seg-toggle ${isPil ? "" : "right"}">
             <div class="seg-slider"></div>
             <button class="seg-btn ${isPil ? "active" : ""}" data-seg="0" type="button">PIL</button>
             <button class="seg-btn ${!isPil ? "active" : ""}" data-seg="1" type="button">MarginBar</button>
           </div>
-          <div style="text-align:center;font-size:11.5px;font-weight:700;color:#cbd5e1;">${isPil ? "Preview PIL" : "Preview MarginBar"}</div>
+          <div style="text-align:center;font-size:12px;color:var(--text-secondary);">${isPil ? "Preview PIL" : "Preview MarginBar"}</div>
           <div class="bezel-stage">
             ${renderBezelInner()}
             <div class="bezel-save-overlay"><button class="btn-save-main" id="btnBezelSave" type="button">Save</button></div>
@@ -2009,14 +1993,14 @@
                   </div>
                 </div>
               </div>
-              <div class="stepper-row">
-                <span style="font-size:11px;font-weight:700;">Width</span>
+              <div class="stepper-row tnum">
+                <span style="font-size:12px;color:var(--text-secondary);">Width</span>
                 ${[-10,-5,-1].map(d => `<button class="step-btn" data-dim="width" data-d="${d}" type="button">${d === -1 ? "▽" : d}</button>`).join("")}
                 <span class="step-val">${isPil ? dp.width : db.width}</span>
                 ${[1,5,10].map(d => `<button class="step-btn" data-dim="width" data-d="${d}" type="button">${d === 1 ? "△" : "+"+d}</button>`).join("")}
               </div>
-              <div class="stepper-row">
-                <span style="font-size:11px;font-weight:700;">Length</span>
+              <div class="stepper-row tnum">
+                <span style="font-size:12px;color:var(--text-secondary);">Length</span>
                 ${[-10,-5,-1].map(d => `<button class="step-btn" data-dim="length" data-d="${d}" type="button">${d === -1 ? "▽" : d}</button>`).join("")}
                 <span class="step-val">${isPil ? dp.length : db.length}</span>
                 ${[1,5,10].map(d => `<button class="step-btn" data-dim="length" data-d="${d}" type="button">${d === 1 ? "△" : "+"+d}</button>`).join("")}
@@ -2024,28 +2008,28 @@
             </div>
 
             <div class="opt-card">
-              <div class="opt-title">Warna &amp; Konten</div>
+              <div class="opt-title">Warna &amp; konten</div>
               <div class="row-wrap">
                 ${[["FLAT","1 Color"],["GRADIENT","Gradient"],["CARD","Ikuti Kartu Home"]].map(([m,l]) => `<button class="chip-btn ${(isPil ? dp.colorMode : db.colorMode) === m ? "active" : ""}" data-cmode="${m}" type="button">${l}</button>`).join("")}
               </div>
               ${(isPil ? dp.colorMode : db.colorMode) !== "CARD" ? `<div class="swatch-row">${SWATCHES.map(c => `<div class="swatch ${(isPil ? dp.color1 : db.color1) === c ? "active" : ""}" data-oc1="${c}" style="background:${c};"></div>`).join("")}</div>` : ""}
               ${(isPil ? dp.colorMode : db.colorMode) === "GRADIENT" ? `<div class="swatch-row">${SWATCHES.map(c => `<div class="swatch ${(isPil ? dp.color2 : db.color2) === c ? "active" : ""}" data-oc2="${c}" style="background:${c};"></div>`).join("")}</div>` : ""}
-              <div class="row-wrap" style="margin-top:8px;">
+              <div class="row-wrap" style="margin-top:12px;">
                 ${(isPil
-                  ? [["TITLE_REMAINING","Judul+Sisa"],["DURATION","Durasi"],["REMAINING","Sisa"],["BOTH","Keduanya"]]
+                  ? [["TITLE_REMAINING","Judul + Sisa"],["DURATION","Durasi"],["REMAINING","Sisa"],["BOTH","Keduanya"]]
                   : [["TITLE_ONLY","Judul Saja (1 Baris)"],["TITLE_REMAINING","Judul + Sisa Menit"]]
                 ).map(([m,l]) => `<button class="chip-btn ${(isPil ? dp.contentMode : db.contentMode) === m ? "active" : ""}" data-ctmode="${m}" type="button">${l}</button>`).join("")}
               </div>
             </div>
 
             <div class="opt-card">
-              <div class="row-between"><span style="font-size:12px;">Transparansi</span><span style="font-size:12px;color:var(--accent-blue);">${isPil ? dp.transparency : db.transparency}%</span></div>
+              <div class="row-between"><span style="font-size:13px;">Transparansi</span><span class="tnum" style="font-size:12px;color:var(--accent-blue);">${isPil ? dp.transparency : db.transparency}%</span></div>
               <input type="range" id="rngOvAlpha" min="40" max="100" value="${isPil ? dp.transparency : db.transparency}" />
-              <div class="row-between" style="margin-top:6px;"><span style="font-size:12px;">Corner Radius</span><span style="font-size:12px;color:var(--accent-blue);">${isPil ? dp.cornerRadius : db.cornerRadius}px</span></div>
+              <div class="row-between" style="margin-top:8px;"><span style="font-size:13px;">Corner Radius</span><span class="tnum" style="font-size:12px;color:var(--accent-blue);">${isPil ? dp.cornerRadius : db.cornerRadius}px</span></div>
               <input type="range" id="rngOvRad" min="0" max="32" value="${isPil ? dp.cornerRadius : db.cornerRadius}" />
-              <label class="check-line" style="margin-top:6px;"><span>${isPil ? "Efek Neon Border / Shadow" : "Glow / Shadow Tipis"}</span><input type="checkbox" id="cbOvGlow" ${(isPil ? dp.neonBorder : db.glowShadow) ? "checked" : ""} /></label>
+              <label class="check-line" style="margin-top:8px;"><span>${isPil ? "Efek Neon Border / Shadow" : "Glow / Shadow tipis"}</span><input type="checkbox" id="cbOvGlow" ${(isPil ? dp.neonBorder : db.glowShadow) ? "checked" : ""} /></label>
             </div>
-            <button class="btn-subtle" id="btnResetOv" type="button">Reset ke Default</button>
+            <button class="btn-subtle" id="btnResetOv" type="button">Reset ke default</button>
           </div>
         `;
 
@@ -2053,82 +2037,81 @@
         page.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => {
           const next = Number(b.dataset.seg);
           if (next === state.custPilOrBar) return;
-          guardUnsaved(() => { state.custPilOrBar = next; state.isDirty = false; renderCustomizePage(); });
+          guardUnsaved(() => { state.custPilOrBar = next; state.hasUnsavedChanges = false; renderCustomizePage(); });
         });
         page.querySelector("#btnBezelSave").onclick = saveCurrentDraft;
-        page.querySelectorAll("[data-pos]").forEach(b => b.onclick = () => { dp.position = b.dataset.pos; dp.offsetX = 0; state.isDirty = true; renderCustomizePage(); });
-        page.querySelectorAll("[data-bmodel]").forEach(b => b.onclick = () => { db.model = b.dataset.bmodel; state.isDirty = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-pos]").forEach(b => b.onclick = () => { dp.position = b.dataset.pos; dp.offsetX = 0; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-bmodel]").forEach(b => b.onclick = () => { db.model = b.dataset.bmodel; state.hasUnsavedChanges = true; renderCustomizePage(); });
         page.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => {
-          const target = isPil ? dp : db;
-          const dir = b.dataset.mv;
+          const target = isPil ? dp : db, dir = b.dataset.mv;
           if (dir === "up") target.offsetY += isPil ? -6 : 6;
           if (dir === "down") target.offsetY += isPil ? 6 : -6;
           if (dir === "left") target.offsetX -= 8;
           if (dir === "right") target.offsetX += 8;
-          state.isDirty = true; renderCustomizePage();
+          state.hasUnsavedChanges = true; renderCustomizePage();
         });
         page.querySelectorAll("[data-dim]").forEach(b => b.onclick = () => {
-          const target = isPil ? dp : db;
-          const key = b.dataset.dim;
+          const target = isPil ? dp : db, key = b.dataset.dim;
           target[key] = Math.max(20, Math.min(100, target[key] + Number(b.dataset.d)));
-          state.isDirty = true; renderCustomizePage();
+          state.hasUnsavedChanges = true; renderCustomizePage();
         });
-        page.querySelectorAll("[data-cmode]").forEach(b => b.onclick = () => { (isPil ? dp : db).colorMode = b.dataset.cmode; state.isDirty = true; renderCustomizePage(); });
-        page.querySelectorAll("[data-oc1]").forEach(s => s.onclick = () => { (isPil ? dp : db).color1 = s.dataset.oc1; state.isDirty = true; renderCustomizePage(); });
-        page.querySelectorAll("[data-oc2]").forEach(s => s.onclick = () => { (isPil ? dp : db).color2 = s.dataset.oc2; state.isDirty = true; renderCustomizePage(); });
-        page.querySelectorAll("[data-ctmode]").forEach(b => b.onclick = () => { (isPil ? dp : db).contentMode = b.dataset.ctmode; state.isDirty = true; renderCustomizePage(); });
-        page.querySelector("#rngOvAlpha").oninput = (e) => { (isPil ? dp : db).transparency = Number(e.target.value); state.isDirty = true; renderCustomizePage(); };
-        page.querySelector("#rngOvRad").oninput = (e) => { (isPil ? dp : db).cornerRadius = Number(e.target.value); state.isDirty = true; renderCustomizePage(); };
-        page.querySelector("#cbOvGlow").onchange = (e) => { if (isPil) dp.neonBorder = e.target.checked; else db.glowShadow = e.target.checked; state.isDirty = true; renderCustomizePage(); };
+        page.querySelectorAll("[data-cmode]").forEach(b => b.onclick = () => { (isPil ? dp : db).colorMode = b.dataset.cmode; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-oc1]").forEach(s => s.onclick = () => { (isPil ? dp : db).color1 = s.dataset.oc1; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-oc2]").forEach(s => s.onclick = () => { (isPil ? dp : db).color2 = s.dataset.oc2; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelectorAll("[data-ctmode]").forEach(b => b.onclick = () => { (isPil ? dp : db).contentMode = b.dataset.ctmode; state.hasUnsavedChanges = true; renderCustomizePage(); });
+        page.querySelector("#rngOvAlpha").oninput = (e) => { (isPil ? dp : db).transparency = Number(e.target.value); state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelector("#rngOvRad").oninput = (e) => { (isPil ? dp : db).cornerRadius = Number(e.target.value); state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelector("#cbOvGlow").onchange = (e) => { if (isPil) dp.neonBorder = e.target.checked; else db.glowShadow = e.target.checked; state.hasUnsavedChanges = true; renderCustomizePage(); };
         page.querySelector("#btnResetOv").onclick = () => {
           if (isPil) state.draftPill = { position:"RIGHT",offsetX:0,offsetY:0,width:56,length:56,colorMode:"CARD",color1:"#2563EB",color2:"#0EA5E9",contentMode:"TITLE_REMAINING",transparency:90,cornerRadius:24,fontSize:11,textColor:"#FFFFFF",neonBorder:true };
-          else state.draftBar = { model:"FULL_WIDTH",offsetX:0,offsetY:0,width:55,length:60,colorMode:"CARD",color1:"#111827",color2:"#2563EB",contentMode:"TITLE_REMAINING",transparency:88,cornerRadius:18,glowShadow:true };
-          state.isDirty = true; renderCustomizePage();
+          else state.draftBar = { model:"FULL_WIDTH",offsetX:0,offsetY:0,width:55,length:60,colorMode:"CARD",color1:"#181A1F",color2:"#2563EB",contentMode:"TITLE_REMAINING",transparency:88,cornerRadius:18,glowShadow:true };
+          state.hasUnsavedChanges = true; renderCustomizePage();
         };
       } else {
-        // CUSTOMIZE -> ALARM
         const da = state.draftAlarm;
         page.innerHTML = `
           <div style="text-align:center;padding-top:12px;">
-            <span style="display:inline-block;padding:4px 16px;border-radius:10px;background:#1e3a8a;border:1px solid var(--accent-blue);font-size:12px;font-weight:800;">ALARM</span>
-            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Preview Alarm — Geser lingkaran ○ untuk uji trek acak</div>
+            <span style="display:inline-block;padding:4px 16px;border-radius:8px;background:var(--bg-card);border:1px solid var(--hairline-strong);font-size:12px;font-weight:600;">ALARM</span>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">Preview Alarm — geser lingkaran untuk uji trek tunda</div>
           </div>
           <div class="alarm-mockup">
             <div class="alarm-warning-red" id="mockAlarmWarn" style="padding-top:20px;">
-              <div style="font-size:9px;font-weight:800;color:#fecaca;">⚠ PERINGATAN</div>
-              <div id="mockAlarmWarnTxt" style="margin-top:6px;font-size:11.5px;font-weight:800;color:#fff;">${da.warningText}</div>
+              <div style="font-size:10px;font-weight:600;color:#fecaca;">Peringatan Tunda</div>
+              <div id="mockAlarmWarnTxt" style="margin-top:6px;font-size:11.5px;font-weight:600;color:#fff;">${da.warningText}</div>
             </div>
-            <div id="mockAlarmTop" style="text-align:center;transition:opacity 0.16s ease;">
-              <div style="font-size:20px;">⏰</div>
-              <div style="font-size:10px;color:#94a3b8;font-weight:700;">09:00 - 10:30</div>
-              ${da.motivationText ? `<div style="font-size:9.5px;font-style:italic;color:var(--accent-green);margin-top:2px;">${da.motivationText}</div>` : ""}
+            <div id="mockAlarmTop" style="text-align:center;transition:opacity 160ms var(--ease);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-alarm)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>
+              </svg>
+              <div class="tnum" style="font-size:10.5px;color:var(--text-secondary);margin-top:2px;">09:00 - 10:30</div>
+              ${da.motivationText ? `<div style="font-size:10px;color:var(--accent-green);margin-top:2px;">${da.motivationText}</div>` : ""}
             </div>
-            <div style="font-size:15px;font-weight:800;margin-top:6px;text-align:center;">🟣 Deep Work Kotlin</div>
+            <div style="font-size:15px;font-weight:600;margin-top:6px;text-align:center;">🟣 Deep Work Kotlin</div>
             ${da.descMode !== "NONE" ? `
-              <div class="alarm-desc-box" style="padding:6px 8px;margin-top:6px;">
-                <div class="alarm-desc-text ${da.descMode === "HALF" ? "clamped" : ""}" id="mockDescTxt" style="font-size:9.5px;">Menyelesaikan UI Aurora v2.0, Trek Menantang Alarm, dan uji overlay tanpa distraksi.</div>
+              <div class="alarm-desc-box" style="padding:8px;margin-top:8px;">
+                <div class="alarm-desc-text ${da.descMode === "HALF" ? "clamped" : ""}" id="mockDescTxt" style="font-size:10px;">Menyelesaikan UI Aurora v2.0, Trek Menantang Alarm, dan uji overlay tanpa distraksi.</div>
                 ${da.descMode === "HALF" ? `<button class="alarm-expand-btn" id="mockExpandBtn" type="button">▼</button>` : ""}
               </div>
             ` : ""}
             <div style="flex:1;"></div>
-            <button type="button" style="width:100%;height:30px;border-radius:9px;border:1px solid #a7f3d0;background:var(--accent-green);color:#051b0e;font-size:11px;font-weight:800;">Mulai</button>
-            <canvas id="mockSnoozeCanvas" class="snooze-track-canvas" height="38" style="margin-top:6px;"></canvas>
+            <button type="button" style="width:100%;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,0.22);background:var(--accent-green);color:var(--text-on-accent);font-size:12px;font-weight:600;">Mulai</button>
+            <canvas id="mockSnoozeCanvas" class="snooze-track-canvas" height="40" style="margin-top:8px;"></canvas>
           </div>
-          <div style="padding:4px 86px 4px;"><button class="btn-save-main" id="btnAlarmSave" type="button">Save</button></div>
+          <div style="padding:4px 88px 4px;"><button class="btn-save-main" id="btnAlarmSave" type="button">Save</button></div>
           <div class="opts-scroll" id="alarmCustOpts">
             <div class="opt-card">
-              <div class="opt-title">Tampilan Deskripsi</div>
+              <div class="opt-title">Tampilan deskripsi</div>
               <select id="selAlarmDesc">
                 <option value="NONE" ${da.descMode === "NONE" ? "selected" : ""}>Tidak menampilkan deskripsi sama sekali</option>
                 <option value="HALF" ${da.descMode === "HALF" ? "selected" : ""}>Menampilkan deskripsi separuh (+ panah ▼)</option>
                 <option value="FULL" ${da.descMode === "FULL" ? "selected" : ""}>Menampilkan seluruh deskripsi</option>
               </select>
-              <div class="opt-title" style="margin-top:10px;">Durasi Tunda (Menit)</div>
-              <input type="number" id="inSnoozeMin" min="1" max="60" value="${da.snoozeMinutes}" />
-              <div class="opt-title" style="margin-top:10px;">Isi Peringatan (Maks 80 Karakter)</div>
+              <div class="opt-title" style="margin-top:12px;">Durasi tunda (menit)</div>
+              <input type="number" class="tnum" id="inSnoozeMin" min="1" max="60" value="${da.snoozeMinutes}" />
+              <div class="opt-title" style="margin-top:12px;">Isi peringatan (maks 80 karakter)</div>
               <input type="text" id="inWarningTxt" maxlength="80" value="${da.warningText.replace(/"/g, "&quot;")}" />
-              <div class="opt-title" style="margin-top:10px;">Teks Motivasi Opsional (Maks 60 Karakter)</div>
-              <input type="text" id="inMotivTxt" maxlength="60" placeholder="Default kosong…" value="${da.motivationText.replace(/"/g, "&quot;")}" />
+              <div class="opt-title" style="margin-top:12px;">Teks motivasi opsional (maks 60 karakter)</div>
+              <input type="text" id="inMotivTxt" maxlength="60" placeholder="Kosongkan jika tidak perlu" value="${da.motivationText.replace(/"/g, "&quot;")}" />
             </div>
           </div>
         `;
@@ -2147,17 +2130,17 @@
             page.querySelector("#mockAlarmWarn").classList.toggle("visible", dragging);
             page.querySelector("#mockAlarmTop").style.opacity = dragging ? "0.08" : "1";
           },
-          () => showToast(`Trek preview selesai! (+${state.draftAlarm.snoozeMinutes} menit)`)
+          () => showToast(`Trek preview selesai (+${state.draftAlarm.snoozeMinutes} menit)`)
         );
-        page.querySelector("#selAlarmDesc").onchange = (e) => { da.descMode = e.target.value; state.isDirty = true; renderCustomizePage(); };
-        page.querySelector("#inSnoozeMin").oninput = (e) => { da.snoozeMinutes = Math.max(1, Math.min(60, Number(e.target.value) || 5)); state.isDirty = true; mockTrack.redraw(); };
-        page.querySelector("#inWarningTxt").oninput = (e) => { da.warningText = e.target.value; state.isDirty = true; page.querySelector("#mockAlarmWarnTxt").textContent = da.warningText; };
-        page.querySelector("#inMotivTxt").oninput = (e) => { da.motivationText = e.target.value; state.isDirty = true; };
+        page.querySelector("#selAlarmDesc").onchange = (e) => { da.descMode = e.target.value; state.hasUnsavedChanges = true; renderCustomizePage(); };
+        page.querySelector("#inSnoozeMin").oninput = (e) => { da.snoozeMinutes = Math.max(1, Math.min(60, Number(e.target.value) || 5)); state.hasUnsavedChanges = true; mockTrack.redraw(); };
+        page.querySelector("#inWarningTxt").oninput = (e) => { da.warningText = e.target.value; state.hasUnsavedChanges = true; page.querySelector("#mockAlarmWarnTxt").textContent = da.warningText; };
+        page.querySelector("#inMotivTxt").oninput = (e) => { da.motivationText = e.target.value; state.hasUnsavedChanges = true; };
       }
     }
 
     // =========================================================================
-    // 8. SETTINGS PAGE RENDERER (PIL & MarginBar | ALARM | DATA)
+    // SETTINGS PAGE RENDERER
     // =========================================================================
     function renderSettingsPage() {
       const page = document.getElementById("pageSettings");
@@ -2169,14 +2152,14 @@
         const appList = isPil ? s.pilApps : s.barApps;
 
         page.innerHTML = `
-          <div class="seg-toggle green ${isPil ? "" : "right"}" id="setSegToggle">
+          <div class="seg-toggle green ${isPil ? "" : "right"}">
             <div class="seg-slider"></div>
             <button class="seg-btn ${isPil ? "active" : ""}" data-sseg="0" type="button">PIL</button>
             <button class="seg-btn ${!isPil ? "active" : ""}" data-sseg="1" type="button">MarginBar</button>
           </div>
 
           <div class="squish-wrap">
-            <div class="squish-glow" id="squishGlow" style="background:${isOn ? "rgba(0,230,118,0.45)" : "rgba(255,23,68,0.45)"};"></div>
+            <div class="squish-glow" id="squishGlow" style="background:${isOn ? "rgba(0,230,118,0.36)" : "rgba(255,23,68,0.36)"};"></div>
             <div class="squish-track ${isOn ? "on" : "off"}" id="squishTrack">
               <div class="squish-ring" id="squishRing" style="color:${isOn ? "#00E676" : "#FF1744"};"></div>
               <div class="squish-thumb" id="squishThumb"></div>
@@ -2189,16 +2172,16 @@
           <div class="opts-scroll" id="setPilScroll">
             ${isPil ? `
               <div class="opt-card">
-                <label class="check-line"><span><b>Auto-Hide Layar Penuh (Per-App)</b><small>Default OFF — tetap nyala saat fullscreen</small></span><input type="checkbox" id="sPilFs" ${s.pilAutoHideFullscreen ? "checked" : ""} /></label>
-                <label class="check-line"><span><b>Sembunyikan Saat Keyboard</b><small>Default OFF — tetap tampil saat mengetik</small></span><input type="checkbox" id="sPilKb" ${s.pilHideOnKeyboard ? "checked" : ""} /></label>
-                <label class="check-line"><span><b>Tampilkan di Lock Screen</b><small>Default ON — tampil saat layar kunci</small></span><input type="checkbox" id="sPilLock" ${s.pilShowOnLockScreen ? "checked" : ""} /></label>
-                <label class="check-line"><span><b>Ketuk Pil Buka MarginTime</b><small>Default OFF — tembus sentuhan (click-through)</small></span><input type="checkbox" id="sPilTap" ${s.pilTapOpensApp ? "checked" : ""} /></label>
-                <label class="check-line"><span><b>Tampilkan Saat Jam Kosong</b><small>Default OFF — sembunyi otomatis saat kosong</small></span><input type="checkbox" id="sPilEmpty" ${s.pilShowWhenEmpty ? "checked" : ""} /></label>
+                <label class="check-line"><span>Auto-Hide layar penuh (Per-App)<small>Default OFF — tetap nyala saat fullscreen</small></span><input type="checkbox" id="sPilFs" ${s.pilAutoHideFullscreen ? "checked" : ""} /></label>
+                <label class="check-line"><span>Sembunyikan saat keyboard<small>Default OFF — tetap tampil saat mengetik</small></span><input type="checkbox" id="sPilKb" ${s.pilHideOnKeyboard ? "checked" : ""} /></label>
+                <label class="check-line"><span>Tampilkan di Lock Screen<small>Default ON — tampil saat layar kunci</small></span><input type="checkbox" id="sPilLock" ${s.pilShowOnLockScreen ? "checked" : ""} /></label>
+                <label class="check-line"><span>Ketuk Pil buka MarginTime<small>Default OFF — tembus sentuhan (click-through)</small></span><input type="checkbox" id="sPilTap" ${s.pilTapOpensApp ? "checked" : ""} /></label>
+                <label class="check-line"><span>Tampilkan saat jam kosong<small>Default OFF — sembunyi otomatis saat kosong</small></span><input type="checkbox" id="sPilEmpty" ${s.pilShowWhenEmpty ? "checked" : ""} /></label>
               </div>
               ${s.pilAutoHideFullscreen ? buildFullscreenAppsHtml(appList) : ""}
             ` : `
               <div class="opt-card">
-                <label class="check-line"><span><b>Sembunyikan Saat Keyboard Terbuka</b><small>Otomatis sembunyi saat mengetik</small></span><input type="checkbox" id="sBarKb" ${s.marginBarHideOnKeyboard ? "checked" : ""} /></label>
+                <label class="check-line"><span>Sembunyikan saat keyboard terbuka<small>Otomatis sembunyi saat mengetik</small></span><input type="checkbox" id="sBarKb" ${s.marginBarHideOnKeyboard ? "checked" : ""} /></label>
               </div>
               ${buildFullscreenAppsHtml(appList)}
             `}
@@ -2208,7 +2191,6 @@
         attachAutoHideScrollbar(page.querySelector("#setPilScroll"));
         page.querySelectorAll("[data-sseg]").forEach(b => b.onclick = () => { state.setPilOrBar = Number(b.dataset.sseg); renderSettingsPage(); });
 
-        // Haptic Squish Neon Switch synchronized execution
         let busy = false;
         const track = page.querySelector("#squishTrack");
         const thumb = page.querySelector("#squishThumb");
@@ -2225,28 +2207,27 @@
 
           setTimeout(() => {
             thumb.classList.remove("jitter");
-            thumb.style.transition = "transform 0.18s cubic-bezier(0.55, 0.05, 0.9, 0.25)";
+            thumb.style.transition = "transform 180ms cubic-bezier(0.55, 0.05, 0.9, 0.25)";
             track.classList.toggle("on", nextOn);
             track.classList.toggle("off", !nextOn);
 
             setTimeout(() => {
-              // Commit ONLY after thumb reaches opposite side!
               if (isPil) s.pilEnabled = nextOn; else s.marginBarEnabled = nextOn;
               thumb.classList.add("squish-hit");
               ring.style.color = nextOn ? "#00E676" : "#FF1744";
               ring.classList.add("burst");
-              glow.style.background = nextOn ? "rgba(0,230,118,0.45)" : "rgba(255,23,68,0.45)";
+              glow.style.background = nextOn ? "rgba(0,230,118,0.36)" : "rgba(255,23,68,0.36)";
               lbl.textContent = nextOn ? "ON" : "OFF";
               lbl.style.color = nextOn ? "var(--accent-green)" : "var(--danger-red)";
               if (navigator.vibrate) navigator.vibrate(35);
               updateLiveOverlays();
-              showToast(`${isPil ? "PIL" : "MarginBar"} ${nextOn ? "ON" : "OFF"}`);
+              showToast(`${isPil ? "Pil" : "MarginBar"} ${nextOn ? "aktif" : "dimatikan"}`);
 
               setTimeout(() => {
                 thumb.classList.remove("squish-hit");
                 ring.classList.remove("burst");
                 busy = false;
-              }, 260);
+              }, 250);
             }, 185);
           }, 145);
         };
@@ -2262,18 +2243,15 @@
         }
 
         page.querySelectorAll("[data-fapp]").forEach(cb => {
-          cb.onchange = () => {
-            appList[Number(cb.dataset.fapp)].enabled = cb.checked;
-            updateLiveOverlays();
-          };
+          cb.onchange = () => { appList[Number(cb.dataset.fapp)].enabled = cb.checked; updateLiveOverlays(); };
         });
         const btnAddApp = page.querySelector("#btnAddApp");
         if (btnAddApp) btnAddApp.onclick = () => {
           openModal(`
-            <div style="font-size:15px;font-weight:800;color:var(--accent-green);">+ Add Your App</div>
-            <p style="font-size:11.5px;color:#94a3b8;margin:6px 0 10px;">Tambahkan aplikasi untuk deteksi auto-hide mode Fullscreen.</p>
-            <input type="text" id="inNewAppName" placeholder="Nama aplikasi (misal: Mobile Legends / Twitch)" />
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+            <div style="font-size:15px;font-weight:600;color:var(--text-primary);">Tambah aplikasi</div>
+            <p style="font-size:12px;color:var(--text-secondary);margin:8px 0 12px;">Tambahkan aplikasi untuk deteksi auto-hide mode Fullscreen.</p>
+            <input type="text" id="inNewAppName" placeholder="Nama aplikasi" />
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
               <button id="mCancelApp" type="button" class="chip-btn">Batal</button>
               <button id="mSaveApp" type="button" class="chip-btn active-green">Tambahkan</button>
             </div>
@@ -2285,43 +2263,43 @@
                 appList.push({ pkg: `custom.${Date.now()}`, name, enabled: true });
                 closeModal();
                 renderSettingsPage();
-                showToast(`${name} ditambahkan!`);
+                showToast(`${name} ditambahkan`);
               }
             };
           });
         };
       } else if (state.setSub === "ALARM") {
         page.innerHTML = `
-          <div style="padding:18px 16px 8px 60px;font-size:17px;font-weight:800;">Pengaturan Alarm</div>
+          <div style="padding:16px 16px 8px 60px;font-size:18px;font-weight:600;">Pengaturan Alarm</div>
           <div class="opts-scroll" id="setAlarmScroll">
             <div class="opt-card">
-              <label class="check-line"><span><b>Getar Saat Alarm Berbunyi</b></span><input type="checkbox" id="saVib" ${s.vibrateOnAlarm ? "checked" : ""} /></label>
-              <label class="check-line"><span><b>Getar Saat Finish Trek Tunda</b></span><input type="checkbox" id="saVibFin" ${s.vibrateOnSnoozeFinish ? "checked" : ""} /></label>
+              <label class="check-line"><span>Getar saat alarm berbunyi</span><input type="checkbox" id="saVib" ${s.vibrateOnAlarm ? "checked" : ""} /></label>
+              <label class="check-line"><span>Getar saat finish trek tunda</span><input type="checkbox" id="saVibFin" ${s.vibrateOnSnoozeFinish ? "checked" : ""} /></label>
             </div>
             <div class="opt-card">
-              <div class="opt-title green">Durasi Bunyi Jika Tanpa Respon</div>
-              <div class="row-wrap">
-                ${[[30,"30d"],[60,"1m"],[120,"2m"],[300,"5m"]].map(([v,l]) => `<button class="chip-btn ${s.alarmDurationSec === v ? "active-green" : ""}" data-adur="${v}" type="button">${l}</button>`).join("")}
+              <div class="opt-title">Durasi bunyi jika tanpa respon</div>
+              <div class="row-wrap tnum">
+                ${[[30,"30 detik"],[60,"1 menit"],[120,"2 menit"],[300,"5 menit"]].map(([v,l]) => `<button class="chip-btn ${s.alarmDurationSec === v ? "active-green" : ""}" data-adur="${v}" type="button">${l}</button>`).join("")}
               </div>
-              <div class="opt-title green" style="margin-top:12px;">Alarm Replay</div>
-              <div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">${s.replayEnabled ? `Aktif: ulangi tiap ${s.replayIntervalMin}m (maks ${s.replayMaxCount}x)` : "Nonaktif"}</div>
+              <div class="opt-title" style="margin-top:16px;">Alarm Replay</div>
+              <div class="tnum" style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">${s.replayEnabled ? `Aktif — ulangi tiap ${s.replayIntervalMin} menit (maks ${s.replayMaxCount}x)` : "Nonaktif"}</div>
               <button class="btn-subtle" id="btnAddReplay" type="button">+ Add Alarm Replay</button>
             </div>
             <div class="opt-card">
-              <div class="opt-title green">Nada Dering &amp; Audio</div>
-              <div style="font-size:12px;margin-bottom:6px;">Nada saat ini: <b>${s.ringtoneLabel}</b></div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+              <div class="opt-title">Nada dering &amp; audio</div>
+              <div style="font-size:13px;margin-bottom:8px;color:var(--text-secondary);">Saat ini: <span style="color:var(--text-primary);font-weight:500;">${s.ringtoneLabel}</span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
                 <button class="btn-subtle" id="btnToneDef" type="button">Default HP</button>
-                <button class="btn-subtle" id="btnToneLocal" type="button" style="border-color:var(--accent-blue);color:var(--accent-blue);">Pilih Audio Lokal</button>
+                <button class="btn-subtle" id="btnToneLocal" type="button" style="border-color:rgba(56,189,248,0.4);color:var(--accent-blue);">Pilih Audio Lokal</button>
               </div>
-              <label class="check-line"><span><b>Volume Naik Bertahap (Fade-In)</b><small>Default ON — tidak mengagetkan</small></span><input type="checkbox" id="saFade" ${s.volumeFadeIn ? "checked" : ""} /></label>
-              <label class="check-line"><span><b>Tembus Mode Hening / DND</b><small>Default OFF — hormati mode hening HP</small></span><input type="checkbox" id="saDnd" ${s.bypassDnd ? "checked" : ""} /></label>
+              <label class="check-line"><span>Volume naik bertahap (Fade-In)<small>Default ON — tidak mengagetkan</small></span><input type="checkbox" id="saFade" ${s.volumeFadeIn ? "checked" : ""} /></label>
+              <label class="check-line"><span>Tembus mode hening / DND<small>Default OFF — hormati mode hening perangkat</small></span><input type="checkbox" id="saDnd" ${s.bypassDnd ? "checked" : ""} /></label>
             </div>
-            <button id="btnTestAlarmNow" type="button" style="width:100%;height:46px;border:none;border-radius:13px;background:var(--accent-amber);color:#051b0e;font-size:13.5px;font-weight:800;cursor:pointer;">⏰ Uji Alarm Sekarang (Test Alarm)</button>
+            <button id="btnTestAlarmNow" type="button" style="width:100%;height:48px;border:none;border-radius:12px;background:var(--accent-alarm);color:var(--text-on-accent);font-size:14px;font-weight:600;cursor:pointer;">Uji Alarm Sekarang (Test Alarm)</button>
             <div class="sneak-peek">
-              <div style="font-size:10px;font-weight:800;letter-spacing:0.1em;color:#a5b4fc;">✨ SNEAK PEEK</div>
-              <div style="font-size:12px;color:#e0e7ff;line-height:1.45;margin-top:5px;">
-                "Sneak peek: Update selanjutnya bisa custom alarm di masing-masing jadwal, maka akan berbeda bunyi tiap alarm jadwal."
+              <div style="font-size:12px;font-weight:600;color:var(--text-muted);">Rencana pembaruan</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.45;margin-top:8px;">
+                Sneak peek: Update selanjutnya bisa custom alarm di masing-masing jadwal, maka akan berbeda bunyi tiap alarm jadwal.
               </div>
             </div>
           </div>
@@ -2336,38 +2314,37 @@
           showToast(s.replayEnabled ? `Alarm Replay aktif (${s.replayIntervalMin}m, maks ${s.replayMaxCount}x)` : "Alarm Replay dimatikan");
         };
         page.querySelector("#btnToneDef").onclick = () => { s.ringtoneLabel = "Default Perangkat"; renderSettingsPage(); };
-        page.querySelector("#btnToneLocal").onclick = () => { s.ringtoneLabel = "focus_chime_local.mp3"; renderSettingsPage(); showToast("Audio lokal dipilih!"); };
+        page.querySelector("#btnToneLocal").onclick = () => { s.ringtoneLabel = "focus_chime_local.mp3"; renderSettingsPage(); showToast("Audio lokal dipilih"); };
         page.querySelector("#saFade").onchange = (e) => s.volumeFadeIn = e.target.checked;
         page.querySelector("#saDnd").onchange = (e) => s.bypassDnd = e.target.checked;
         page.querySelector("#btnTestAlarmNow").onclick = openFullscreenAlarm;
       } else {
-        // SETTINGS -> DATA
         page.innerHTML = `
-          <div style="padding:18px 16px 8px 60px;font-size:17px;font-weight:800;">Data, Izin &amp; Sistem</div>
+          <div style="padding:16px 16px 8px 60px;font-size:18px;font-weight:600;">Data, Izin &amp; Sistem</div>
           <div class="opts-scroll" id="setDataScroll">
             ${!s.onboardingDone ? `
-              <div style="background:#0f2d24;border:1.5px solid var(--accent-green);border-radius:14px;padding:13px;">
-                <div style="font-size:13.5px;font-weight:800;color:var(--accent-green);">👋 Selamat Datang di MarginTime v2.0</div>
-                <p style="font-size:11.5px;color:#e2e8f0;line-height:1.45;margin:6px 0 10px;">
+              <div style="background:#13221c;border:1px solid var(--accent-green-soft);border-radius:16px;padding:16px;">
+                <div style="font-size:14px;font-weight:600;color:var(--accent-green);">Pengaturan awal MarginTime</div>
+                <p style="font-size:12.5px;color:var(--text-primary);line-height:1.5;margin:8px 0 12px;">
                   1. Paste link Google Calendar iCal (.ics) lalu tekan Save.<br />
                   2. Aktifkan 6 izin penting di bawah.<br />
-                  3. Ketuk kartu HOME untuk melihat stack jadwal 3 minggu!
+                  3. Ketuk kartu Home untuk melihat stack jadwal 3 minggu.
                 </p>
-                <button id="btnDoneOnboard" type="button" class="btn-save-main">Mengerti, Tutup Panduan</button>
+                <button id="btnDoneOnboard" type="button" class="btn-save-main">Mengerti, tutup panduan</button>
               </div>
             ` : ""}
 
             <div class="opt-card">
-              <div class="opt-title green">1. Link Google Calendar iCal (.ics)</div>
-              <div style="display:flex;gap:6px;">
+              <div class="opt-title">1. Koneksi Google Calendar (iCal)</div>
+              <div style="display:flex;gap:8px;">
                 <input type="text" id="inIcalUrl" value="${s.icalUrl}" placeholder="https://calendar.google.com/.../basic.ics" />
-                <button id="btnSaveIcal" type="button" style="padding:0 14px;border:none;border-radius:10px;background:var(--accent-green);color:#051b0e;font-weight:800;cursor:pointer;">Save</button>
+                <button id="btnSaveIcal" type="button" style="padding:0 16px;border:none;border-radius:10px;background:var(--accent-green);color:var(--text-on-accent);font-weight:600;cursor:pointer;">Save</button>
               </div>
-              <div id="lblIcalOk" style="font-size:11.5px;color:var(--accent-green);margin-top:6px;">✓ Berhasil! ${state.events.length} jadwal terbaca dari Google Calendar</div>
+              <div id="lblIcalOk" class="tnum" style="font-size:12px;color:var(--accent-green-soft);margin-top:8px;">✓ ${state.events.length} jadwal terbaca dari Google Calendar</div>
             </div>
 
             <div class="opt-card">
-              <div class="opt-title green">2. Pusat 6 Izin Aplikasi</div>
+              <div class="opt-title">2. Pusat 6 izin aplikasi</div>
               ${[
                 ["overlay","1. Izin Overlay (Pil & MarginBar)"],
                 ["fsi","2. Izin Alarm Layar Penuh (Android 14+)"],
@@ -2379,23 +2356,23 @@
             </div>
 
             <div class="opt-card">
-              <div class="opt-title green">3. Interval Sinkronisasi Otomatis</div>
-              <div class="row-wrap">
+              <div class="opt-title">3. Interval sinkronisasi otomatis</div>
+              <div class="row-wrap tnum">
                 ${[[15,"15m"],[30,"30m"],[60,"1 jam"],[0,"Manual"]].map(([m,l]) => `<button class="chip-btn ${s.syncIntervalMin === m ? "active-green" : ""}" data-sync="${m}" type="button">${l}</button>`).join("")}
               </div>
-              <div style="font-size:11px;color:#94a3b8;margin-top:7px;">Terakhir disinkronkan: ${s.lastSyncText}</div>
+              <div class="tnum" style="font-size:12px;color:var(--text-secondary);margin-top:8px;">Terakhir disinkronkan: ${s.lastSyncText}</div>
             </div>
 
             <div class="opt-card row-between">
               <div>
-                <div class="opt-title green" style="margin:0;">4. Auto-Update APK</div>
-                <div style="font-size:12px;margin-top:2px;">Versi: <b>v${state.versionName}</b></div>
+                <div class="opt-title" style="margin:0;">4. Auto-Update APK</div>
+                <div class="tnum" style="font-size:13px;margin-top:4px;font-weight:500;">Versi v${state.versionName}</div>
               </div>
               <button id="btnCheckUpd" type="button" class="chip-btn active-green" style="padding:8px 12px;">Cek Update APK</button>
             </div>
 
             <div class="opt-card">
-              <div class="opt-title green">5. Backup &amp; Restore Customize (JSON)</div>
+              <div class="opt-title">5. Backup &amp; Restore pengaturan (JSON)</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                 <button class="btn-subtle" id="btnExportJson" type="button">Export JSON</button>
                 <button class="btn-subtle" id="btnImportJson" type="button">Import JSON</button>
@@ -2403,33 +2380,33 @@
             </div>
 
             <div class="danger-zone">
-              <div style="font-size:13px;font-weight:900;color:var(--danger-red);letter-spacing:0.06em;">⚠️ ZONA BERBAHAYA</div>
-              <div style="font-size:11.5px;color:#fca5a5;margin-top:4px;line-height:1.4;">Menghapus cache jadwal atau mereset seluruh pengaturan kustomisasi secara permanen.</div>
+              <div style="font-size:13px;font-weight:600;color:var(--danger-red);letter-spacing:0.04em;">⚠️ ZONA BERBAHAYA</div>
+              <div style="font-size:12px;color:#fca5a5;margin-top:4px;line-height:1.45;">Menghapus cache jadwal atau mereset seluruh pengaturan kustomisasi secara permanen.</div>
               <button class="btn-danger" id="btnDangerReset" type="button">⚠️ Reset Data / Hapus Cache Jadwal</button>
             </div>
           </div>
         `;
         attachAutoHideScrollbar(page.querySelector("#setDataScroll"));
         const doneBtn = page.querySelector("#btnDoneOnboard");
-        if (doneBtn) doneBtn.onclick = () => { s.onboardingDone = true; renderSettingsPage(); showToast("Panduan selesai!"); };
+        if (doneBtn) doneBtn.onclick = () => { s.onboardingDone = true; renderSettingsPage(); showToast("Panduan ditutup"); };
         page.querySelector("#btnSaveIcal").onclick = () => {
           s.icalUrl = page.querySelector("#inIcalUrl").value.trim();
           s.lastSyncText = "Baru saja (" + document.getElementById("statusClock").textContent + ")";
           state.homeNeedsRefresh = true;
           updateRefreshBadge();
           renderSettingsPage();
-          showToast(`iCal tersimpan! ${state.events.length} jadwal 3 minggu terbaca.`);
+          showToast(`iCal tersimpan (${state.events.length} jadwal terbaca)`);
         };
         page.querySelectorAll("[data-perm]").forEach(cb => cb.onchange = () => { s.perms[cb.dataset.perm] = cb.checked; updateLiveOverlays(); });
         page.querySelectorAll("[data-sync]").forEach(b => b.onclick = () => { s.syncIntervalMin = Number(b.dataset.sync); renderSettingsPage(); });
         page.querySelector("#btnCheckUpd").onclick = () => {
           openModal(`
-            <div style="font-size:15px;font-weight:800;color:var(--accent-green);">Update MarginTime Tersedia</div>
-            <p style="font-size:12px;color:#cbd5e1;line-height:1.5;margin-top:8px;">
-              Versi baru: <b>v2.0.2</b><br />Versi saat ini: v${state.versionName}<br /><br />
-              Changelog: Penyempurnaan Aurora v2.0 &amp; Trek Menantang Alarm.
+            <div style="font-size:15px;font-weight:600;color:var(--text-primary);">Update MarginTime tersedia</div>
+            <p class="tnum" style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;margin-top:8px;">
+              Versi baru: <b style="color:var(--text-primary);">v2.0.2</b><br />Versi saat ini: v${state.versionName}<br /><br />
+              Changelog: Pemolesan tipografi, spacing 4dp, dan ikon garis Aurora v2.0.
             </p>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
               <button id="mUpdLater" class="chip-btn" type="button">Nanti</button>
               <button id="mUpdNow" class="chip-btn active-green" type="button">Unduh &amp; Update</button>
             </div>
@@ -2440,7 +2417,7 @@
               state.versionName = "2.0.2";
               document.getElementById("sidebarVersion").textContent = "v2.0.2";
               renderSettingsPage();
-              showToast("APK diunduh & diinstal (simulasi v2.0.2)!");
+              showToast("Pembaruan v2.0.2 terpasang (simulasi)");
             };
           });
         };
@@ -2450,18 +2427,18 @@
           a.href = URL.createObjectURL(blob);
           a.download = "MarginTime-backup-v2.json";
           a.click();
-          showToast("File JSON backup diekspor!");
+          showToast("Backup JSON diekspor");
         };
-        page.querySelector("#btnImportJson").onclick = () => showToast("Import JSON siap (pilih file backup Anda di APK).");
+        page.querySelector("#btnImportJson").onclick = () => showToast("Import JSON tersedia di APK Android");
         page.querySelector("#btnDangerReset").onclick = () => {
           openModal(`
-            <div style="font-size:15px;font-weight:900;color:var(--danger-red);">⚠️ Konfirmasi Zona Berbahaya</div>
-            <p style="font-size:12px;color:#fca5a5;line-height:1.45;margin-top:8px;">
-              Tindakan ini akan mereset kustomisasi kartu &amp; cache jadwal ke bawaan awal. Yakin ingin melanjutkan?
+            <div style="font-size:15px;font-weight:600;color:var(--danger-red);">⚠️ Konfirmasi Zona Berbahaya</div>
+            <p style="font-size:12.5px;color:#fca5a5;line-height:1.45;margin-top:8px;">
+              Tindakan ini akan mereset kustomisasi kartu dan cache jadwal ke bawaan awal. Lanjutkan?
             </p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;">
               <button id="mDangerCancel" class="btn-subtle" type="button">Batal</button>
-              <button id="mDangerConfirm" class="btn-danger" style="margin:0;" type="button">YA, RESET</button>
+              <button id="mDangerConfirm" class="btn-danger" style="margin:0;height:40px;" type="button">YA, RESET</button>
             </div>
           `, (box) => {
             box.querySelector("#mDangerCancel").onclick = closeModal;
@@ -2471,7 +2448,7 @@
               loadDrafts();
               renderHomeStack(false);
               closeModal();
-              showToast("Cache & pengaturan berhasil direset.");
+              showToast("Cache dan pengaturan berhasil direset");
             };
           });
         };
@@ -2481,23 +2458,22 @@
     function buildFullscreenAppsHtml(appList) {
       return `
         <div class="opt-card">
-          <div class="opt-title green">Deteksi Fullscreen Per-App</div>
-          <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Hanya sembunyi saat mode Fullscreen aktif (tetap tampil saat scroll biasa).</div>
+          <div class="opt-title">Deteksi Fullscreen Per-App</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">Hanya sembunyi saat mode Fullscreen aktif (tetap tampil saat scroll biasa).</div>
           ${appList.map((a, i) => `<label class="check-line"><span>${a.name}</span><input type="checkbox" data-fapp="${i}" ${a.enabled ? "checked" : ""} /></label>`).join("")}
-          <button class="btn-subtle" id="btnAddApp" type="button" style="margin-top:8px;color:var(--accent-green);border-color:rgba(0,230,118,0.4);">+ Add Your App</button>
+          <button class="btn-subtle" id="btnAddApp" type="button" style="margin-top:8px;color:var(--accent-green-soft);">+ Add Your App</button>
         </div>
       `;
     }
 
     // =========================================================================
-    // 9. FULL-SCREEN ALARM OVERLAY
+    // FULL-SCREEN ALARM OVERLAY
     // =========================================================================
     let fsTrackCtrl = null;
     function openFullscreenAlarm() {
       state.alarmActive = true;
       updateLiveOverlays();
-      const ev = state.events[3];
-      const da = state.alarmCustom;
+      const ev = state.events[3], da = state.alarmCustom;
       document.getElementById("alarmFsTime").textContent = `${formatTimeHM(ev.start)} - ${formatTimeHM(ev.end)}`;
       document.getElementById("alarmFsTitle").textContent = ev.title;
       document.getElementById("alarmFsMotivation").textContent = da.motivationText || "";
@@ -2523,10 +2499,7 @@
             document.getElementById("alarmFsWarning").classList.toggle("visible", dragging);
             document.getElementById("alarmFsTopGroup").style.opacity = dragging ? "0.08" : "1";
           },
-          () => {
-            closeFullscreenAlarm();
-            showToast(`Alarm ditunda ${state.alarmCustom.snoozeMinutes} menit!`);
-          }
+          () => { closeFullscreenAlarm(); showToast(`Alarm ditunda ${state.alarmCustom.snoozeMinutes} menit`); }
         );
       } else {
         fsTrackCtrl.randomize();
@@ -2542,12 +2515,66 @@
     }
 
     // =========================================================================
-    // 10. AURORA 3-CARD BOTTOM NAVIGATION CANVAS (1:1 MIRROR OF AuroraNavView.kt)
+    // AURORA 3-CARD BOTTOM NAVIGATION (UNIFORM 1.6PX LINE ICONS — SYNCED 1:1)
     // =========================================================================
     const navCanvas = document.getElementById("auroraNavCanvas");
-    let navAnimPos = 0; // -1 Customize, 0 Home, +1 Settings
-    let navTargetPos = 0;
-    let navHits = [];
+    let navAnimPos = 0, navTargetPos = 0, navHits = [];
+
+    function drawNavLineIcon(ctx, kind, cx, cy, r, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      if (kind === "HOME") {
+        ctx.moveTo(cx - r, cy - r * 0.05); ctx.lineTo(cx, cy - r * 0.95); ctx.lineTo(cx + r, cy - r * 0.05);
+        ctx.moveTo(cx - r * 0.68, cy - r * 0.25); ctx.lineTo(cx - r * 0.68, cy + r * 0.85);
+        ctx.lineTo(cx + r * 0.68, cy + r * 0.85); ctx.lineTo(cx + r * 0.68, cy - r * 0.25);
+        ctx.stroke();
+      } else if (kind === "CUSTOMIZE") {
+        [-1, 0, 1].forEach((i) => {
+          const y = cy + i * r * 0.56;
+          ctx.beginPath(); ctx.moveTo(cx - r * 0.9, y); ctx.lineTo(cx + r * 0.9, y); ctx.stroke();
+          const kx = cx + (i === -1 ? -r * 0.35 : i === 0 ? r * 0.35 : -r * 0.1);
+          ctx.beginPath(); ctx.arc(kx, y, 2.1, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (kind === "SETTINGS") {
+        ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2); ctx.stroke();
+        for (let deg = 0; deg < 360; deg += 45) {
+          const rad = deg * Math.PI / 180;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(rad) * r * 0.62, cy + Math.sin(rad) * r * 0.62);
+          ctx.lineTo(cx + Math.cos(rad) * r * 0.92, cy + Math.sin(rad) * r * 0.92);
+          ctx.stroke();
+        }
+      } else if (kind === "CARD") {
+        ctx.roundRect(cx - r, cy - r * 0.68, r * 2, r * 1.36, 2.5);
+        ctx.moveTo(cx - r, cy - r * 0.18); ctx.lineTo(cx + r, cy - r * 0.18);
+        ctx.stroke();
+      } else if (kind === "PIL_BAR") {
+        ctx.roundRect(cx - r * 0.85, cy - r * 0.72, r * 1.1, r * 0.54, 4);
+        ctx.roundRect(cx - r * 0.95, cy + r * 0.22, r * 1.9, r * 0.5, 2.5);
+        ctx.stroke();
+      } else if (kind === "ALARM") {
+        ctx.arc(cx, cy + r * 0.08, r * 0.72, 0, Math.PI * 2);
+        ctx.moveTo(cx, cy + r * 0.08); ctx.lineTo(cx, cy - r * 0.34);
+        ctx.moveTo(cx, cy + r * 0.08); ctx.lineTo(cx + r * 0.34, cy + r * 0.22);
+        ctx.moveTo(cx - r * 0.82, cy - r * 0.62); ctx.lineTo(cx - r * 0.45, cy - r * 0.92);
+        ctx.moveTo(cx + r * 0.82, cy - r * 0.62); ctx.lineTo(cx + r * 0.45, cy - r * 0.92);
+        ctx.stroke();
+      } else if (kind === "DATA") {
+        ctx.ellipse(cx, cy - r * 0.5, r * 0.82, r * 0.26, 0, 0, Math.PI * 2);
+        ctx.moveTo(cx - r * 0.82, cy - r * 0.5); ctx.lineTo(cx - r * 0.82, cy + r * 0.5);
+        ctx.moveTo(cx + r * 0.82, cy - r * 0.5); ctx.lineTo(cx + r * 0.82, cy + r * 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + r * 0.5, r * 0.82, r * 0.26, 0, 0, Math.PI);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     function drawAuroraNav() {
       const rect = navCanvas.getBoundingClientRect();
@@ -2561,149 +2588,140 @@
       ctx.clearRect(0, 0, w, h);
       navHits = [];
 
-      // Curved downward Aurora LED (left & right ends higher than center)
-      const auroraCol = state.mainTab === "HOME" ? [250,204,21]
+      const [ar, ag, ab] = state.mainTab === "HOME" ? [250,204,21]
         : state.mainTab === "CUSTOMIZE" ? [56,189,248] : [0,230,118];
-      const [ar, ag, ab] = auroraCol;
       ctx.beginPath();
       ctx.moveTo(0, h * 0.04);
       ctx.quadraticCurveTo(w * 0.5, h * 0.42, w, h * 0.04);
       ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
       const g = ctx.createLinearGradient(0, h * 0.04, 0, h);
-      g.addColorStop(0, `rgba(${ar},${ag},${ab},0.05)`);
-      g.addColorStop(0.45, `rgba(${ar},${ag},${ab},0.28)`);
-      g.addColorStop(1, `rgba(${ar},${ag},${ab},0.46)`);
+      g.addColorStop(0, `rgba(${ar},${ag},${ab},0.04)`);
+      g.addColorStop(0.48, `rgba(${ar},${ag},${ab},0.22)`);
+      g.addColorStop(1, `rgba(${ar},${ag},${ab},0.38)`);
       ctx.fillStyle = g; ctx.fill();
 
       ctx.beginPath();
       ctx.moveTo(0, h * 0.05);
       ctx.quadraticCurveTo(w * 0.5, h * 0.43, w, h * 0.05);
-      ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.6)`;
-      ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = `rgba(${ar},${ag},${ab},0.5)`;
+      ctx.lineWidth = 1.8; ctx.stroke();
 
       const cardBottom = h - 4;
 
-      function drawCard(x, y, cw, ch, rotDeg, label, icon, active, isHome, base, border, iconCol, glow, variant) {
+      function drawCard(x, y, cw, ch, rotDeg, label, iconKind, active, isHome, base, border, iconCol, glow, variant) {
         ctx.save();
         ctx.translate(x + cw/2, y + ch);
         ctx.rotate(rotDeg * Math.PI / 180);
         ctx.translate(-(x + cw/2), -(y + ch));
 
         if (glow) {
-          const rg = ctx.createRadialGradient(x+cw/2, y+ch/2, 6, x+cw/2, y+ch/2, Math.max(cw,ch)*0.85);
+          const rg = ctx.createRadialGradient(x+cw/2, y+ch/2, 6, x+cw/2, y+ch/2, Math.max(cw,ch)*0.82);
           rg.addColorStop(0, glow); rg.addColorStop(1, "transparent");
           ctx.fillStyle = rg;
-          ctx.beginPath(); ctx.arc(x+cw/2, y+ch/2, Math.max(cw,ch)*0.85, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x+cw/2, y+ch/2, Math.max(cw,ch)*0.82, 0, Math.PI*2); ctx.fill();
         }
 
-        const r = variant === 1 ? 13 : variant === 0 ? 11 : 15;
+        const r = variant === 1 ? 14 : variant === 0 ? 12 : 16;
         ctx.beginPath(); ctx.roundRect(x, y, cw, ch, r);
         const cg = ctx.createLinearGradient(x, y, x+cw, y+ch);
-        cg.addColorStop(0, base); cg.addColorStop(1, "#12161d");
+        cg.addColorStop(0, base); cg.addColorStop(1, "#111318");
         ctx.fillStyle = cg; ctx.fill();
-        ctx.lineWidth = active ? 2.2 : 1.2;
+        ctx.lineWidth = active ? 1.8 : 1;
         ctx.strokeStyle = border; ctx.stroke();
 
         if (isHome) {
-          ctx.beginPath(); ctx.roundRect(x+4, y+4, cw-8, ch-8, 9);
-          ctx.lineWidth = 1; ctx.strokeStyle = active ? "rgba(250,204,21,0.75)" : "rgba(156,163,175,0.45)";
+          ctx.beginPath(); ctx.roundRect(x+4, y+4, cw-8, ch-8, 10);
+          ctx.lineWidth = 1; ctx.strokeStyle = active ? "rgba(250,204,21,0.7)" : "rgba(156,158,166,0.38)";
           ctx.stroke();
-          // Rank Legend diamond crown
           ctx.beginPath();
-          ctx.moveTo(x+cw/2, y-3); ctx.lineTo(x+cw/2+6, y+3); ctx.lineTo(x+cw/2, y+7); ctx.lineTo(x+cw/2-6, y+3); ctx.closePath();
-          ctx.fillStyle = active ? "#FDE047" : "#9CA3AF"; ctx.fill();
+          ctx.moveTo(x+cw/2, y-3); ctx.lineTo(x+cw/2+6, y+3); ctx.lineTo(x+cw/2, y+6.5); ctx.lineTo(x+cw/2-6, y+3); ctx.closePath();
+          ctx.fillStyle = active ? "#FDE047" : "#9C9EA6"; ctx.fill();
         }
 
-        ctx.fillStyle = iconCol;
-        ctx.font = `700 ${active ? 22 : 17}px sans-serif`;
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(icon, x + cw/2, y + ch*0.44);
+        drawNavLineIcon(ctx, iconKind, x + cw/2, y + ch*0.43, active ? 11 : 9, iconCol);
 
-        ctx.fillStyle = active ? "#fff" : "#9CA3AF";
-        ctx.font = `800 ${active ? 9.5 : 8}px sans-serif`;
-        ctx.fillText(label, x + cw/2, y + ch - 11);
+        ctx.fillStyle = active ? "#EDEDEF" : "#9C9EA6";
+        ctx.font = `600 ${active ? 10 : 8.5}px -apple-system, sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(label, x + cw/2, y + ch - 12);
         ctx.restore();
       }
 
-      function drawSub(x, y, cw, ch, label, icon, fill, active, glowHex) {
+      function drawSub(x, y, cw, ch, label, iconKind, fill, active, glowHex) {
         const yy = active ? y - 4 : y;
         if (active) {
-          const rg = ctx.createRadialGradient(x+cw/2, yy+ch/2, 4, x+cw/2, yy+ch/2, cw*0.95);
+          const rg = ctx.createRadialGradient(x+cw/2, yy+ch/2, 4, x+cw/2, yy+ch/2, cw*0.9);
           rg.addColorStop(0, glowHex); rg.addColorStop(1, "transparent");
           ctx.fillStyle = rg;
-          ctx.beginPath(); ctx.arc(x+cw/2, yy+ch/2, cw*0.95, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x+cw/2, yy+ch/2, cw*0.9, 0, Math.PI*2); ctx.fill();
         }
         ctx.beginPath(); ctx.roundRect(x, yy, cw, ch, 10);
         const cg = ctx.createLinearGradient(x, yy, x, yy+ch);
-        cg.addColorStop(0, fill); cg.addColorStop(1, "#0f172a");
+        cg.addColorStop(0, fill); cg.addColorStop(1, "#111318");
         ctx.fillStyle = cg; ctx.fill();
-        ctx.lineWidth = active ? 1.8 : 1;
-        ctx.strokeStyle = active ? glowHex : "rgba(148,163,184,0.45)"; ctx.stroke();
+        ctx.lineWidth = active ? 1.6 : 1;
+        ctx.strokeStyle = active ? glowHex : "rgba(237,237,239,0.2)"; ctx.stroke();
 
-        ctx.fillStyle = active ? "#fff" : "#cbd5e1";
-        ctx.font = "700 14px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(icon, x+cw/2, yy+22);
-        ctx.font = "800 8px sans-serif";
-        label.split("\n").forEach((ln, i) => ctx.fillText(ln, x+cw/2, yy+ch-16+i*9.5));
+        drawNavLineIcon(ctx, iconKind, x+cw/2, yy+21, 8.2, active ? "#EDEDEF" : "#B5B8C2");
+
+        ctx.fillStyle = active ? "#EDEDEF" : "#B5B8C2";
+        ctx.font = "600 8px -apple-system, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        label.split("\n").forEach((ln, i) => ctx.fillText(ln, x+cw/2, yy+ch-17+i*9.5));
       }
 
       if (navAnimPos <= -0.5) {
-        // CUSTOMIZE DECK
-        drawCard(w*0.86, cardBottom-62, w*0.17, 68, 14, "SETTINGS", "⚙", false, false, "#2a2e35", "#475569", "#5c6672", null, 2);
+        drawCard(w*0.86, cardBottom-62, w*0.17, 68, 14, "Settings", "SETTINGS", false, false, "#1d1f24", "#353942", "#5c606b", null, 2);
         navHits.push({ x:w*0.86, y:cardBottom-62, w:w*0.17, h:68, main:"SETTINGS" });
 
-        // Home tilted right WITH special white-to-gray silhouette
-        drawCard(w*0.72, cardBottom-76, w*0.19, 80, 8, "HOME", "⌂", false, true, "#353942", "#9ca3af", "#9ca3af", "rgba(203,213,225,0.48)", 1);
+        drawCard(w*0.72, cardBottom-76, w*0.19, 80, 8, "Home", "HOME", false, true, "#25282f", "#9c9ea6", "#9c9ea6", "rgba(203,213,225,0.42)", 1);
         navHits.push({ x:w*0.72, y:cardBottom-76, w:w*0.19, h:80, main:"HOME" });
 
         const subW = w*0.175, gap = 4, anchor = w*0.56;
         [
-          ["CARD", "CARD", "▣", "#1D4ED8"],
-          ["PIL_MARGINBAR", "PIL &\nMarginBar", "▭", "#0284C7"],
-          ["ALARM", "ALARM", "⏰", "#1E3A8A"]
+          ["CARD", "CARD", "CARD", "#1D4ED8"],
+          ["PIL_MARGINBAR", "PIL &\nMarginBar", "PIL_BAR", "#0284C7"],
+          ["ALARM", "ALARM", "ALARM", "#1E3A8A"]
         ].forEach(([key, lbl, ic, col], idx) => {
           const sx = anchor - (idx+1)*(subW+gap);
           const sy = cardBottom - 70 + idx*2;
-          drawSub(sx, sy, subW, 68, lbl, ic, col, state.custSub === key, "rgba(56,189,248,0.65)");
+          drawSub(sx, sy, subW, 68, lbl, ic, col, state.custSub === key, "rgba(56,189,248,0.62)");
           navHits.push({ x:sx, y:sy, w:subW, h:68, main:"CUSTOMIZE", custSub:key });
         });
 
-        drawCard(w*0.56, cardBottom-88, w*0.21, 90, 0, "CUSTOMIZE", "🎨", true, false, "#0f2a4a", "#38bdf8", "#60a5fa", "rgba(56,189,248,0.55)", 0);
+        drawCard(w*0.56, cardBottom-88, w*0.21, 90, 0, "Customize", "CUSTOMIZE", true, false, "#13233a", "#38bdf8", "#7dd3fc", "rgba(56,189,248,0.48)", 0);
         navHits.push({ x:w*0.56, y:cardBottom-88, w:w*0.21, h:90, main:"CUSTOMIZE" });
       } else if (navAnimPos >= 0.5) {
-        // SETTINGS DECK
-        drawCard(-w*0.03, cardBottom-60, w*0.17, 66, -14, "CUST", "🎨", false, false, "#2a2e35", "#475569", "#5c6672", null, 0);
+        drawCard(-w*0.03, cardBottom-60, w*0.17, 66, -14, "Cust", "CUSTOMIZE", false, false, "#1d1f24", "#353942", "#5c606b", null, 0);
         navHits.push({ x:0, y:cardBottom-60, w:w*0.14, h:66, main:"CUSTOMIZE" });
 
-        // Home tilted left WITH special white-to-gray silhouette
-        drawCard(w*0.09, cardBottom-76, w*0.19, 80, -8, "HOME", "⌂", false, true, "#353942", "#9ca3af", "#9ca3af", "rgba(203,213,225,0.48)", 1);
+        drawCard(w*0.09, cardBottom-76, w*0.19, 80, -8, "Home", "HOME", false, true, "#25282f", "#9c9ea6", "#9c9ea6", "rgba(203,213,225,0.42)", 1);
         navHits.push({ x:w*0.09, y:cardBottom-76, w:w*0.19, h:80, main:"HOME" });
 
         const subW = w*0.175, gap = 4, anchor = w*0.44;
         [
-          ["PIL_MARGINBAR", "PIL &\nMarginBar", "▭", "#065F46"],
-          ["ALARM", "ALARM", "⏰", "#0F766E"],
-          ["DATA", "DATA", "⊞", "#115E59"]
+          ["PIL_MARGINBAR", "PIL &\nMarginBar", "PIL_BAR", "#065F46"],
+          ["ALARM", "ALARM", "ALARM", "#0F766E"],
+          ["DATA", "DATA", "DATA", "#115E59"]
         ].forEach(([key, lbl, ic, col], idx) => {
           const sx = anchor + idx*(subW+gap);
           const sy = cardBottom - 70 + idx*2;
-          drawSub(sx, sy, subW, 68, lbl, ic, col, state.setSub === key, "rgba(0,230,118,0.65)");
+          drawSub(sx, sy, subW, 68, lbl, ic, col, state.setSub === key, "rgba(0,230,118,0.62)");
           navHits.push({ x:sx, y:sy, w:subW, h:68, main:"SETTINGS", setSub:key });
         });
 
-        drawCard(w*0.23, cardBottom-90, w*0.21, 92, 0, "SETTINGS", "⚙", true, false, "#0d2f27", "#00e676", "#00e676", "rgba(0,230,118,0.55)", 2);
+        drawCard(w*0.23, cardBottom-90, w*0.21, 92, 0, "Settings", "SETTINGS", true, false, "#0f2720", "#00e676", "#4cc38a", "rgba(0,230,118,0.48)", 2);
         navHits.push({ x:w*0.23, y:cardBottom-90, w:w*0.21, h:92, main:"SETTINGS" });
       } else {
-        // HOME ACTIVE
         const cx = w/2;
-        drawCard(cx-114, cardBottom-72, 82, 74, -13, "CUSTOMIZE", "🎨", false, false, "#2e3138", "#525866", "#3b82f6", null, 0);
-        navHits.push({ x:cx-114, y:cardBottom-72, w:82, h:74, main:"CUSTOMIZE" });
+        drawCard(cx-114, cardBottom-72, 84, 74, -12, "Customize", "CUSTOMIZE", false, false, "#21242b", "#3b3f4a", "#2f6bb2", null, 0);
+        navHits.push({ x:cx-114, y:cardBottom-72, w:84, h:74, main:"CUSTOMIZE" });
 
-        drawCard(cx+32, cardBottom-72, 82, 74, 13, "SETTINGS", "⚙", false, false, "#2e3138", "#525866", "#10b981", null, 2);
-        navHits.push({ x:cx+32, y:cardBottom-72, w:82, h:74, main:"SETTINGS" });
+        drawCard(cx+30, cardBottom-72, 84, 74, 12, "Settings", "SETTINGS", false, false, "#21242b", "#3b3f4a", "#1d8a5a", null, 2);
+        navHits.push({ x:cx+30, y:cardBottom-72, w:84, h:74, main:"SETTINGS" });
 
-        drawCard(cx-48, cardBottom-92, 96, 92, 0, "HOME", "⌂", true, true, "#3a2a06", "#facc15", "#fde047", "rgba(250,204,21,0.62)", 1);
-        navHits.push({ x:cx-48, y:cardBottom-92, w:96, h:92, main:"HOME" });
+        drawCard(cx-50, cardBottom-92, 100, 92, 0, "Home", "HOME", true, true, "#2b220a", "#facc15", "#fde047", "rgba(250,204,21,0.52)", 1);
+        navHits.push({ x:cx-50, y:cardBottom-92, w:100, h:92, main:"HOME" });
       }
     }
 
@@ -2720,7 +2738,7 @@
     }
 
     function navigateTo(mainTab, custSub = state.custSub, setSub = state.setSub) {
-      const leavingDirty = state.mainTab === "CUSTOMIZE" && state.isDirty &&
+      const leavingDirty = state.mainTab === "CUSTOMIZE" && state.hasUnsavedChanges &&
         (mainTab !== "CUSTOMIZE" || custSub !== state.custSub);
       const run = () => {
         state.mainTab = mainTab;
@@ -2729,7 +2747,7 @@
 
         const idx = mainTab === "CUSTOMIZE" ? 0 : mainTab === "HOME" ? 1 : 2;
         document.getElementById("canvasTrack").style.transform = `translateX(-${idx * 33.3333}%)`;
-        document.getElementById("parallaxBg").style.transform = `translateX(${(1 - idx) * 26}px)`;
+        document.getElementById("parallaxBg").style.transform = `translateX(${(1 - idx) * 20}px)`;
 
         animateNavTo(idx - 1);
         if (mainTab === "CUSTOMIZE") { loadDrafts(); renderCustomizePage(); }
@@ -2751,9 +2769,7 @@
       }
     });
 
-    // =========================================================================
-    // 11. EVENT WIRING & LIVE CLOCK
-    // =========================================================================
+    // Event Wiring
     const sidebarDrawer = document.getElementById("sidebarDrawer");
     const sidebarBackdrop = document.getElementById("sidebarBackdrop");
     const phoneStage = document.getElementById("phoneStage");
@@ -2765,7 +2781,6 @@
     document.getElementById("btnSidebar").onclick = () => toggleSidebar(!sidebarDrawer.classList.contains("open"));
     sidebarBackdrop.onclick = () => toggleSidebar(false);
 
-    // Home scroll, pull-to-refresh, FAB
     document.getElementById("homeStack").addEventListener("scroll", applyHomeStackEffects);
     document.getElementById("fabReturn").onclick = () => {
       const stack = document.getElementById("homeStack");
@@ -2778,37 +2793,34 @@
     pullZone.addEventListener("pointerup", (e) => { if (e.clientY - pullY0 > 24) triggerHomeRefresh(); });
     document.getElementById("homeRefreshBadge").onclick = triggerHomeRefresh;
 
-    // Alarm screen controls
-    document.getElementById("alarmFsStartBtn").onclick = () => { closeFullscreenAlarm(); showToast("Jadwal dimulai! MarginBar kembali tampil."); };
+    document.getElementById("alarmFsStartBtn").onclick = () => { closeFullscreenAlarm(); showToast("Jadwal dimulai. MarginBar kembali tampil"); };
     document.getElementById("alarmFsExpandBtn").onclick = () => {
       const d = document.getElementById("alarmFsDesc");
       const clamped = d.classList.toggle("clamped");
       document.getElementById("alarmFsExpandBtn").textContent = clamped ? "▼" : "▲";
     };
 
-    // External Simulator Helper Buttons
     document.getElementById("simOnboarding").onclick = () => {
       state.settings.onboardingDone = false;
       navigateTo("SETTINGS", state.custSub, "DATA");
-      showToast("Simulasi First-Time Onboarding dibuka di DATA!");
+      showToast("Simulasi First-Time Onboarding dibuka di DATA");
     };
     document.getElementById("simScheduleChange").onclick = () => {
       state.homeNeedsRefresh = true;
       updateRefreshBadge();
       navigateTo("HOME");
-      showToast("Perubahan iCal terdeteksi — logo ↻ muncul di atas Home!");
+      showToast("Perubahan iCal terdeteksi — logo ↻ muncul di atas Home");
     };
     document.getElementById("simFullscreen").onclick = (e) => {
       state.simFullscreenApp = !state.simFullscreenApp;
       e.target.classList.toggle("active", state.simFullscreenApp);
       document.getElementById("simFullscreenTag").textContent = state.simFullscreenApp ? "Mode: Fullscreen (YouTube)" : "Mode: Normal";
       updateLiveOverlays();
-      showToast(state.simFullscreenApp ? "Mode Fullscreen aktif: MarginBar sembunyi, Pil ikuti aturan default!" : "Keluar dari mode Fullscreen.");
+      showToast(state.simFullscreenApp ? "Mode Fullscreen aktif: MarginBar sembunyi" : "Keluar dari mode Fullscreen");
     };
     document.getElementById("simTestAlarm").onclick = openFullscreenAlarm;
-
     document.getElementById("livePill").onclick = () => {
-      if (state.settings.pilTapOpensApp) showToast("Pil diketuk → membuka MarginTime!");
+      if (state.settings.pilTapOpensApp) showToast("Pil diketuk — membuka MarginTime");
     };
 
     function updateClock() {
@@ -2820,7 +2832,6 @@
     window.addEventListener("resize", drawAuroraNav);
     setInterval(() => { updateClock(); updateLiveOverlays(); }, 1000);
 
-    // Initial boot
     updateClock();
     loadDrafts();
     renderHomeStack(false);

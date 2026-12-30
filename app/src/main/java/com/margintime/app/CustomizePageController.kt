@@ -18,6 +18,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -51,7 +52,6 @@ class CustomizePageController(
     private var scheduleList: List<CalendarEvent> = emptyList()
     private var selectedEventIdx: Int = 0
 
-    // Draft models (only persisted when user taps Save!)
     private var draftCard = CardStyleConfig()
     private var draftPill = PillStyleConfig()
     private var draftBar = MarginBarStyleConfig()
@@ -59,6 +59,19 @@ class CustomizePageController(
 
     private val density = context.resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
+
+    // Refined Graphite/Obsidian palette tokens
+    private val colCard = Color.parseColor("#181A1F")
+    private val colRaised = Color.parseColor("#21242B")
+    private val colHairline = Color.argb(24, 237, 237, 239)
+    private val colHairlineActive = Color.argb(64, 237, 237, 239)
+    private val colTextPrimary = Color.parseColor("#EDEDEF")
+    private val colTextSecondary = Color.parseColor("#9C9EA6")
+    private val colTextMuted = Color.parseColor("#747781")
+    private val colBlue = Color.parseColor("#38BDF8")
+    private val colBlueFill = Color.parseColor("#1D4ED8")
+    private val colGreen = Color.parseColor("#00E676")
+    private val colOnAccent = Color.parseColor("#07160D")
 
     private val swatchColors = intArrayOf(
         Color.parseColor("#2563EB"),
@@ -68,7 +81,7 @@ class CustomizePageController(
         Color.parseColor("#F59E0B"),
         Color.parseColor("#06B6D4"),
         Color.parseColor("#EC4899"),
-        Color.parseColor("#1E293B")
+        Color.parseColor("#21242B")
     )
 
     fun showSubTab(subTab: AuroraNavView.CustomizeSubTab, events: List<CalendarEvent>) {
@@ -110,7 +123,7 @@ class CustomizePageController(
         }
         hasUnsavedChanges = false
         onSaved()
-        Toast.makeText(context, "Perubahan disimpan! Logo ↻ muncul di Home.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "Perubahan disimpan. Tarik atas di Home untuk refresh", Toast.LENGTH_SHORT).show()
     }
 
     fun discardCurrentDraft() {
@@ -144,19 +157,20 @@ class CustomizePageController(
 
         // Top Aurora Blue Header + Dynamic Date
         val header = FrameLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56))
             setBackgroundResource(R.drawable.bg_aurora_blue_top)
         }
         val tvDate = TextView(context).apply {
             text = formatIndonesianDate(currentEv.startMillis)
-            setTextColor(Color.WHITE)
+            fontFeatureSettings = "tnum"
+            setTextColor(colTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTypeface(null, Typeface.BOLD)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-            ).apply { bottomMargin = dp(6) }
+            ).apply { bottomMargin = dp(4) }
         }
         header.addView(tvDate)
         root.addView(header)
@@ -165,9 +179,9 @@ class CustomizePageController(
         val pickerCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(94)).apply {
-                setMargins(dp(16), dp(4), dp(16), dp(6))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(96)).apply {
+                setMargins(dp(16), dp(8), dp(16), dp(8))
             }
         }
         val pickerScroll = ScrollView(context).apply {
@@ -181,14 +195,14 @@ class CustomizePageController(
 
         // Sticky Live Preview Card + Save button
         val previewCard = ScheduleCardView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(144)).apply {
-                setMargins(dp(16), dp(2), dp(16), dp(6))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(148)).apply {
+                setMargins(dp(16), 0, dp(16), dp(8))
             }
         }
         root.addView(previewCard)
 
         val btnSave = createSaveButton { saveCurrentDraft() }.apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
                 setMargins(dp(16), 0, dp(16), dp(8))
             }
         }
@@ -217,9 +231,9 @@ class CustomizePageController(
                     setPadding(dp(8), dp(6), dp(8), dp(6))
                     if (isSelected) {
                         background = GradientDrawable().apply {
-                            setColor(Color.parseColor("#1D3B66"))
+                            setColor(colRaised)
                             cornerRadius = dp(8).toFloat()
-                            setStroke(dp(1), Color.parseColor("#38BDF8"))
+                            setStroke(dp(1), colHairlineActive)
                         }
                     }
                     setOnClickListener {
@@ -234,15 +248,15 @@ class CustomizePageController(
                 }
                 row.addView(TextView(context).apply {
                     text = if (isSelected) "▷" else " "
-                    setTextColor(Color.parseColor("#38BDF8"))
+                    setTextColor(colBlue)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                     setTypeface(null, Typeface.BOLD)
-                    layoutParams = LinearLayout.LayoutParams(dp(18), ViewGroup.LayoutParams.WRAP_CONTENT)
+                    layoutParams = LinearLayout.LayoutParams(dp(16), ViewGroup.LayoutParams.WRAP_CONTENT)
                 })
                 row.addView(TextView(context).apply {
                     text = ev.title
-                    setTextColor(if (isSelected) Color.WHITE else Color.parseColor("#94A3B8"))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    setTextColor(if (isSelected) colTextPrimary else colTextSecondary)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                     setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
                     maxLines = 1
                 })
@@ -253,14 +267,14 @@ class CustomizePageController(
         renderPickerRows()
         updateCardPreview()
 
-        // Scrollable Options Panel (Auto-Hide Scrollbar)
+        // Scrollable Options Panel (Auto-Hide Scrollbar, 4dp spacing rhythm)
         val optionsScroll = ScrollView(context).apply {
             configureAutoHideScrollbar(this)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         }
         val opts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(4), dp(16), dp(24))
+            setPadding(dp(16), dp(8), dp(16), dp(24))
         }
         optionsScroll.addView(opts)
         root.addView(optionsScroll)
@@ -269,16 +283,20 @@ class CustomizePageController(
         val modeRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         val cbFlat = CheckBox(context).apply {
-            text = "COLOUR (1 Warna)"
-            setTextColor(Color.WHITE)
+            text = "Colour (1 Warna)"
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             isChecked = draftCard.colorMode == CardStyleConfig.MODE_FLAT
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val cbGrad = CheckBox(context).apply {
-            text = "GRADIENT (2 Warna)"
-            setTextColor(Color.WHITE)
+            text = "Gradient (2 Warna)"
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             isChecked = draftCard.colorMode == CardStyleConfig.MODE_GRADIENT
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -289,18 +307,18 @@ class CustomizePageController(
         val flatBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(6)
+                topMargin = dp(8)
             }
         }
-        flatBox.addView(makeSmallLabel("Warna Flat (1 Warna)"))
+        flatBox.addView(makeSmallLabel("Warna flat (1 warna)"))
         flatBox.addView(buildColorSwatches(draftCard.flatColor) { picked ->
             draftCard = draftCard.copy(flatColor = picked, colorMode = CardStyleConfig.MODE_FLAT)
             hasUnsavedChanges = true
             updateCardPreview()
         })
-        flatBox.addView(createSecondaryButton("Auto-Color (Flat — Ikuti Emoji / Grup)") {
+        flatBox.addView(createSecondaryButton("Auto-Color (Flat — Ikuti Emoji & Grup)") {
             val ev = scheduleList[selectedEventIdx]
             draftCard = draftCard.copy(
                 colorMode = CardStyleConfig.MODE_FLAT,
@@ -318,14 +336,17 @@ class CustomizePageController(
         val gradBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(8)
             }
         }
         gradBox.addView(makeSmallLabel("5 Template Gaya Gradient"))
         val gradNames = listOf("0° Horiz", "90° Vert", "45° Diag", "135° Diag", "Radial")
-        val gradTemplateRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        val gradTemplateRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(4))
+        }
         gradNames.forEachIndexed { i, label ->
             val chip = makeMiniChip(label, draftCard.gradStyle == i) {
                 draftCard = draftCard.copy(gradStyle = i, colorMode = CardStyleConfig.MODE_GRADIENT)
@@ -335,13 +356,13 @@ class CustomizePageController(
             gradTemplateRow.addView(chip)
         }
         gradBox.addView(HorizontalScrollView(context).apply { addView(gradTemplateRow) })
-        gradBox.addView(makeSmallLabel("Color 1").apply { setPadding(0, dp(6), 0, 0) })
+        gradBox.addView(makeSmallLabel("Color 1").apply { setPadding(0, dp(8), 0, 0) })
         gradBox.addView(buildColorSwatches(draftCard.gradColor1) { picked ->
             draftCard = draftCard.copy(gradColor1 = picked, colorMode = CardStyleConfig.MODE_GRADIENT)
             hasUnsavedChanges = true
             updateCardPreview()
         })
-        gradBox.addView(makeSmallLabel("Color 2").apply { setPadding(0, dp(6), 0, 0) })
+        gradBox.addView(makeSmallLabel("Color 2").apply { setPadding(0, dp(8), 0, 0) })
         gradBox.addView(buildColorSwatches(draftCard.gradColor2) { picked ->
             draftCard = draftCard.copy(gradColor2 = picked, colorMode = CardStyleConfig.MODE_GRADIENT)
             hasUnsavedChanges = true
@@ -354,9 +375,9 @@ class CustomizePageController(
             cbFlat.isChecked = isFlat
             cbGrad.isChecked = !isFlat
             setViewTreeEnabled(flatBox, isFlat)
-            flatBox.alpha = if (isFlat) 1f else 0.36f
+            flatBox.alpha = if (isFlat) 1f else 0.35f
             setViewTreeEnabled(gradBox, !isFlat)
-            gradBox.alpha = if (!isFlat) 1f else 0.36f
+            gradBox.alpha = if (!isFlat) 1f else 0.35f
         }
         applyExclusiveModeDimming()
 
@@ -373,17 +394,24 @@ class CustomizePageController(
             updateCardPreview()
         }
 
-        // 2. Transparency Slider + Percentage top-right
-        opts.addView(buildSliderRow("Transparency", draftCard.transparencyPercent, 20, 100, "%") { v ->
+        // 2. Transparency & Efek Glass 3D
+        val surfaceBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(12)
+            }
+        }
+        surfaceBox.addView(buildSliderRow("Transparency", draftCard.transparencyPercent, 20, 100, "%") { v ->
             draftCard = draftCard.copy(transparencyPercent = v)
             hasUnsavedChanges = true
             updateCardPreview()
         })
-
-        // 3. Efek Glass 3D
-        opts.addView(CheckBox(context).apply {
-            text = "Efek Glass 3D (Bayangan dalam + Pantulan Kaca)"
-            setTextColor(Color.WHITE)
+        surfaceBox.addView(CheckBox(context).apply {
+            text = "Efek Glass 3D (Bayangan & Pantulan Kaca)"
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             isChecked = draftCard.glass3d
             setOnCheckedChangeListener { _, checked ->
                 draftCard = draftCard.copy(glass3d = checked)
@@ -391,12 +419,19 @@ class CustomizePageController(
                 updateCardPreview()
             }
         })
+        opts.addView(surfaceBox)
 
-        // 4. Pengaturan Box Time
+        // 3. Pengaturan Box Time
         opts.addView(makeSectionHeader("Pengaturan Box Time"))
-        opts.addView(CheckBox(context).apply {
+        val boxTimeCard = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        boxTimeCard.addView(CheckBox(context).apply {
             text = "Tampilkan durasi jadwal (menit/jam)"
-            setTextColor(Color.WHITE)
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             isChecked = draftCard.showDuration
             setOnCheckedChangeListener { _, c ->
                 draftCard = draftCard.copy(showDuration = c)
@@ -404,9 +439,10 @@ class CustomizePageController(
                 updateCardPreview()
             }
         })
-        opts.addView(CheckBox(context).apply {
+        boxTimeCard.addView(CheckBox(context).apply {
             text = "Tampilkan ikon jam"
-            setTextColor(Color.WHITE)
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             isChecked = draftCard.showClockIcon
             setOnCheckedChangeListener { _, c ->
                 draftCard = draftCard.copy(showClockIcon = c)
@@ -414,9 +450,10 @@ class CustomizePageController(
                 updateCardPreview()
             }
         })
-        opts.addView(CheckBox(context).apply {
+        boxTimeCard.addView(CheckBox(context).apply {
             text = "Tampilkan hitung mundur jadwal (baris bawah)"
-            setTextColor(Color.WHITE)
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             isChecked = draftCard.showNextCountdown
             setOnCheckedChangeListener { _, c ->
                 draftCard = draftCard.copy(showNextCountdown = c)
@@ -424,8 +461,8 @@ class CustomizePageController(
                 updateCardPreview()
             }
         })
-        opts.addView(makeSmallLabel("Warna Font Box Time"))
-        opts.addView(buildColorSwatches(draftCard.boxTimeTextColor, intArrayOf(
+        boxTimeCard.addView(makeSmallLabel("Warna font Box Time").apply { setPadding(0, dp(8), 0, 0) })
+        boxTimeCard.addView(buildColorSwatches(draftCard.boxTimeTextColor, intArrayOf(
             Color.WHITE, Color.parseColor("#FDE047"), Color.parseColor("#38BDF8"),
             Color.parseColor("#00E676"), Color.parseColor("#FB7185")
         )) { c ->
@@ -433,27 +470,33 @@ class CustomizePageController(
             hasUnsavedChanges = true
             updateCardPreview()
         })
+        opts.addView(boxTimeCard)
 
-        // 5. Corner Radius, Border & Glow, Tipografi, Toggle Deskripsi
-        opts.addView(makeSectionHeader("Bentuk, Border & Tipografi"))
-        opts.addView(buildSliderRow("Corner Radius", draftCard.cornerRadiusDp, 4, 32, "dp") { v ->
+        // 4. Corner Radius, Border & Glow, Tipografi, Toggle Deskripsi
+        opts.addView(makeSectionHeader("Bentuk, border & tipografi"))
+        val shapeCard = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        shapeCard.addView(buildSliderRow("Corner Radius", draftCard.cornerRadiusDp, 4, 32, "dp") { v ->
             draftCard = draftCard.copy(cornerRadiusDp = v)
             hasUnsavedChanges = true
             updateCardPreview()
         })
-        opts.addView(buildSliderRow("Ketebalan Border", draftCard.borderWidthDp, 0, 4, "dp") { v ->
+        shapeCard.addView(buildSliderRow("Ketebalan Border", draftCard.borderWidthDp, 0, 4, "dp") { v ->
             draftCard = draftCard.copy(borderWidthDp = v)
             hasUnsavedChanges = true
             updateCardPreview()
         })
-        opts.addView(makeSmallLabel("Warna Border / Neon Glow"))
-        opts.addView(buildColorSwatches(draftCard.borderColor) { c ->
+        shapeCard.addView(makeSmallLabel("Warna border").apply { setPadding(0, dp(8), 0, 0) })
+        shapeCard.addView(buildColorSwatches(draftCard.borderColor) { c ->
             draftCard = draftCard.copy(borderColor = c)
             hasUnsavedChanges = true
             updateCardPreview()
         })
 
-        opts.addView(makeSmallLabel("Warna Teks Kartu").apply { setPadding(0, dp(8), 0, 0) })
+        shapeCard.addView(makeSmallLabel("Warna teks kartu").apply { setPadding(0, dp(12), 0, dp(4)) })
         val textModeRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(
             CardStyleConfig.TEXT_AUTO to "Auto-Kontras",
@@ -466,9 +509,9 @@ class CustomizePageController(
                 renderCurrentSubTab()
             })
         }
-        opts.addView(textModeRow)
+        shapeCard.addView(textModeRow)
 
-        opts.addView(makeSmallLabel("Ukuran Font").apply { setPadding(0, dp(8), 0, 0) })
+        shapeCard.addView(makeSmallLabel("Ukuran font").apply { setPadding(0, dp(12), 0, dp(4)) })
         val fontRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(
             CardStyleConfig.FONT_SMALL to "Kecil",
@@ -481,11 +524,12 @@ class CustomizePageController(
                 renderCurrentSubTab()
             })
         }
-        opts.addView(fontRow)
+        shapeCard.addView(fontRow)
 
-        opts.addView(CheckBox(context).apply {
-            text = "Tampilkan Deskripsi di Kartu Home"
-            setTextColor(Color.WHITE)
+        shapeCard.addView(CheckBox(context).apply {
+            text = "Tampilkan deskripsi di kartu Home"
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             isChecked = draftCard.showDescription
             setOnCheckedChangeListener { _, c ->
                 draftCard = draftCard.copy(showDescription = c)
@@ -493,21 +537,22 @@ class CustomizePageController(
                 updateCardPreview()
             }
         })
+        opts.addView(shapeCard)
 
         // Aksi Cepat
-        opts.addView(createSecondaryButton("Terapkan ke Semua Jadwal dengan Judul Ini") {
+        opts.addView(createSecondaryButton("Terapkan ke semua jadwal dengan judul ini") {
             val ev = scheduleList[selectedEventIdx]
             MarginPrefs.saveCardStyleForEvent(context, ev, draftCard, applyToSimilarTitles = true)
             hasUnsavedChanges = false
             onSaved()
-            Toast.makeText(context, "Gaya diterapkan ke semua jadwal \"${ev.title}\"!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Gaya diterapkan ke semua jadwal \"${ev.title}\"", Toast.LENGTH_SHORT).show()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
-                topMargin = dp(10)
+                topMargin = dp(12)
             }
         })
 
-        opts.addView(createSecondaryButton("Reset Kartu ke Default") {
+        opts.addView(createSecondaryButton("Reset kartu ke default") {
             val ev = scheduleList[selectedEventIdx]
             MarginPrefs.resetCardStyleForEvent(context, ev)
             draftCard = MarginPrefs.getCardStyleForEvent(context, ev)
@@ -515,7 +560,7 @@ class CustomizePageController(
             onSaved()
             renderCurrentSubTab()
         }.apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
                 topMargin = dp(8)
             }
         })
@@ -533,10 +578,9 @@ class CustomizePageController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setPadding(0, dp(14), 0, 0)
+            setPadding(0, dp(12), 0, 0)
         }
 
-        // Top Segmented Bar (PIL | MarginBar) with smooth sliding pill
         root.addView(buildSegmentedToggle(currentPilOrBar) { newIdx ->
             if (newIdx == currentPilOrBar) return@buildSegmentedToggle
             onRequestSubTabSwitchGuard {
@@ -548,9 +592,8 @@ class CustomizePageController(
 
         val previewLabel = TextView(context).apply {
             text = if (currentPilOrBar == 0) "Preview PIL" else "Preview MarginBar"
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            setTypeface(null, Typeface.BOLD)
+            setTextColor(colTextSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(8)
@@ -558,7 +601,6 @@ class CustomizePageController(
         }
         root.addView(previewLabel)
 
-        // < 1/2 Phone Bezel Preview + Aurora + Centered Save Button
         val previewBox = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(192))
         }
@@ -568,7 +610,7 @@ class CustomizePageController(
         previewBox.addView(bezelView)
 
         val btnSave = createSaveButton { saveCurrentDraft() }.apply {
-            layoutParams = FrameLayout.LayoutParams(dp(120), dp(38), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(120), dp(40), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
                 bottomMargin = dp(4)
             }
         }
@@ -587,7 +629,6 @@ class CustomizePageController(
         }
         updateBezel()
 
-        // Scrollable Options Panel (Auto-Hide Scrollbar)
         val scroll = ScrollView(context).apply {
             configureAutoHideScrollbar(this)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -600,7 +641,11 @@ class CustomizePageController(
         root.addView(scroll)
 
         if (currentPilOrBar == 0) {
-            // #PIL OPTIONS
+            val posCard = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_card)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+            }
             val posAndManual = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -610,7 +655,7 @@ class CustomizePageController(
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f)
             }
-            posCol.addView(makeSmallLabel("Position"))
+            posCol.addView(makeSmallLabel("Position").apply { setPadding(0, 0, 0, dp(4)) })
             val posRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             listOf(
                 PillStyleConfig.POS_LEFT to "left",
@@ -621,15 +666,15 @@ class CustomizePageController(
                 val btn = TextView(context).apply {
                     text = lbl
                     gravity = Gravity.CENTER
-                    setTextColor(if (isSelected) Color.WHITE else Color.parseColor("#94A3B8"))
+                    setTextColor(if (isSelected) colTextPrimary else colTextSecondary)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                     setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
-                    setPadding(dp(10), dp(8), dp(10), dp(8))
-                    elevation = if (isSelected) dp(6).toFloat() else 0f
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
+                    elevation = if (isSelected) dp(4).toFloat() else 0f
                     background = GradientDrawable().apply {
-                        setColor(if (isSelected) Color.parseColor("#2563EB") else Color.parseColor("#1E2430"))
+                        setColor(if (isSelected) colBlueFill else colRaised)
                         cornerRadius = dp(8).toFloat()
-                        setStroke(dp(1), if (isSelected) Color.parseColor("#93C5FD") else Color.parseColor("#334155"))
+                        setStroke(dp(1), if (isSelected) colBlue else colHairline)
                     }
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                         marginEnd = dp(4)
@@ -645,25 +690,27 @@ class CustomizePageController(
             posCol.addView(posRow)
             posAndManual.addView(posCol)
 
-            // Manual 4-way arrow pad
             posAndManual.addView(buildManualArrowPad(
                 onUp = { draftPill = draftPill.copy(offsetY = (draftPill.offsetY - 4).coerceAtLeast(-40)); hasUnsavedChanges = true; updateBezel() },
                 onDown = { draftPill = draftPill.copy(offsetY = (draftPill.offsetY + 4).coerceAtMost(120)); hasUnsavedChanges = true; updateBezel() },
                 onLeft = { draftPill = draftPill.copy(offsetX = (draftPill.offsetX - 6).coerceAtLeast(-100)); hasUnsavedChanges = true; updateBezel() },
                 onRight = { draftPill = draftPill.copy(offsetX = (draftPill.offsetX + 6).coerceAtMost(100)); hasUnsavedChanges = true; updateBezel() }
             ))
-            opts.addView(posAndManual)
-
-            // Width & Length (20..100 with -10, -5, ▽, [val], △, +5, +10)
-            opts.addView(buildStepStepperRow("Width", draftPill.widthValue, 20, 100) { v ->
+            posCard.addView(posAndManual)
+            posCard.addView(buildStepStepperRow("Width", draftPill.widthValue, 20, 100) { v ->
                 draftPill = draftPill.copy(widthValue = v); hasUnsavedChanges = true; updateBezel()
             })
-            opts.addView(buildStepStepperRow("Length", draftPill.lengthValue, 20, 100) { v ->
+            posCard.addView(buildStepStepperRow("Length", draftPill.lengthValue, 20, 100) { v ->
                 draftPill = draftPill.copy(lengthValue = v); hasUnsavedChanges = true; updateBezel()
             })
+            opts.addView(posCard)
 
-            // Color mode: 1 Color / Gradient / Based on Kartu Home
-            opts.addView(makeSectionHeader("Warna PIL"))
+            opts.addView(makeSectionHeader("Warna & konten Pil"))
+            val styleCard = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_card)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+            }
             val colorRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             listOf(
                 PillStyleConfig.COLOR_FLAT to "1 Color",
@@ -674,23 +721,22 @@ class CustomizePageController(
                     draftPill = draftPill.copy(colorMode = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 })
             }
-            opts.addView(HorizontalScrollView(context).apply { addView(colorRow) })
+            styleCard.addView(HorizontalScrollView(context).apply { addView(colorRow) })
 
             if (draftPill.colorMode != PillStyleConfig.COLOR_CARD) {
-                opts.addView(makeSmallLabel("Warna 1"))
-                opts.addView(buildColorSwatches(draftPill.color1) { c ->
+                styleCard.addView(makeSmallLabel("Warna 1").apply { setPadding(0, dp(8), 0, 0) })
+                styleCard.addView(buildColorSwatches(draftPill.color1) { c ->
                     draftPill = draftPill.copy(color1 = c); hasUnsavedChanges = true; updateBezel()
                 })
             }
             if (draftPill.colorMode == PillStyleConfig.COLOR_GRADIENT) {
-                opts.addView(makeSmallLabel("Warna 2"))
-                opts.addView(buildColorSwatches(draftPill.color2) { c ->
+                styleCard.addView(makeSmallLabel("Warna 2").apply { setPadding(0, dp(8), 0, 0) })
+                styleCard.addView(buildColorSwatches(draftPill.color2) { c ->
                     draftPill = draftPill.copy(color2 = c); hasUnsavedChanges = true; updateBezel()
                 })
             }
 
-            // Konten Informasi Waktu
-            opts.addView(makeSectionHeader("Konten Informasi Waktu"))
+            styleCard.addView(makeSmallLabel("Konten waktu").apply { setPadding(0, dp(12), 0, dp(4)) })
             val contentRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             listOf(
                 PillStyleConfig.CONTENT_TITLE_REMAINING to "Judul + Sisa",
@@ -702,32 +748,39 @@ class CustomizePageController(
                     draftPill = draftPill.copy(contentMode = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 })
             }
-            opts.addView(HorizontalScrollView(context).apply { addView(contentRow) })
+            styleCard.addView(HorizontalScrollView(context).apply { addView(contentRow) })
 
-            opts.addView(buildSliderRow("Transparansi PIL", draftPill.transparencyPercent, 30, 100, "%") { v ->
+            styleCard.addView(buildSliderRow("Transparansi Pil", draftPill.transparencyPercent, 30, 100, "%") { v ->
                 draftPill = draftPill.copy(transparencyPercent = v); hasUnsavedChanges = true; updateBezel()
             })
-            opts.addView(buildSliderRow("Corner Radius", draftPill.cornerRadiusDp, 4, 36, "dp") { v ->
+            styleCard.addView(buildSliderRow("Corner Radius", draftPill.cornerRadiusDp, 4, 36, "dp") { v ->
                 draftPill = draftPill.copy(cornerRadiusDp = v); hasUnsavedChanges = true; updateBezel()
             })
-            opts.addView(buildSliderRow("Ukuran Font", draftPill.fontSizeSp, 9, 15, "sp") { v ->
+            styleCard.addView(buildSliderRow("Ukuran Font", draftPill.fontSizeSp, 9, 15, "sp") { v ->
                 draftPill = draftPill.copy(fontSizeSp = v); hasUnsavedChanges = true; updateBezel()
             })
-            opts.addView(CheckBox(context).apply {
+            styleCard.addView(CheckBox(context).apply {
                 text = "Efek Neon Border / Shadow"
-                setTextColor(Color.WHITE)
+                setTextColor(colTextPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 isChecked = draftPill.neonBorder
                 setOnCheckedChangeListener { _, c ->
                     draftPill = draftPill.copy(neonBorder = c); hasUnsavedChanges = true; updateBezel()
                 }
             })
-            opts.addView(createSecondaryButton("Reset PIL ke Default") {
+            opts.addView(styleCard)
+
+            opts.addView(createSecondaryButton("Reset Pil ke default") {
                 draftPill = PillStyleConfig(); hasUnsavedChanges = true; renderCurrentSubTab()
             }.apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(12) }
             })
         } else {
-            // #MARGINBAR OPTIONS
+            val barPosCard = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_card)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+            }
             val modelAndManual = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -736,7 +789,7 @@ class CustomizePageController(
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f)
             }
-            modelCol.addView(makeSmallLabel("Model MarginBar"))
+            modelCol.addView(makeSmallLabel("Model MarginBar").apply { setPadding(0, 0, 0, dp(4)) })
             val modelRow = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             listOf(
                 MarginBarStyleConfig.MODEL_FULL_WIDTH to "Ujung ke Ujung (Full-Width)",
@@ -746,7 +799,7 @@ class CustomizePageController(
                     draftBar = draftBar.copy(model = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 }.apply {
                     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        bottomMargin = dp(6)
+                        bottomMargin = dp(8)
                     }
                 })
             }
@@ -759,16 +812,22 @@ class CustomizePageController(
                 onLeft = { draftBar = draftBar.copy(offsetX = (draftBar.offsetX - 6).coerceAtLeast(-100)); hasUnsavedChanges = true; updateBezel() },
                 onRight = { draftBar = draftBar.copy(offsetX = (draftBar.offsetX + 6).coerceAtMost(100)); hasUnsavedChanges = true; updateBezel() }
             ))
-            opts.addView(modelAndManual)
+            barPosCard.addView(modelAndManual)
 
-            opts.addView(buildStepStepperRow("Width", draftBar.widthValue, 20, 100) { v ->
+            barPosCard.addView(buildStepStepperRow("Width", draftBar.widthValue, 20, 100) { v ->
                 draftBar = draftBar.copy(widthValue = v); hasUnsavedChanges = true; updateBezel()
             })
-            opts.addView(buildStepStepperRow("Length", draftBar.lengthValue, 20, 100) { v ->
+            barPosCard.addView(buildStepStepperRow("Length", draftBar.lengthValue, 20, 100) { v ->
                 draftBar = draftBar.copy(lengthValue = v); hasUnsavedChanges = true; updateBezel()
             })
+            opts.addView(barPosCard)
 
-            opts.addView(makeSectionHeader("Warna MarginBar"))
+            opts.addView(makeSectionHeader("Warna & konten MarginBar"))
+            val barStyleCard = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_card)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+            }
             val barColorRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             listOf(
                 MarginBarStyleConfig.COLOR_FLAT to "1 Color",
@@ -779,22 +838,22 @@ class CustomizePageController(
                     draftBar = draftBar.copy(colorMode = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 })
             }
-            opts.addView(HorizontalScrollView(context).apply { addView(barColorRow) })
+            barStyleCard.addView(HorizontalScrollView(context).apply { addView(barColorRow) })
 
             if (draftBar.colorMode != MarginBarStyleConfig.COLOR_CARD) {
-                opts.addView(makeSmallLabel("Warna 1"))
-                opts.addView(buildColorSwatches(draftBar.color1) { c ->
+                barStyleCard.addView(makeSmallLabel("Warna 1").apply { setPadding(0, dp(8), 0, 0) })
+                barStyleCard.addView(buildColorSwatches(draftBar.color1) { c ->
                     draftBar = draftBar.copy(color1 = c); hasUnsavedChanges = true; updateBezel()
                 })
             }
             if (draftBar.colorMode == MarginBarStyleConfig.COLOR_GRADIENT) {
-                opts.addView(makeSmallLabel("Warna 2"))
-                opts.addView(buildColorSwatches(draftBar.color2) { c ->
+                barStyleCard.addView(makeSmallLabel("Warna 2").apply { setPadding(0, dp(8), 0, 0) })
+                barStyleCard.addView(buildColorSwatches(draftBar.color2) { c ->
                     draftBar = draftBar.copy(color2 = c); hasUnsavedChanges = true; updateBezel()
                 })
             }
 
-            opts.addView(makeSectionHeader("Konten Teks (Wajib 1 Baris Auto-Resize)"))
+            barStyleCard.addView(makeSmallLabel("Konten teks (1 baris auto-resize)").apply { setPadding(0, dp(12), 0, dp(4)) })
             val contentRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             listOf(
                 MarginBarStyleConfig.CONTENT_TITLE_ONLY to "Judul Saja",
@@ -804,26 +863,29 @@ class CustomizePageController(
                     draftBar = draftBar.copy(contentMode = m); hasUnsavedChanges = true; renderCurrentSubTab()
                 })
             }
-            opts.addView(contentRow)
+            barStyleCard.addView(contentRow)
 
-            opts.addView(buildSliderRow("Transparansi (88% AMOLED / 100% Solid)", draftBar.transparencyPercent, 40, 100, "%") { v ->
+            barStyleCard.addView(buildSliderRow("Transparansi (88% AMOLED / 100% Solid)", draftBar.transparencyPercent, 40, 100, "%") { v ->
                 draftBar = draftBar.copy(transparencyPercent = v); hasUnsavedChanges = true; updateBezel()
             })
-            opts.addView(buildSliderRow("Corner Radius (Mode Floating)", draftBar.cornerRadiusDp, 0, 30, "dp") { v ->
+            barStyleCard.addView(buildSliderRow("Corner Radius (Mode Floating)", draftBar.cornerRadiusDp, 0, 30, "dp") { v ->
                 draftBar = draftBar.copy(cornerRadiusDp = v); hasUnsavedChanges = true; updateBezel()
             })
-            opts.addView(CheckBox(context).apply {
-                text = "Glow / Shadow Tipis"
-                setTextColor(Color.WHITE)
+            barStyleCard.addView(CheckBox(context).apply {
+                text = "Glow / Shadow tipis"
+                setTextColor(colTextPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 isChecked = draftBar.glowShadow
                 setOnCheckedChangeListener { _, c ->
                     draftBar = draftBar.copy(glowShadow = c); hasUnsavedChanges = true; updateBezel()
                 }
             })
-            opts.addView(createSecondaryButton("Reset MarginBar ke Default") {
+            opts.addView(barStyleCard)
+
+            opts.addView(createSecondaryButton("Reset MarginBar ke default") {
                 draftBar = MarginBarStyleConfig(); hasUnsavedChanges = true; renderCurrentSubTab()
             }.apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(12) }
             })
         }
 
@@ -840,21 +902,20 @@ class CustomizePageController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setPadding(0, dp(14), 0, 0)
+            setPadding(0, dp(12), 0, 0)
         }
 
-        // Top Label ALARM + Preview Alarm
         val badge = TextView(context).apply {
             text = "ALARM"
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setTypeface(null, Typeface.BOLD)
             setPadding(dp(20), dp(6), dp(20), dp(6))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#1E3A8A"))
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1.2f.toInt()), Color.parseColor("#38BDF8"))
+                setColor(colCard)
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), colHairlineActive)
             }
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -863,24 +924,24 @@ class CustomizePageController(
         root.addView(badge)
 
         root.addView(TextView(context).apply {
-            text = "Preview Alarm (Interaktif — Coba Geser Lingkaran Tunda)"
+            text = "Preview Alarm — geser lingkaran untuk uji trek tunda"
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#94A3B8"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTextColor(colTextSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(4)
-                bottomMargin = dp(6)
+                bottomMargin = dp(8)
             }
         })
 
-        // Full Phone Mockup Preview (1 full screen mini phone) + Save
+        // Full Phone Mockup Preview (1 full screen mini phone)
         val mockupFrame = FrameLayout(context).apply {
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#0B0B0B"))
+                setColor(Color.parseColor("#0A0B0E"))
                 cornerRadius = dp(24).toFloat()
-                setStroke(dp(3), Color.parseColor("#475569"))
+                setStroke(dp(2), Color.parseColor("#2E313A"))
             }
-            layoutParams = LinearLayout.LayoutParams(dp(236), dp(290)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(236), dp(288)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
             }
             clipToOutline = true
@@ -889,7 +950,7 @@ class CustomizePageController(
         val mockInner = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(14), dp(14), dp(14), dp(12))
+            setPadding(dp(16), dp(16), dp(16), dp(12))
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
 
@@ -897,20 +958,21 @@ class CustomizePageController(
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
         }
-        mockTopGroup.addView(TextView(context).apply {
-            text = "⏰"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-            gravity = Gravity.CENTER
+        mockTopGroup.addView(ImageView(context).apply {
+            setImageResource(android.R.drawable.ic_lock_idle_alarm)
+            setColorFilter(Color.parseColor("#F59E0B"))
+            layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
         })
         mockTopGroup.addView(TextView(context).apply {
             text = "09:00 - 10:30"
-            setTextColor(Color.parseColor("#94A3B8"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-            setTypeface(null, Typeface.BOLD)
+            fontFeatureSettings = "tnum"
+            setTextColor(colTextSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(0, dp(4), 0, 0)
         })
         val tvMockMotivation = TextView(context).apply {
-            setTextColor(Color.parseColor("#00E676"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            setTextColor(colGreen)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
             gravity = Gravity.CENTER
             maxLines = 2
         }
@@ -919,30 +981,30 @@ class CustomizePageController(
 
         mockInner.addView(TextView(context).apply {
             text = "Deep Work Kotlin"
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
             maxLines = 2
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(0, dp(8), 0, dp(8))
         })
 
         val mockDescBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_alarm_desc_box)
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         val tvMockDesc = TextView(context).apply {
             text = "Menyelesaikan implementasi MarginTime v2.0, cek performa overlay, dan uji alarm layar penuh tanpa distraksi."
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+            setTextColor(colTextSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             maxLines = 2
         }
         var mockExpanded = false
         val tvMockExpand = TextView(context).apply {
             text = "▼"
-            setTextColor(Color.parseColor("#FFB300"))
+            setTextColor(Color.parseColor("#F59E0B"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             gravity = Gravity.END
             setOnClickListener {
@@ -955,44 +1017,40 @@ class CustomizePageController(
         mockDescBox.addView(tvMockExpand)
         mockInner.addView(mockDescBox)
 
-        // Spacer
         mockInner.addView(View(context).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         })
 
-        // Tombol Mulai Beraksen
         mockInner.addView(TextView(context).apply {
             text = "Mulai"
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#051B0E"))
+            setTextColor(colOnAccent)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTypeface(null, Typeface.BOLD)
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#00E676"))
+                setColor(colGreen)
                 cornerRadius = dp(10).toFloat()
-                setStroke(dp(1), Color.parseColor("#A7F3D0"))
+                setStroke(dp(1), Color.argb(90, 255, 255, 255))
             }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36))
         })
 
-        // Bar Tunda Interaktif
         val mockSnoozeTrack = ChallengeSnoozeTrackView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
-                topMargin = dp(6)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
+                topMargin = dp(8)
             }
         }
         mockInner.addView(mockSnoozeTrack)
         mockupFrame.addView(mockInner)
 
-        // Top-Half Deep Red Warning Overlay inside Preview Mockup!
         val mockWarningOverlay = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setBackgroundResource(R.drawable.bg_alarm_warning_red)
-            setPadding(dp(12), dp(22), dp(12), dp(12))
+            setPadding(dp(12), dp(20), dp(12), dp(12))
             alpha = 0f
             visibility = View.GONE
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150), Gravity.TOP)
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(148), Gravity.TOP)
         }
         val tvMockWarning = TextView(context).apply {
             setTextColor(Color.WHITE)
@@ -1006,17 +1064,17 @@ class CustomizePageController(
         mockSnoozeTrack.onDragStateChanged = { dragging, _ ->
             if (dragging) {
                 mockWarningOverlay.visibility = View.VISIBLE
-                mockWarningOverlay.animate().alpha(1f).setDuration(150L).start()
-                mockTopGroup.animate().alpha(0.08f).setDuration(150L).start()
+                mockWarningOverlay.animate().alpha(1f).setDuration(160L).start()
+                mockTopGroup.animate().alpha(0.08f).setDuration(160L).start()
             } else {
-                mockWarningOverlay.animate().alpha(0f).setDuration(150L).withEndAction {
+                mockWarningOverlay.animate().alpha(0f).setDuration(160L).withEndAction {
                     mockWarningOverlay.visibility = View.GONE
                 }.start()
-                mockTopGroup.animate().alpha(1f).setDuration(150L).start()
+                mockTopGroup.animate().alpha(1f).setDuration(160L).start()
             }
         }
         mockSnoozeTrack.onSnoozeCompleted = {
-            Toast.makeText(context, "Trek tunda selesai! (+${draftAlarm.snoozeMinutes} menit)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Trek tunda selesai (+${draftAlarm.snoozeMinutes} menit)", Toast.LENGTH_SHORT).show()
             mockSnoozeTrack.configure(draftAlarm.snoozeMinutes, randomizePattern = true)
         }
 
@@ -1045,14 +1103,13 @@ class CustomizePageController(
         root.addView(mockupFrame)
 
         root.addView(createSaveButton { saveCurrentDraft() }.apply {
-            layoutParams = LinearLayout.LayoutParams(dp(136), dp(38)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(136), dp(40)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(8)
                 bottomMargin = dp(4)
             }
         })
 
-        // Scrollable Alarm Customize Options (Auto-Hide Scrollbar)
         val scroll = ScrollView(context).apply {
             configureAutoHideScrollbar(this)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -1064,8 +1121,13 @@ class CustomizePageController(
         scroll.addView(opts)
         root.addView(scroll)
 
-        // 1. Dropdown Tampilan Deskripsi
-        opts.addView(makeSmallLabel("Tampilan Deskripsi di Layar Alarm"))
+        val alarmOptCard = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(16), dp(12), dp(16), dp(16))
+        }
+
+        alarmOptCard.addView(makeSmallLabel("Tampilan deskripsi di layar alarm").apply { setPadding(0, 0, 0, dp(4)) })
         val descOptions = listOf(
             "Tidak menampilkan deskripsi sama sekali",
             "Menampilkan deskripsi separuh (+ panah ▼)",
@@ -1073,7 +1135,7 @@ class CustomizePageController(
         )
         val descSpinner = Spinner(context).apply {
             adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, descOptions)
-            setBackgroundResource(R.drawable.bg_card)
+            background = raisedControlBg()
             setPadding(dp(8), dp(8), dp(8), dp(8))
             setSelection(
                 when (draftAlarm.descriptionMode) {
@@ -1099,16 +1161,16 @@ class CustomizePageController(
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
         }
-        opts.addView(descSpinner)
+        alarmOptCard.addView(descSpinner)
 
-        // 2. Durasi Tunda (default 5 menit)
-        opts.addView(makeSmallLabel("Tunda ... menit (default 5 menit)").apply { setPadding(0, dp(10), 0, dp(4)) })
+        alarmOptCard.addView(makeSmallLabel("Durasi tunda dalam menit (default 5)").apply { setPadding(0, dp(12), 0, dp(4)) })
         val etSnooze = EditText(context).apply {
             setText(draftAlarm.snoozeMinutes.toString())
+            fontFeatureSettings = "tnum"
             inputType = InputType.TYPE_CLASS_NUMBER
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            setBackgroundResource(R.drawable.bg_card)
+            setTextColor(colTextPrimary)
+            setHintTextColor(colTextMuted)
+            background = raisedControlBg()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             addTextChangedListener(simpleTextWatcher { txt ->
                 val mins = txt.toIntOrNull()?.coerceIn(1, 60) ?: 5
@@ -1119,17 +1181,16 @@ class CustomizePageController(
                 }
             })
         }
-        opts.addView(etSnooze)
+        alarmOptCard.addView(etSnooze)
 
-        // 3. Isi Peringatan (maks 80 karakter)
-        opts.addView(makeSmallLabel("Isi Peringatan Tunda (maks 80 karakter)").apply { setPadding(0, dp(10), 0, dp(4)) })
+        alarmOptCard.addView(makeSmallLabel("Isi peringatan tunda (maks 80 karakter)").apply { setPadding(0, dp(12), 0, dp(4)) })
         val etWarning = EditText(context).apply {
             setText(draftAlarm.warningText)
             hint = AlarmCustomizeConfig.DEFAULT_WARNING
             filters = arrayOf(InputFilter.LengthFilter(80))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            setBackgroundResource(R.drawable.bg_card)
+            setTextColor(colTextPrimary)
+            setHintTextColor(colTextMuted)
+            background = raisedControlBg()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             addTextChangedListener(simpleTextWatcher { txt ->
                 if (txt != draftAlarm.warningText) {
@@ -1139,17 +1200,16 @@ class CustomizePageController(
                 }
             })
         }
-        opts.addView(etWarning)
+        alarmOptCard.addView(etWarning)
 
-        // 4. Kolom Motivasi (maks 60 karakter, default kosong)
-        opts.addView(makeSmallLabel("Teks Motivasi Opsional (maks 60 karakter, default kosong)").apply { setPadding(0, dp(10), 0, dp(4)) })
+        alarmOptCard.addView(makeSmallLabel("Teks motivasi opsional (maks 60 karakter)").apply { setPadding(0, dp(12), 0, dp(4)) })
         val etMotivation = EditText(context).apply {
             setText(draftAlarm.motivationText)
-            hint = "Kosongkan jika tidak perlu…"
+            hint = "Kosongkan jika tidak perlu"
             filters = arrayOf(InputFilter.LengthFilter(60))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            setBackgroundResource(R.drawable.bg_card)
+            setTextColor(colTextPrimary)
+            setHintTextColor(colTextMuted)
+            background = raisedControlBg()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             addTextChangedListener(simpleTextWatcher { txt ->
                 if (txt != draftAlarm.motivationText) {
@@ -1159,25 +1219,36 @@ class CustomizePageController(
                 }
             })
         }
-        opts.addView(etMotivation)
+        alarmOptCard.addView(etMotivation)
+        opts.addView(alarmOptCard)
 
         return root
     }
 
     // =========================================================================
-    // UI HELPERS
+    // UI HELPERS (4dp scale, quiet hairlines, graphite neutral ramp)
     // =========================================================================
+    private fun raisedControlBg(): GradientDrawable = GradientDrawable().apply {
+        setColor(colRaised)
+        cornerRadius = dp(10).toFloat()
+        setStroke(dp(1), colHairline)
+    }
+
     private fun buildSegmentedToggle(activeIdx: Int, onSelect: (Int) -> Unit): View {
         val wrapper = FrameLayout(context).apply {
             setBackgroundResource(R.drawable.bg_segmented_track)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
-                setMargins(dp(56), 0, dp(16), 0)
+                setMargins(dp(60), 0, dp(16), 0)
             }
         }
 
         val pillHighlight = View(context).apply {
-            setBackgroundResource(R.drawable.bg_segmented_pill)
+            background = GradientDrawable().apply {
+                setColor(colBlueFill)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), colBlue)
+            }
             layoutParams = FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         wrapper.addView(pillHighlight)
@@ -1187,26 +1258,17 @@ class CustomizePageController(
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
 
-        val tab0 = TextView(context).apply {
-            text = "PIL"
-            gravity = Gravity.CENTER
-            setTextColor(if (activeIdx == 0) Color.WHITE else Color.parseColor("#94A3B8"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setTypeface(null, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-            setOnClickListener { onSelect(0) }
+        listOf("PIL", "MarginBar").forEachIndexed { idx, txt ->
+            row.addView(TextView(context).apply {
+                text = txt
+                gravity = Gravity.CENTER
+                setTextColor(if (activeIdx == idx) colTextPrimary else colTextSecondary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTypeface(null, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                setOnClickListener { onSelect(idx) }
+            })
         }
-        val tab1 = TextView(context).apply {
-            text = "MarginBar"
-            gravity = Gravity.CENTER
-            setTextColor(if (activeIdx == 1) Color.WHITE else Color.parseColor("#94A3B8"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setTypeface(null, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-            setOnClickListener { onSelect(1) }
-        }
-        row.addView(tab0)
-        row.addView(tab1)
         wrapper.addView(row)
 
         wrapper.post {
@@ -1227,13 +1289,13 @@ class CustomizePageController(
         val col = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(10), 0, 0, 0)
+            setPadding(dp(12), 0, 0, 0)
         }
         col.addView(makeSmallLabel("Manual").apply { gravity = Gravity.CENTER })
         col.addView(makeArrowBtn("△", onUp))
         val mid = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         mid.addView(makeArrowBtn("◁", onLeft))
-        mid.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(dp(18), dp(1)) })
+        mid.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(dp(16), dp(1)) })
         mid.addView(makeArrowBtn("▷", onRight))
         col.addView(mid)
         col.addView(makeArrowBtn("▽", onDown))
@@ -1244,14 +1306,14 @@ class CustomizePageController(
         return TextView(context).apply {
             text = symbol
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#1E293B"))
+                setColor(colRaised)
                 cornerRadius = dp(6).toFloat()
-                setStroke(dp(1), Color.parseColor("#475569"))
+                setStroke(dp(1), colHairline)
             }
-            layoutParams = LinearLayout.LayoutParams(dp(30), dp(26)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(26)).apply {
                 setMargins(dp(2), dp(2), dp(2), dp(2))
             }
             setOnClickListener { onClick() }
@@ -1270,24 +1332,24 @@ class CustomizePageController(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(10)
+                topMargin = dp(12)
             }
         }
         row.addView(TextView(context).apply {
             text = label
-            setTextColor(Color.WHITE)
+            setTextColor(colTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            setTypeface(null, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT)
         })
 
         val tvVal = TextView(context).apply {
             text = value.toString()
+            fontFeatureSettings = "tnum"
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#38BDF8"))
+            setTextColor(colBlue)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setTypeface(null, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(dp(34), ViewGroup.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(dp(32), ViewGroup.LayoutParams.WRAP_CONTENT)
         }
 
         fun applyDelta(delta: Int) {
@@ -1313,17 +1375,18 @@ class CustomizePageController(
     private fun makeStepBtn(txt: String, onClick: () -> Unit): View {
         return TextView(context).apply {
             text = txt
+            fontFeatureSettings = "tnum"
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(colTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setPadding(dp(4), dp(6), dp(4), dp(6))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#1E2430"))
+                setColor(colRaised)
                 cornerRadius = dp(6).toFloat()
-                setStroke(dp(1), Color.parseColor("#334155"))
+                setStroke(dp(1), colHairline)
             }
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dp(3)
+                marginEnd = dp(4)
             }
             setOnClickListener { onClick() }
         }
@@ -1336,16 +1399,16 @@ class CustomizePageController(
     ): View {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(4), 0, dp(4))
+            setPadding(0, dp(6), 0, dp(4))
         }
         palette.forEach { col ->
             val dot = View(context).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(col)
-                    setStroke(dp(if (col == selectedColor) 3 else 1), if (col == selectedColor) Color.WHITE else Color.parseColor("#475569"))
+                    setStroke(dp(if (col == selectedColor) 2 else 1), if (col == selectedColor) Color.WHITE else colHairlineActive)
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
                     marginEnd = dp(8)
                 }
                 setOnClickListener { onPick(col) }
@@ -1366,19 +1429,20 @@ class CustomizePageController(
         val col = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(10)
+                topMargin = dp(8)
             }
         }
         val topRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         topRow.addView(TextView(context).apply {
             text = label
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         val tvPercent = TextView(context).apply {
             text = "$initial$suffix"
-            setTextColor(Color.parseColor("#38BDF8"))
+            fontFeatureSettings = "tnum"
+            setTextColor(colBlue)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             setTypeface(null, Typeface.BOLD)
         }
@@ -1405,17 +1469,17 @@ class CustomizePageController(
     private fun makeMiniChip(label: String, active: Boolean, onClick: () -> Unit): View {
         return TextView(context).apply {
             text = label
-            setTextColor(if (active) Color.WHITE else Color.parseColor("#94A3B8"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTextColor(if (active) colTextPrimary else colTextSecondary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
-            setPadding(dp(12), dp(7), dp(12), dp(7))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             background = GradientDrawable().apply {
-                setColor(if (active) Color.parseColor("#2563EB") else Color.parseColor("#1E2430"))
-                cornerRadius = dp(999).toFloat()
-                setStroke(dp(1), if (active) Color.parseColor("#60A5FA") else Color.parseColor("#334155"))
+                setColor(if (active) colBlueFill else colRaised)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), if (active) colBlue else colHairline)
             }
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(6)
+                marginEnd = dp(8)
             }
             setOnClickListener { onClick() }
         }
@@ -1425,9 +1489,9 @@ class CustomizePageController(
         return MaterialButton(context).apply {
             text = "Save"
             isAllCaps = false
-            setTextColor(Color.parseColor("#051B0E"))
-            setBackgroundColor(Color.parseColor("#00E676"))
-            cornerRadius = dp(12)
+            setTextColor(colOnAccent)
+            setBackgroundColor(colGreen)
+            cornerRadius = dp(10)
             setTypeface(null, Typeface.BOLD)
             setOnClickListener { onClick() }
         }
@@ -1437,27 +1501,26 @@ class CustomizePageController(
         return MaterialButton(context).apply {
             text = label
             isAllCaps = false
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#242424"))
-            cornerRadius = dp(12)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextColor(colTextPrimary)
+            setBackgroundColor(colRaised)
+            cornerRadius = dp(10)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setOnClickListener { onClick() }
         }
     }
 
     private fun makeSectionHeader(title: String): TextView = TextView(context).apply {
-        text = title.uppercase(Locale.getDefault())
-        setTextColor(Color.parseColor("#38BDF8"))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        text = title
+        setTextColor(colTextMuted)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
         setTypeface(null, Typeface.BOLD)
-        letterSpacing = 0.08f
-        setPadding(0, dp(14), 0, dp(4))
+        setPadding(0, dp(20), 0, dp(8))
     }
 
     private fun makeSmallLabel(title: String): TextView = TextView(context).apply {
         text = title
-        setTextColor(Color.parseColor("#A3A3A3"))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+        setTextColor(colTextSecondary)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
     }
 
     private fun setViewTreeEnabled(view: View, enabled: Boolean) {

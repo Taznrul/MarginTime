@@ -6,16 +6,16 @@
     android:background="@drawable/bg_pill"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="10dp"
-    android:paddingTop="5dp"
-    android:paddingEnd="10dp"
-    android:paddingBottom="5dp">
+    android:paddingStart="12dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="4dp">
 
     <View
         android:id="@+id/viewPillDot"
-        android:layout_width="7dp"
-        android:layout_height="7dp"
-        android:layout_marginEnd="6dp"
+        android:layout_width="6dp"
+        android:layout_height="6dp"
+        android:layout_marginEnd="8dp"
         android:background="@drawable/dot_indicator" />
 
     <TextView
@@ -23,6 +23,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
         android:includeFontPadding="false"
         android:maxLines="1"
         android:maxWidth="184dp"

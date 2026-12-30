@@ -73,9 +73,9 @@ class LightningDividerView @JvmOverloads constructor(
             0f, cy, w, cy,
             intArrayOf(
                 Color.TRANSPARENT,
-                Color.parseColor("#334155"),
+                Color.parseColor("#2A2D36"),
                 Color.parseColor("#38BDF8"),
-                Color.parseColor("#334155"),
+                Color.parseColor("#2A2D36"),
                 Color.TRANSPARENT
             ),
             floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f),
