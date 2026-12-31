@@ -370,7 +370,7 @@ class MainActivity : AppCompatActivity() {
             MarginPrefs.setHomeNeedsRefreshBadge(this, false)
             loadHomeData(keepScrollPosition = true)
             updateHomeRefreshBadge()
-            Toast.makeText(this, "Tampilan kartu diperbarui", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Tampilan kartu diperbarui!", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -385,10 +385,10 @@ class MainActivity : AppCompatActivity() {
         val nextEv = CalendarRepo.getNextUpcomingEvent(this, now)
         if (nextEv != null) {
             tvHomeNextTitle.text = "Selanjutnya : ${nextEv.title}"
-            tvHomeNextCountdown.text = NotificationHelper.formatCountdownShort(nextEv.startMillis - now)
+            tvHomeNextCountdown.text = "⏱ ${NotificationHelper.formatCountdownShort(nextEv.startMillis - now)}"
         } else {
             tvHomeNextTitle.text = "Selanjutnya : Tidak ada jadwal"
-            tvHomeNextCountdown.text = "-"
+            tvHomeNextCountdown.text = "⏱ -"
         }
 
         if (events.isNotEmpty()) {
@@ -537,7 +537,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onOnboardingCompleted() {
-                    Toast.makeText(this@MainActivity, "Pengaturan siap. Ketuk kartu Home untuk melihat jadwal", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Siap! Ketuk kartu HOME untuk melihat jadwal Anda.", Toast.LENGTH_SHORT).show()
                 }
             }
         )

@@ -16,9 +16,9 @@ import android.util.AttributeSet
 import android.view.View
 
 /**
- * Kartu jadwal gaya payment dengan 5 template gradient, Transparansi, Efek Glass 3D,
- * Corner Radius, Border/Glow, Box Time (ikon jam garis 1.4dp + tabular numerals),
- * dan aturan 3 status warna (Past abu-abu, Current 100%, Upcoming redup ~62% solid).
+ * Payment-style Schedule Card rendered via Canvas so Home stack & Customize Live Preview
+ * match 100%: 5 gradient templates, transparency, Efek Glass 3D (inner shadow + white glass reflection
+ * keeping dominant color), Corner Radius, Border/Glow, Box Time, and Past/Current/Upcoming color rules.
  */
 class ScheduleCardView @JvmOverloads constructor(
     context: Context,
@@ -42,16 +42,11 @@ class ScheduleCardView @JvmOverloads constructor(
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
     private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = true }
     private val descPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val boxTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
-        fontFeatureSettings = "tnum"
     }
 
     private val cardRect = RectF()
@@ -86,6 +81,10 @@ class ScheduleCardView @JvmOverloads constructor(
         cardRect.set(pad, pad, w - pad, h - pad)
         val corner = dp(styleConfig.cornerRadiusDp.toFloat())
 
+        // Resolve status-adjusted base colors:
+        // - PAST: smooth monochrome grayscale (gray/white/black harmony)
+        // - CURRENT: 100% original vibrant custom color
+        // - UPCOMING: NOT gray, original color dimmed by ~62% with 100% alpha!
         val effectiveAlpha = if (status == CardStatus.UPCOMING) {
             255
         } else {
@@ -128,33 +127,36 @@ class ScheduleCardView @JvmOverloads constructor(
         canvas.drawRect(cardRect, fillPaint)
         fillPaint.shader = null
 
-        // 2. Efek Glass 3D (inner depth shadow + crisp diagonal specular glass highlight)
+        // 2. Efek Glass 3D (inner depth shadow + crisp diagonal glossy white glass reflection
+        //    WITHOUT removing dominant color)
         if (styleConfig.glass3d) {
+            // Subtle bottom-right depth inner shadow
             glassPaint.shader = LinearGradient(
                 cardRect.left, cardRect.top, cardRect.right, cardRect.bottom,
                 intArrayOf(
-                    Color.argb(34, 255, 255, 255),
+                    Color.argb(36, 255, 255, 255),
                     Color.TRANSPARENT,
-                    Color.argb(70, 0, 0, 0)
+                    Color.argb(72, 0, 0, 0)
                 ),
-                floatArrayOf(0f, 0.46f, 1f),
+                floatArrayOf(0f, 0.45f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.drawRect(cardRect, glassPaint)
 
+            // Diagonal white specular glass sheen ribbon
             sheenPath.reset()
-            sheenPath.moveTo(cardRect.left - dp(8f), cardRect.top)
-            sheenPath.lineTo(cardRect.left + cardRect.width() * 0.48f, cardRect.top)
-            sheenPath.lineTo(cardRect.left + cardRect.width() * 0.16f, cardRect.bottom)
-            sheenPath.lineTo(cardRect.left - dp(8f), cardRect.bottom)
+            sheenPath.moveTo(cardRect.left - dp(10f), cardRect.top)
+            sheenPath.lineTo(cardRect.left + cardRect.width() * 0.52f, cardRect.top)
+            sheenPath.lineTo(cardRect.left + cardRect.width() * 0.18f, cardRect.bottom)
+            sheenPath.lineTo(cardRect.left - dp(10f), cardRect.bottom)
             sheenPath.close()
 
             glassPaint.shader = LinearGradient(
                 cardRect.left, cardRect.top,
-                cardRect.left + cardRect.width() * 0.42f, cardRect.bottom,
+                cardRect.left + cardRect.width() * 0.45f, cardRect.bottom,
                 intArrayOf(
-                    Color.argb(58, 255, 255, 255),
-                    Color.argb(14, 255, 255, 255),
+                    Color.argb(66, 255, 255, 255),
+                    Color.argb(18, 255, 255, 255),
                     Color.TRANSPARENT
                 ),
                 null,
@@ -163,33 +165,33 @@ class ScheduleCardView @JvmOverloads constructor(
             canvas.drawPath(sheenPath, glassPaint)
             glassPaint.shader = null
 
-            strokePaint.strokeWidth = dp(1.2f)
-            strokePaint.color = Color.argb(96, 255, 255, 255)
-            canvas.drawLine(cardRect.left + corner * 0.5f, cardRect.top + dp(1f), cardRect.right - corner * 0.5f, cardRect.top + dp(1f), strokePaint)
+            // Top thin specular white highlight line
+            strokePaint.strokeWidth = dp(1.5f)
+            strokePaint.color = Color.argb(105, 255, 255, 255)
+            canvas.drawLine(cardRect.left + corner * 0.5f, cardRect.top + dp(1.2f), cardRect.right - corner * 0.5f, cardRect.top + dp(1.2f), strokePaint)
         }
 
-        // 3. Top-Right Box Time (nested radius + crisp drawn clock icon + tabular numerals)
+        // 3. Top-Right Box Time
         val showBox = styleConfig.showDuration || styleConfig.showNextCountdown
-        val boxW = dp(84f)
+        val boxW = dp(82f)
         val boxH = dp(48f)
         if (showBox) {
             boxRect.set(
-                cardRect.right - dp(16f) - boxW,
-                cardRect.top + dp(16f),
-                cardRect.right - dp(16f),
-                cardRect.top + dp(16f) + boxH
+                cardRect.right - dp(14f) - boxW,
+                cardRect.top + dp(14f),
+                cardRect.right - dp(14f),
+                cardRect.top + dp(14f) + boxH
             )
-            val nestedBoxR = (corner - dp(8f)).coerceIn(dp(8f), dp(12f))
             boxPaint.color = if (status == CardStatus.PAST) {
-                Color.argb(120, 18, 19, 22)
+                Color.argb(115, 24, 24, 27)
             } else {
-                Color.argb(118, 8, 10, 14)
+                Color.argb(115, 0, 0, 0)
             }
-            canvas.drawRoundRect(boxRect, nestedBoxR, nestedBoxR, boxPaint)
+            canvas.drawRoundRect(boxRect, dp(12f), dp(12f), boxPaint)
 
             strokePaint.strokeWidth = dp(1f)
-            strokePaint.color = Color.argb(52, 255, 255, 255)
-            canvas.drawRoundRect(boxRect, nestedBoxR, nestedBoxR, strokePaint)
+            strokePaint.color = Color.argb(75, 255, 255, 255)
+            canvas.drawRoundRect(boxRect, dp(12f), dp(12f), strokePaint)
 
             val boxFontColor = if (status == CardStatus.PAST) {
                 Color.parseColor("#D4D4D8")
@@ -200,46 +202,28 @@ class ScheduleCardView @JvmOverloads constructor(
 
             if (styleConfig.showDuration) {
                 boxTextPaint.textSize = sp(12f)
-                val row1Y = boxRect.top + dp(20f)
-                if (styleConfig.showClockIcon) {
-                    val textW = boxTextPaint.measureText(durationLabel)
-                    val iconR = dp(4.5f)
-                    val totalW = iconR * 2f + dp(5f) + textW
-                    val startX = boxRect.centerX() - totalW / 2f
-                    val iconCx = startX + iconR
-                    val iconCy = row1Y - dp(4f)
-                    clockPaint.color = boxFontColor
-                    clockPaint.strokeWidth = dp(1.3f)
-                    canvas.drawCircle(iconCx, iconCy, iconR, clockPaint)
-                    canvas.drawLine(iconCx, iconCy, iconCx, iconCy - iconR * 0.55f, clockPaint)
-                    canvas.drawLine(iconCx, iconCy, iconCx + iconR * 0.45f, iconCy + iconR * 0.15f, clockPaint)
-
-                    boxTextPaint.textAlign = Paint.Align.LEFT
-                    canvas.drawText(durationLabel, startX + iconR * 2f + dp(5f), row1Y, boxTextPaint)
-                    boxTextPaint.textAlign = Paint.Align.CENTER
-                } else {
-                    canvas.drawText(durationLabel, boxRect.centerX(), row1Y, boxTextPaint)
-                }
+                val row1 = if (styleConfig.showClockIcon) "⏱ $durationLabel" else durationLabel
+                canvas.drawText(row1, boxRect.centerX(), boxRect.top + dp(20f), boxTextPaint)
             }
             if (styleConfig.showNextCountdown) {
                 boxTextPaint.textSize = sp(10.5f)
-                boxTextPaint.color = withAlpha(boxFontColor, 205)
+                boxTextPaint.color = withAlpha(boxFontColor, 215)
                 canvas.drawText(subTimeLabel, boxRect.centerX(), boxRect.bottom - dp(10f), boxTextPaint)
             }
         }
 
-        // 4. Typography (4dp aligned margins & balanced hierarchy)
+        // 4. Typography (Title & optional Description)
         val primaryTextColor = resolveTextColor(c1)
-        val secondaryTextColor = withAlpha(primaryTextColor, 198)
+        val secondaryTextColor = withAlpha(primaryTextColor, 200)
 
         val (titleSp, descSp) = when (styleConfig.fontSizeMode) {
-            CardStyleConfig.FONT_SMALL -> 16f to 12f
-            CardStyleConfig.FONT_LARGE -> 22f to 14f
-            else -> 19f to 13f
+            CardStyleConfig.FONT_SMALL -> 17f to 11.5f
+            CardStyleConfig.FONT_LARGE -> 24f to 14.5f
+            else -> 20f to 13f
         }
 
         val textLeft = cardRect.left + dp(16f)
-        val titleMaxW = (cardRect.width() - dp(32f) - if (showBox) (boxW + dp(12f)) else 0f)
+        val titleMaxW = (cardRect.width() - dp(32f) - if (showBox) (boxW + dp(10f)) else 0f)
             .toInt().coerceAtLeast(dp(80f).toInt())
 
         titlePaint.color = primaryTextColor
@@ -262,8 +246,8 @@ class ScheduleCardView @JvmOverloads constructor(
             descPaint.textSize = sp(descSp)
 
             val descTop = maxOf(
-                cardRect.top + dp(24f) + titleLayout.height,
-                cardRect.top + dp(72f)
+                cardRect.top + dp(22f) + titleLayout.height,
+                cardRect.top + dp(68f)
             )
             if (descTop < cardRect.bottom - dp(16f)) {
                 val descLayout = StaticLayout.Builder
@@ -280,11 +264,11 @@ class ScheduleCardView @JvmOverloads constructor(
 
         canvas.restore()
 
-        // 5. Outer Card Border
+        // 5. Outer Card Border & Glow
         if (styleConfig.borderWidthDp > 0) {
             strokePaint.strokeWidth = dp(styleConfig.borderWidthDp.toFloat())
             strokePaint.color = when (status) {
-                CardStatus.PAST -> Color.parseColor("#3F424A")
+                CardStatus.PAST -> Color.parseColor("#52525B")
                 CardStatus.UPCOMING -> dimColor(styleConfig.borderColor, 0.45f)
                 CardStatus.CURRENT -> styleConfig.borderColor
             }
@@ -295,12 +279,13 @@ class ScheduleCardView @JvmOverloads constructor(
     private fun applyStatusColor(color: Int, cardStatus: CardStatus): Int {
         return when (cardStatus) {
             CardStatus.PAST -> {
+                // Smooth monochrome gray harmony
                 val lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)).toInt()
-                val g = (44 + lum * 0.22).toInt().coerceIn(44, 100)
-                Color.rgb(g, g, g + 2)
+                val g = (48 + lum * 0.24).toInt().coerceIn(48, 108)
+                Color.rgb(g, g, g + 3)
             }
             CardStatus.CURRENT -> color
-            CardStatus.UPCOMING -> dimColor(color, 0.38f)
+            CardStatus.UPCOMING -> dimColor(color, 0.38f) // ~62% dimmer (within 50-80% dimmed rule), 100% opaque
         }
     }
 

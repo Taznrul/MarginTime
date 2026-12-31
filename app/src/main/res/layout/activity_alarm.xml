@@ -12,9 +12,9 @@
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingStart="24dp"
-        android:paddingTop="48dp"
+        android:paddingTop="44dp"
         android:paddingEnd="24dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="34dp">
 
         <!-- Bagian Atas (diredupkan sementara saat trek tunda digeser) -->
         <LinearLayout
@@ -25,8 +25,8 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
                 android:contentDescription="@string/app_name"
                 android:src="@android:drawable/ic_lock_idle_alarm"
                 app:tint="@color/accent_alarm" />
@@ -36,20 +36,20 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:letterSpacing="0.08"
+                android:letterSpacing="0.14"
                 android:text="@string/alarm_badge_default"
                 android:textColor="@color/accent_alarm"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvAlarmTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:fontFeatureSettings="tnum"
+                android:layout_marginTop="6dp"
                 android:textColor="@color/text_secondary"
-                android:textSize="16sp" />
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvAlarmMotivation"
@@ -60,6 +60,7 @@
                 android:maxLines="2"
                 android:textColor="@color/accent_primary"
                 android:textSize="14sp"
+                android:textStyle="italic"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -79,7 +80,7 @@
                 android:gravity="center"
                 android:maxLines="2"
                 android:textColor="@color/text_primary"
-                android:textSize="28sp"
+                android:textSize="30sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -99,7 +100,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:lineSpacingExtra="4dp"
+                    android:lineSpacingExtra="3dp"
                     android:maxLines="2"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
@@ -109,12 +110,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="end"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/bg_pill"
-                    android:paddingStart="12dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="4dp"
+                    android:paddingStart="10dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="3dp"
                     android:text="▼"
                     android:textColor="@color/accent_alarm"
                     android:textSize="12sp"
@@ -127,23 +128,23 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnStart"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="58dp"
             android:text="@string/btn_alarm_start"
             android:textAllCaps="false"
             android:textColor="@color/text_on_accent"
-            android:textSize="16sp"
+            android:textSize="17sp"
             android:textStyle="bold"
             app:backgroundTint="@color/accent_primary"
-            app:cornerRadius="14dp"
-            app:strokeColor="#66FFFFFF"
-            app:strokeWidth="1dp" />
+            app:cornerRadius="16dp"
+            app:strokeColor="#A7F3D0"
+            app:strokeWidth="1.5dp" />
 
         <!-- Bar Tunda dengan Trek Menantang Acak -->
         <com.margintime.app.ChallengeSnoozeTrackView
             android:id="@+id/snoozeTrackView"
             android:layout_width="match_parent"
             android:layout_height="64dp"
-            android:layout_marginTop="12dp" />
+            android:layout_marginTop="14dp" />
 
     </LinearLayout>
 
@@ -151,7 +152,7 @@
     <LinearLayout
         android:id="@+id/alarmWarningOverlay"
         android:layout_width="match_parent"
-        android:layout_height="336dp"
+        android:layout_height="340dp"
         android:layout_gravity="top"
         android:alpha="0"
         android:background="@drawable/bg_alarm_warning_red"
@@ -159,16 +160,16 @@
         android:focusable="false"
         android:gravity="center_horizontal|top"
         android:orientation="vertical"
-        android:paddingStart="24dp"
-        android:paddingTop="56dp"
-        android:paddingEnd="24dp"
+        android:paddingStart="28dp"
+        android:paddingTop="58dp"
+        android:paddingEnd="28dp"
         android:visibility="gone">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.06"
-            android:text="Peringatan Tunda"
+            android:letterSpacing="0.12"
+            android:text="⚠ PERINGATAN TUNDA"
             android:textColor="#FECACA"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -177,7 +178,7 @@
             android:id="@+id/tvAlarmWarningText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
             android:gravity="center"
             android:lineSpacingExtra="4dp"
             android:textColor="#FFFFFF"

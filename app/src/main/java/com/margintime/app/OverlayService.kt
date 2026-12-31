@@ -311,7 +311,7 @@ class OverlayService : Service() {
 
             val pillText = when {
                 currentEvent != null -> when (pillStyle.contentMode) {
-                    PillStyleConfig.CONTENT_DURATION -> durationStr
+                    PillStyleConfig.CONTENT_DURATION -> "⏱ $durationStr"
                     PillStyleConfig.CONTENT_REMAINING -> "-$remainingStr"
                     PillStyleConfig.CONTENT_BOTH -> "$durationStr · -$remainingStr"
                     else -> "${currentEvent.title} · $remainingStr"

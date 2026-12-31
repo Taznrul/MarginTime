@@ -186,7 +186,7 @@ class HapticSquishSwitchView @JvmOverloads constructor(
         )
 
         val corner = trackH / 2f
-        trackPaint.color = Color.argb(242, 24, 26, 31)
+        trackPaint.color = Color.argb(235, 22, 26, 32)
         canvas.drawRoundRect(trackRect, corner, corner, trackPaint)
 
         // Inner tinted track sheen

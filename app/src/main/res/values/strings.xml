@@ -14,6 +14,6 @@
 
     <string name="pill_loading">MarginTime…</string>
     <string name="pill_empty">Tidak ada jadwal</string>
-    <string name="toast_fsi_auto_enabled">Izin alarm layar penuh sudah otomatis aktif di Android 13 ke bawah</string>
+    <string name="toast_fsi_auto_enabled">Izin alarm layar penuh sudah otomatis aktif di Android 13 ke bawah.</string>
     <string name="sneak_peek_alarm">Sneak peek: Update selanjutnya bisa custom alarm di masing-masing jadwal, maka akan berbeda bunyi tiap alarm jadwal.</string>
 </resources>

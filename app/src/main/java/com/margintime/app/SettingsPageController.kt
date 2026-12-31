@@ -64,19 +64,6 @@ class SettingsPageController(
     private val density = activity.resources.displayMetrics.density
     private fun dp(v: Int) = (v * density).toInt()
 
-    // Refined Graphite/Obsidian tokens
-    private val colRaised = Color.parseColor("#21242B")
-    private val colHairline = Color.argb(24, 237, 237, 239)
-    private val colTextPrimary = Color.parseColor("#EDEDEF")
-    private val colTextSecondary = Color.parseColor("#9C9EA6")
-    private val colTextMuted = Color.parseColor("#747781")
-    private val colGreen = Color.parseColor("#00E676")
-    private val colGreenSoft = Color.parseColor("#4CC38A")
-    private val colOnAccent = Color.parseColor("#07160D")
-    private val colWarn = Color.parseColor("#F59E0B")
-    private val colDanger = Color.parseColor("#FF1744")
-    private val colDangerDark = Color.parseColor("#D50000")
-
     fun showSubTab(subTab: AuroraNavView.SettingsSubTab) {
         currentSubTab = subTab
         renderCurrentSubTab()
@@ -108,7 +95,7 @@ class SettingsPageController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(14), 0, 0)
         }
 
         // STICKY AREA ATAS: Segmented Toggle + Giant Haptic Squish Switch + ON/OFF + Lightning Divider
@@ -130,17 +117,17 @@ class SettingsPageController(
         val tvStateLabel = TextView(activity).apply {
             text = if (isOn) "ON" else "OFF"
             gravity = Gravity.CENTER
-            setTextColor(if (isOn) colGreen else colDanger)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTextColor(if (isOn) Color.parseColor("#00E676") else Color.parseColor("#FF1744"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setTypeface(null, Typeface.BOLD)
-            letterSpacing = 0.12f
+            letterSpacing = 0.14f
         }
         root.addView(tvStateLabel)
 
         // Commit state ONLY when thumb arrives at the opposite side!
         bigSwitch.onStateCommitted = { committedOn ->
             tvStateLabel.text = if (committedOn) "ON" else "OFF"
-            tvStateLabel.setTextColor(if (committedOn) colGreen else colDanger)
+            tvStateLabel.setTextColor(if (committedOn) Color.parseColor("#00E676") else Color.parseColor("#FF1744"))
 
             val latest = MarginPrefs.getSettings(activity)
             val updated = if (currentPilOrBar == 0) {
@@ -150,34 +137,35 @@ class SettingsPageController(
             }
             MarginPrefs.saveSettings(activity, updated)
             OverlayService.start(activity)
-            val targetName = if (currentPilOrBar == 0) "Pil" else "MarginBar"
-            Toast.makeText(activity, "$targetName ${if (committedOn) "aktif" else "dimatikan"}", Toast.LENGTH_SHORT).show()
+            val targetName = if (currentPilOrBar == 0) "PIL" else "MarginBar"
+            Toast.makeText(activity, "$targetName ${if (committedOn) "Aktif (ON)" else "Dimatikan (OFF)"}", Toast.LENGTH_SHORT).show()
         }
 
         // Animated Lightning Bolt Divider ⚡
         root.addView(LightningDividerView(activity).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(24)).apply {
-                topMargin = dp(8)
+                topMargin = dp(6)
                 bottomMargin = dp(4)
             }
         })
 
-        // SCROLLABLE OPTIONS BELOW (4dp rhythm + Auto-Hide Scrollbar)
+        // SCROLLABLE OPTIONS BELOW (Normal toggles/checkboxes + Auto-Hide Scrollbar)
         val scroll = ScrollView(activity).apply {
             configureAutoHideScrollbar(this)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         }
         val list = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(24))
+            setPadding(dp(16), dp(6), dp(16), dp(26))
         }
         scroll.addView(list)
         root.addView(scroll)
 
         if (currentPilOrBar == 0) {
+            // #PIL Locked Blueprint Defaults
             list.addView(makeSwitchRow(
-                "Auto-Hide saat layar penuh (Per-App)",
-                "Default OFF — tetap tampil saat fullscreen; aktifkan untuk per-app",
+                "Auto-Hide Saat Layar Penuh (Per-App)",
+                "Default OFF — tetap nyala walau fullscreen; aktifkan untuk per-app",
                 settings.pilAutoHideFullscreen
             ) { checked ->
                 MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(pilAutoHideFullscreen = checked))
@@ -190,7 +178,7 @@ class SettingsPageController(
             }
 
             list.addView(makeSwitchRow(
-                "Sembunyikan saat keyboard terbuka",
+                "Sembunyikan Saat Keyboard Terbuka",
                 "Default OFF — Pil tetap tampil saat mengetik",
                 settings.pilHideOnKeyboard
             ) { checked ->
@@ -199,7 +187,7 @@ class SettingsPageController(
             })
 
             list.addView(makeSwitchRow(
-                "Tampilkan di Lock Screen",
+                "Tampilkan di Lock Screen (Layar Kunci)",
                 "Default ON — tampil saat layar terkunci",
                 settings.pilShowOnLockScreen
             ) { checked ->
@@ -208,7 +196,7 @@ class SettingsPageController(
             })
 
             list.addView(makeSwitchRow(
-                "Ketuk Pil untuk buka MarginTime",
+                "Ketuk Pil untuk Buka MarginTime",
                 "Default OFF — tembus sentuhan (click-through)",
                 settings.pilTapOpensApp
             ) { checked ->
@@ -217,7 +205,7 @@ class SettingsPageController(
             })
 
             list.addView(makeSwitchRow(
-                "Tampilkan saat jam kosong",
+                "Tampilkan Saat Jam Kosong",
                 "Default OFF — sembunyi otomatis saat tidak ada jadwal aktif",
                 settings.pilShowWhenEmpty
             ) { checked ->
@@ -225,8 +213,9 @@ class SettingsPageController(
                 OverlayService.requestRefresh(activity)
             })
         } else {
+            // #MARGINBAR Options
             list.addView(makeSwitchRow(
-                "Sembunyikan saat keyboard terbuka",
+                "Sembunyikan Saat Keyboard Terbuka",
                 "Otomatis sembunyi saat mengetik (OFF = tetap tampil)",
                 settings.marginBarHideOnKeyboard
             ) { checked ->
@@ -244,7 +233,7 @@ class SettingsPageController(
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(16), dp(12), dp(16), dp(16))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(8)
                 bottomMargin = dp(8)
@@ -252,22 +241,21 @@ class SettingsPageController(
         }
         card.addView(TextView(activity).apply {
             text = "Deteksi Fullscreen Per-App"
-            setTextColor(colTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             setTypeface(null, Typeface.BOLD)
         })
         card.addView(TextView(activity).apply {
             text = "Hanya sembunyi saat aplikasi di bawah benar-benar mode Fullscreen (tetap muncul saat scroll biasa)."
-            setTextColor(colTextSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setPadding(0, dp(4), 0, dp(8))
+            setTextColor(Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setPadding(0, dp(2), 0, dp(8))
         })
 
         apps.forEachIndexed { idx, app ->
             val cb = CheckBox(activity).apply {
                 text = app.appName
-                setTextColor(colTextPrimary)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(Color.WHITE)
                 isChecked = app.enabled
                 setOnCheckedChangeListener { _, checked ->
                     val latest = MarginPrefs.getSettings(activity)
@@ -290,10 +278,10 @@ class SettingsPageController(
         card.addView(MaterialButton(activity).apply {
             text = "+ Add Your App"
             isAllCaps = false
-            setTextColor(colGreenSoft)
-            setBackgroundColor(colRaised)
+            setTextColor(Color.parseColor("#00E676"))
+            setBackgroundColor(Color.parseColor("#18222D"))
             cornerRadius = dp(10)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply {
                 topMargin = dp(8)
             }
             setOnClickListener { showInstalledAppsPicker(isForPil) }
@@ -310,12 +298,12 @@ class SettingsPageController(
 
         val labels = installed.map { "${pm.getApplicationLabel(it)} (${it.packageName})" }.toTypedArray()
         if (labels.isEmpty()) {
-            Toast.makeText(activity, "Tidak ada aplikasi ditemukan", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Tidak ada aplikasi ditemukan.", Toast.LENGTH_SHORT).show()
             return
         }
 
         AlertDialog.Builder(activity)
-            .setTitle("Tambah aplikasi")
+            .setTitle("+ Add Your App")
             .setItems(labels) { _, which ->
                 val chosen = installed[which]
                 val name = pm.getApplicationLabel(chosen).toString()
@@ -330,7 +318,7 @@ class SettingsPageController(
                     }
                     MarginPrefs.saveSettings(activity, updated)
                     renderCurrentSubTab()
-                    Toast.makeText(activity, "$name ditambahkan ke daftar fullscreen", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, "$name ditambahkan ke daftar fullscreen.", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Batal", null)
@@ -358,20 +346,21 @@ class SettingsPageController(
 
         list.addView(TextView(activity).apply {
             text = "Pengaturan Alarm"
-            setTextColor(colTextPrimary)
+            setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setTypeface(null, Typeface.BOLD)
-            setPadding(dp(48), 0, 0, dp(12))
+            setPadding(dp(46), 0, 0, dp(14))
         })
 
-        list.addView(makeSwitchRow("Getar saat alarm berbunyi", "Aktifkan getaran perangkat saat alarm muncul", s.vibrateOnAlarm) { c ->
+        list.addView(makeSwitchRow("Getar Saat Alarm Berbunyi", "Aktifkan getaran perangkat saat alarm muncul", s.vibrateOnAlarm) { c ->
             MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(vibrateOnAlarm = c))
         })
-        list.addView(makeSwitchRow("Getar saat finish trek tunda", "Bergetar saat lingkaran mencapai ujung trek tunda", s.vibrateOnSnoozeFinish) { c ->
+        list.addView(makeSwitchRow("Getar Saat Finish Trek Tunda", "Bergetar saat lingkaran mencapai ujung trek tunda", s.vibrateOnSnoozeFinish) { c ->
             MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(vibrateOnSnoozeFinish = c))
         })
 
-        list.addView(makeSectionTitle("Durasi alarm (jika tanpa respon)"))
+        // Durasi Alarm Berbunyi (30s / 1m / 2m / 5m)
+        list.addView(makeSectionTitle("Durasi Alarm Berbunyi (Tanpa Respon)"))
         val durRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(30 to "30 detik", 60 to "1 menit", 120 to "2 menit", 300 to "5 menit").forEach { (sec, lbl) ->
             durRow.addView(makeChip(lbl, s.alarmDurationSec == sec) {
@@ -381,42 +370,43 @@ class SettingsPageController(
         }
         list.addView(durRow)
 
-        list.addView(makeSectionTitle("Alarm Replay"))
+        // + Add Alarm Replay
+        list.addView(makeSectionTitle("Alarm Replay (Ulangi Jika Tanpa Respon)"))
         val replayCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
         }
         replayCard.addView(TextView(activity).apply {
             text = if (s.replayEnabled) {
-                "Aktif — ulangi tiap ${s.replayIntervalMin} menit (maks ${s.replayMaxCount}x)"
+                "Aktif: Ulangi tiap ${s.replayIntervalMin} menit (maks ${s.replayMaxCount}x)"
             } else {
                 "Nonaktif — alarm tidak mengulang otomatis"
             }
-            fontFeatureSettings = "tnum"
-            setTextColor(if (s.replayEnabled) colGreenSoft else colTextSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(if (s.replayEnabled) Color.parseColor("#00E676") else Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
         })
         replayCard.addView(MaterialButton(activity).apply {
             text = "+ Add Alarm Replay"
             isAllCaps = false
-            setTextColor(colTextPrimary)
-            setBackgroundColor(colRaised)
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#1E293B"))
             cornerRadius = dp(10)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)).apply { topMargin = dp(8) }
             setOnClickListener { showReplayDialog() }
         })
         list.addView(replayCard)
 
-        list.addView(makeSectionTitle("Nada dering & audio"))
+        // Nada Dering Alarm (Default perangkat + lokal audio)
+        list.addView(makeSectionTitle("Nada Dering Alarm"))
         val toneCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
         }
         toneCard.addView(TextView(activity).apply {
             text = "Saat ini: ${s.ringtoneLabel}"
-            setTextColor(colTextPrimary)
+            setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         })
         val toneBtns = LinearLayout(activity).apply {
@@ -426,10 +416,10 @@ class SettingsPageController(
         toneBtns.addView(MaterialButton(activity).apply {
             text = "Default HP"
             isAllCaps = false
-            setBackgroundColor(colRaised)
-            setTextColor(colTextPrimary)
+            setBackgroundColor(Color.parseColor("#242424"))
+            setTextColor(Color.WHITE)
             cornerRadius = dp(10)
-            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(6) }
             setOnClickListener {
                 MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(ringtoneUri = "", ringtoneLabel = "Default Perangkat"))
                 renderCurrentSubTab()
@@ -439,7 +429,7 @@ class SettingsPageController(
             text = "Pilih Audio Lokal"
             isAllCaps = false
             setBackgroundColor(Color.parseColor("#1D4ED8"))
-            setTextColor(colTextPrimary)
+            setTextColor(Color.WHITE)
             cornerRadius = dp(10)
             layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f)
             setOnClickListener { callbacks.onPickLocalRingtone() }
@@ -447,8 +437,9 @@ class SettingsPageController(
         toneCard.addView(toneBtns)
         list.addView(toneCard)
 
+        // Volume Fade-In (Default ON) & Bypass DND (Default OFF)
         list.addView(makeSwitchRow(
-            "Volume naik bertahap (Fade-In)",
+            "Volume Naik Bertahap (Fade-In)",
             "Default ON — volume perlahan naik agar tidak mengagetkan",
             s.volumeFadeIn
         ) { c ->
@@ -456,29 +447,30 @@ class SettingsPageController(
         })
 
         list.addView(makeSwitchRow(
-            "Tembus mode hening / DND",
-            "Default OFF — menghormati mode hening perangkat",
+            "Tembus Mode Hening / DND",
+            "Default OFF — menghormati mode hening/Jangan Ganggu perangkat",
             s.bypassDnd
         ) { c ->
             MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(bypassDnd = c))
             NotificationHelper.ensureChannels(activity)
         })
 
+        // Uji Alarm Sekarang (Test Alarm)
         list.addView(MaterialButton(activity).apply {
             text = "Uji Alarm Sekarang (Test Alarm)"
             isAllCaps = false
-            setTextColor(colOnAccent)
-            setBackgroundColor(colWarn)
-            cornerRadius = dp(12)
+            setTextColor(Color.parseColor("#051B0E"))
+            setBackgroundColor(Color.parseColor("#FFB300"))
+            cornerRadius = dp(14)
             setTypeface(null, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(16) }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(14) }
             setOnClickListener {
                 val now = System.currentTimeMillis()
                 val intent = Intent(activity, AlarmActivity::class.java).apply {
                     putExtra(AlarmScheduler.EXTRA_EVENT_TITLE, "Uji Alarm MarginTime v2.0")
                     putExtra(
                         AlarmScheduler.EXTRA_EVENT_DESC,
-                        "Ini adalah uji alarm layar penuh. Tekan panah ▼ untuk baca penuh, tombol Mulai, atau geser lingkaran pada Trek Menantang Tunda."
+                        "Ini adalah uji alarm layar penuh. Coba tekan panah ▼ untuk baca penuh, tombol Mulai, atau geser lingkaran pada Trek Menantang Tunda!"
                     )
                     putExtra(AlarmScheduler.EXTRA_EVENT_START, now)
                     putExtra(AlarmScheduler.EXTRA_EVENT_END, now + 45 * 60_000L)
@@ -488,25 +480,26 @@ class SettingsPageController(
             }
         })
 
-        // Kartu Sneak Peek Paling Bawah (Quiet Graphite card + Exact Blueprint Text)
+        // Kartu Sneak Peek Paling Bawah (EXACT BLUEPRINT TEXT)
         list.addView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_sneak_peek)
-            setPadding(dp(16), dp(16), dp(16), dp(16))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(16)
+                topMargin = dp(18)
             }
             addView(TextView(activity).apply {
-                text = "Rencana pembaruan"
-                setTextColor(colTextMuted)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                text = "✨ SNEAK PEEK"
+                setTextColor(Color.parseColor("#A5B4FC"))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 setTypeface(null, Typeface.BOLD)
+                letterSpacing = 0.1f
             })
             addView(TextView(activity).apply {
                 text = activity.getString(R.string.sneak_peek_alarm)
-                setTextColor(colTextSecondary)
+                setTextColor(Color.parseColor("#E0E7FF"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                setPadding(0, dp(8), 0, 0)
+                setPadding(0, dp(6), 0, 0)
             })
         })
 
@@ -534,9 +527,9 @@ class SettingsPageController(
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
         box.addView(cbEnable)
-        box.addView(TextView(activity).apply { text = "Jeda ulang (menit)" })
+        box.addView(TextView(activity).apply { text = "Jeda ulang (menit):" })
         box.addView(etMin)
-        box.addView(TextView(activity).apply { text = "Maksimal pengulangan (kali)" })
+        box.addView(TextView(activity).apply { text = "Maksimal pengulangan (kali):" })
         box.addView(etMax)
 
         AlertDialog.Builder(activity)
@@ -560,7 +553,7 @@ class SettingsPageController(
     }
 
     // =========================================================================
-    // 3. SETTINGS -> DATA
+    // 3. SETTINGS -> DATA (First-Time Onboarding + iCal + 6 Izin + Update + Danger Zone)
     // =========================================================================
     private fun buildDataSettings(): View {
         val s = MarginPrefs.getSettings(activity)
@@ -574,48 +567,48 @@ class SettingsPageController(
         }
         val list = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(28))
+            setPadding(dp(16), dp(20), dp(16), dp(30))
         }
         scroll.addView(list)
 
         list.addView(TextView(activity).apply {
             text = "Data, Izin & Sistem"
-            setTextColor(colTextPrimary)
+            setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setTypeface(null, Typeface.BOLD)
-            setPadding(dp(48), 0, 0, dp(12))
+            setPadding(dp(46), 0, 0, dp(12))
         })
 
-        // First-Time Onboarding Tutorial Banner (No greeting emoji — crisp instructional title)
+        // First-Time Onboarding Tutorial Banner (One-Time Guide)
         if (!s.onboardingDone) {
             list.addView(LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#13221C"))
+                    setColor(Color.parseColor("#0F2D24"))
                     cornerRadius = dp(16).toFloat()
-                    setStroke(dp(1), colGreenSoft)
+                    setStroke(dp(1.5f.toInt()), Color.parseColor("#00E676"))
                 }
-                setPadding(dp(16), dp(16), dp(16), dp(16))
+                setPadding(dp(14), dp(14), dp(14), dp(14))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     bottomMargin = dp(12)
                 }
                 addView(TextView(activity).apply {
-                    text = "Pengaturan awal MarginTime"
-                    setTextColor(colGreen)
+                    text = "👋 Selamat Datang di MarginTime v2.0"
+                    setTextColor(Color.parseColor("#00E676"))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                     setTypeface(null, Typeface.BOLD)
                 })
                 addView(TextView(activity).apply {
-                    text = "1. Tempel link Google Calendar iCal (.ics) lalu tekan Save.\n2. Aktifkan 6 izin penting agar Pil, MarginBar, dan Alarm bekerja penuh.\n3. Buka kartu Home di bawah untuk melihat tumpukan jadwal 3 minggu."
-                    setTextColor(colTextPrimary)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    setPadding(0, dp(8), 0, dp(12))
+                    text = "Langkah cepat memulai:\n1. Tempel link Google Calendar iCal (.ics) di bawah lalu tekan Save.\n2. Aktifkan 6 izin penting agar Pil, MarginBar & Alarm bekerja penuh.\n3. Buka kartu HOME di bawah untuk melihat tumpukan jadwal 3 minggu Anda!"
+                    setTextColor(Color.parseColor("#E2E8F0"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                    setPadding(0, dp(6), 0, dp(10))
                 })
                 addView(MaterialButton(activity).apply {
-                    text = "Mengerti, tutup panduan"
+                    text = "Mengerti, Tutup Panduan"
                     isAllCaps = false
-                    setTextColor(colOnAccent)
-                    setBackgroundColor(colGreen)
+                    setTextColor(Color.parseColor("#051B0E"))
+                    setBackgroundColor(Color.parseColor("#00E676"))
                     cornerRadius = dp(10)
                     setOnClickListener {
                         MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(onboardingDone = true))
@@ -627,11 +620,11 @@ class SettingsPageController(
         }
 
         // 1. Koneksi Google Calendar iCal (.ics) + Save
-        list.addView(makeSectionTitle("1. Koneksi Google Calendar (iCal)"))
+        list.addView(makeSectionTitle("1. Koneksi Google Calendar (iCal / .ics)"))
         val icalCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         val icalRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -640,49 +633,48 @@ class SettingsPageController(
         val etIcal = EditText(activity).apply {
             setText(s.icalUrl)
             hint = "https://calendar.google.com/calendar/ical/.../basic.ics"
-            setTextColor(colTextPrimary)
-            setHintTextColor(colTextMuted)
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#64748B"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             maxLines = 2
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val tvIcalStatus = TextView(activity).apply {
             val cachedCount = MarginPrefs.getCachedIcalEvents(activity).size
-            fontFeatureSettings = "tnum"
             text = if (cachedCount > 0) {
-                "✓ $cachedCount jadwal terbaca dari Google Calendar"
+                "✓ Berhasil! $cachedCount jadwal terbaca dari Google Calendar"
             } else {
-                "Masukkan link iCal (.ics) Google Calendar lalu tekan Save"
+                "Masukkan link Secret iCal (.ics) Google Calendar Anda lalu tekan Save."
             }
-            setTextColor(if (cachedCount > 0) colGreenSoft else colTextSecondary)
+            setTextColor(if (cachedCount > 0) Color.parseColor("#00E676") else Color.parseColor("#94A3B8"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setPadding(0, dp(8), 0, 0)
         }
         val btnSaveIcal = MaterialButton(activity).apply {
             text = "Save"
             isAllCaps = false
-            setTextColor(colOnAccent)
-            setBackgroundColor(colGreen)
+            setTextColor(Color.parseColor("#051B0E"))
+            setBackgroundColor(Color.parseColor("#00E676"))
             cornerRadius = dp(10)
-            layoutParams = LinearLayout.LayoutParams(dp(76), dp(42)).apply { marginStart = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(dp(74), dp(42)).apply { marginStart = dp(8) }
             setOnClickListener {
                 val url = etIcal.text.toString().trim()
                 if (url.isBlank() || !url.startsWith("http")) {
                     Toast.makeText(activity, "Link iCal harus diawali http:// atau https://", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                tvIcalStatus.text = "Mengunduh jadwal 3 minggu…"
+                tvIcalStatus.text = "Mengunduh & mem-parsing jadwal 3 minggu…"
                 tvIcalStatus.setTextColor(Color.parseColor("#38BDF8"))
                 CalendarRepo.syncIcalAsync(activity, url) { ok, count, _, err ->
                     if (ok) {
-                        tvIcalStatus.text = "✓ $count jadwal terbaca dari Google Calendar"
-                        tvIcalStatus.setTextColor(colGreenSoft)
+                        tvIcalStatus.text = "✓ Berhasil! $count jadwal terbaca dari Google Calendar"
+                        tvIcalStatus.setTextColor(Color.parseColor("#00E676"))
                         OverlayService.start(activity)
                         callbacks.onDataChanged()
                         renderCurrentSubTab()
                     } else {
-                        tvIcalStatus.text = "Gagal membaca iCal: $err"
-                        tvIcalStatus.setTextColor(colDanger)
+                        tvIcalStatus.text = "✕ Gagal membaca iCal: $err"
+                        tvIcalStatus.setTextColor(Color.parseColor("#FF5252"))
                     }
                 }
             }
@@ -693,8 +685,8 @@ class SettingsPageController(
         icalCard.addView(tvIcalStatus)
         list.addView(icalCard)
 
-        // 2. Pusat 6 Izin Aplikasi
-        list.addView(makeSectionTitle("2. Pusat 6 izin aplikasi"))
+        // 2. Pusat 6 Izin Aplikasi (Toggle Ceklist Normal)
+        list.addView(makeSectionTitle("2. Pusat 6 Izin Aplikasi"))
         val hasOverlay = Settings.canDrawOverlays(activity)
         val hasFsi = isFullScreenIntentAllowed()
         val hasNotifAndCal = NotificationHelper.hasPostNotificationPermission(activity) && CalendarRepo.hasCalendarPermission(activity)
@@ -706,11 +698,11 @@ class SettingsPageController(
         list.addView(makePermissionCheckRow("2. Izin Alarm Layar Penuh (Android 14+)", hasFsi) { callbacks.onOpenFullScreenIntentPermission() })
         list.addView(makePermissionCheckRow("3. Notifikasi, Kalender & Alarm Tepat Waktu", hasNotifAndCal) { callbacks.onRequestCalendarAndNotificationPermissions() })
         list.addView(makePermissionCheckRow("4. Baterai Unrestricted (Bebas Optimasi)", hasBattery) { callbacks.onOpenBatteryOptimizationPermission() })
-        list.addView(makePermissionCheckRow("5. Akses Penggunaan (Deteksi Fullscreen)", hasUsage) { callbacks.onOpenUsageStatsPermission() })
+        list.addView(makePermissionCheckRow("5. Akses Penggunaan / Deteksi Fullscreen", hasUsage) { callbacks.onOpenUsageStatsPermission() })
         list.addView(makePermissionCheckRow("6. Pasang Aplikasi (Auto-Update APK)", hasInstall) { callbacks.onOpenInstallUnknownAppsPermission() })
 
-        // 3. Interval Sinkronisasi Otomatis
-        list.addView(makeSectionTitle("3. Interval sinkronisasi otomatis"))
+        // 3. Interval Sinkronisasi Otomatis + Terakhir Disinkronkan
+        list.addView(makeSectionTitle("3. Interval Sinkronisasi Otomatis"))
         val syncRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(15 to "15m", 30 to "30m", 60 to "1 jam", 0 to "Manual").forEach { (min, lbl) ->
             syncRow.addView(makeChip(lbl, s.syncIntervalMin == min) {
@@ -726,89 +718,87 @@ class SettingsPageController(
         }
         list.addView(TextView(activity).apply {
             text = "Terakhir disinkronkan: $lastSyncText"
-            fontFeatureSettings = "tnum"
-            setTextColor(colTextSecondary)
+            setTextColor(Color.parseColor("#94A3B8"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setPadding(0, dp(8), 0, 0)
+            setPadding(0, dp(6), 0, 0)
         })
 
         // 4. Auto-Update APK
-        list.addView(makeSectionTitle("4. Auto-Update APK"))
+        list.addView(makeSectionTitle("4. Auto-Update APK (GitHub Releases)"))
         val updateCard = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
         }
         updateCard.addView(TextView(activity).apply {
-            text = "Versi v${BuildConfig.VERSION_NAME}"
-            fontFeatureSettings = "tnum"
-            setTextColor(colTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            text = "Versi saat ini: v${BuildConfig.VERSION_NAME}"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             setTypeface(null, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         updateCard.addView(MaterialButton(activity).apply {
             text = "Cek Update APK"
             isAllCaps = false
-            setTextColor(colOnAccent)
-            setBackgroundColor(colGreen)
+            setTextColor(Color.parseColor("#051B0E"))
+            setBackgroundColor(Color.parseColor("#00E676"))
             cornerRadius = dp(10)
             setOnClickListener { UpdateChecker.checkForUpdate(activity) }
         })
         list.addView(updateCard)
 
         // 5. Backup & Restore Pengaturan Customize (JSON)
-        list.addView(makeSectionTitle("5. Backup & Restore pengaturan (JSON)"))
+        list.addView(makeSectionTitle("5. Backup & Restore Pengaturan (JSON)"))
         val backupRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         backupRow.addView(MaterialButton(activity).apply {
             text = "Export JSON"
             isAllCaps = false
-            setBackgroundColor(colRaised)
-            setTextColor(colTextPrimary)
+            setBackgroundColor(Color.parseColor("#1E293B"))
+            setTextColor(Color.WHITE)
             cornerRadius = dp(10)
-            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(6) }
             setOnClickListener { callbacks.onExportJsonBackup() }
         })
         backupRow.addView(MaterialButton(activity).apply {
             text = "Import JSON"
             isAllCaps = false
-            setBackgroundColor(colRaised)
-            setTextColor(colTextPrimary)
+            setBackgroundColor(Color.parseColor("#1E293B"))
+            setTextColor(Color.WHITE)
             cornerRadius = dp(10)
             layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f)
             setOnClickListener { callbacks.onImportJsonBackup() }
         })
         list.addView(backupRow)
 
-        // 6. ZONA BERBAHAYA (MERAH KONTRAS MENCENGKAM #D50000 / #FF1744 + ⚠️ — Blueprint Mandated)
+        // 6. ZONA BERBAHAYA (MERAH KONTRAS MENCENGKAM #D50000 / #FF1744 + ⚠️)
         val dangerCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_danger_zone)
-            setPadding(dp(16), dp(16), dp(16), dp(16))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(24)
+                topMargin = dp(20)
             }
         }
         dangerCard.addView(TextView(activity).apply {
             text = "⚠️ ZONA BERBAHAYA"
-            setTextColor(colDanger)
+            setTextColor(Color.parseColor("#FF1744"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTypeface(null, Typeface.BOLD)
-            letterSpacing = 0.04f
+            letterSpacing = 0.08f
         })
         dangerCard.addView(TextView(activity).apply {
             text = "Aksi di bawah bersifat permanen dan akan menghapus cache jadwal atau seluruh pengaturan kustomisasi Anda."
             setTextColor(Color.parseColor("#FCA5A5"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            setPadding(0, dp(4), 0, dp(12))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, dp(4), 0, dp(10))
         })
         dangerCard.addView(MaterialButton(activity).apply {
             text = "⚠️ Reset Data / Hapus Cache Jadwal"
             isAllCaps = false
             setTextColor(Color.WHITE)
-            setBackgroundColor(colDangerDark)
-            cornerRadius = dp(10)
+            setBackgroundColor(Color.parseColor("#D50000"))
+            cornerRadius = dp(12)
             setTypeface(null, Typeface.BOLD)
             setOnClickListener { showDangerResetConfirmation() }
         })
@@ -820,7 +810,7 @@ class SettingsPageController(
     private fun showDangerResetConfirmation() {
         AlertDialog.Builder(activity)
             .setTitle("⚠️ Pilih Aksi Reset")
-            .setMessage("Pilih apakah Anda ingin menghapus cache jadwal saja atau mereset seluruh data dan kustomisasi MarginTime.")
+            .setMessage("Pilih apakah Anda ingin menghapus cache jadwal saja atau mereset seluruh data & kustomisasi MarginTime.")
             .setPositiveButton("Hapus Cache Jadwal") { _, _ ->
                 AlertDialog.Builder(activity)
                     .setTitle("⚠️ Konfirmasi Hapus Cache")
@@ -829,7 +819,7 @@ class SettingsPageController(
                         MarginPrefs.clearScheduleCache(activity)
                         callbacks.onDataChanged()
                         renderCurrentSubTab()
-                        Toast.makeText(activity, "Cache jadwal dihapus", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, "Cache jadwal berhasil dihapus.", Toast.LENGTH_SHORT).show()
                     }
                     .setNegativeButton("Batal", null)
                     .show()
@@ -837,13 +827,13 @@ class SettingsPageController(
             .setNeutralButton("Reset Semua Data") { _, _ ->
                 AlertDialog.Builder(activity)
                     .setTitle("⚠️ Konfirmasi Reset Total")
-                    .setMessage("Seluruh warna kartu, posisi Pil/MarginBar, link iCal, dan pengaturan alarm akan dihapus permanen. Lanjutkan?")
+                    .setMessage("PERINGATAN: Seluruh warna kartu, posisi Pil/MarginBar, link iCal, dan pengaturan alarm akan hilang permanen. Yakin?")
                     .setPositiveButton("YA, RESET TOTAL") { _, _ ->
                         MarginPrefs.resetAllData(activity)
                         OverlayService.stop(activity)
                         callbacks.onDataChanged()
                         renderCurrentSubTab()
-                        Toast.makeText(activity, "Seluruh data MarginTime telah direset", Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, "Seluruh data MarginTime telah direset.", Toast.LENGTH_LONG).show()
                     }
                     .setNegativeButton("Batal", null)
                     .show()
@@ -853,20 +843,20 @@ class SettingsPageController(
     }
 
     // =========================================================================
-    // HELPERS (4dp rhythm & consistent neutral controls)
+    // HELPERS
     // =========================================================================
     private fun buildSegmentedToggle(activeIdx: Int, onSelect: (Int) -> Unit): View {
         val wrapper = FrameLayout(activity).apply {
             setBackgroundResource(R.drawable.bg_segmented_track)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply {
-                setMargins(dp(60), 0, dp(16), 0)
+                setMargins(dp(56), 0, dp(16), 0)
             }
         }
         val pill = View(activity).apply {
             background = GradientDrawable().apply {
-                setColor(colGreen)
-                cornerRadius = dp(8).toFloat()
+                setColor(Color.parseColor("#00C853"))
+                cornerRadius = dp(999).toFloat()
             }
             layoutParams = FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT)
         }
@@ -880,7 +870,7 @@ class SettingsPageController(
             row.addView(TextView(activity).apply {
                 text = txt
                 gravity = Gravity.CENTER
-                setTextColor(if (activeIdx == idx) colOnAccent else colTextSecondary)
+                setTextColor(if (activeIdx == idx) Color.parseColor("#051B0E") else Color.parseColor("#94A3B8"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setTypeface(null, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
@@ -906,26 +896,25 @@ class SettingsPageController(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(8)
             }
         }
         val textCol = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) }
         }
         textCol.addView(TextView(activity).apply {
             text = title
-            setTextColor(colTextPrimary)
+            setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             setTypeface(null, Typeface.BOLD)
         })
         textCol.addView(TextView(activity).apply {
             text = subtitle
-            setTextColor(colTextSecondary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setPadding(0, dp(2), 0, 0)
+            setTextColor(Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
         })
         row.addView(textCol)
         row.addView(SwitchCompat(activity).apply {
@@ -940,21 +929,21 @@ class SettingsPageController(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setPadding(dp(14), dp(11), dp(14), dp(11))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(8)
+                topMargin = dp(6)
             }
             setOnClickListener { onClick() }
         }
         row.addView(TextView(activity).apply {
             text = label
-            setTextColor(colTextPrimary)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         row.addView(TextView(activity).apply {
             text = if (granted) "✓ Aktif" else "Aktifkan →"
-            setTextColor(if (granted) colGreenSoft else colWarn)
+            setTextColor(if (granted) Color.parseColor("#00E676") else Color.parseColor("#FFB300"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTypeface(null, Typeface.BOLD)
         })
@@ -964,28 +953,27 @@ class SettingsPageController(
     private fun makeChip(label: String, active: Boolean, onClick: () -> Unit): View {
         return TextView(activity).apply {
             text = label
-            fontFeatureSettings = "tnum"
             gravity = Gravity.CENTER
-            setTextColor(if (active) colOnAccent else colTextPrimary)
+            setTextColor(if (active) Color.parseColor("#051B0E") else Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTypeface(null, Typeface.BOLD)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable().apply {
-                setColor(if (active) colGreen else colRaised)
-                cornerRadius = dp(8).toFloat()
-                if (!active) setStroke(dp(1), colHairline)
+                setColor(if (active) Color.parseColor("#00E676") else Color.parseColor("#242424"))
+                cornerRadius = dp(10).toFloat()
             }
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
             setOnClickListener { onClick() }
         }
     }
 
     private fun makeSectionTitle(title: String): TextView = TextView(activity).apply {
-        text = title
-        setTextColor(colTextMuted)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        text = title.uppercase(Locale.getDefault())
+        setTextColor(Color.parseColor("#00E676"))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         setTypeface(null, Typeface.BOLD)
-        setPadding(0, dp(20), 0, dp(8))
+        letterSpacing = 0.08f
+        setPadding(0, dp(14), 0, dp(6))
     }
 
     private fun configureAutoHideScrollbar(scrollView: ScrollView) {
