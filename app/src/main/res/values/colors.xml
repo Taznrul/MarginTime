@@ -1,29 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_primary">#121212</color>
-    <color name="bg_card">#1E1E1E</color>
-    <color name="bg_button_secondary">#242424</color>
-    <color name="bg_alarm">#0B0B0B</color>
-    <color name="bg_pill">#E61E1E1E</color>
+    <!-- 60% Dominan: Deep Midnight Navy & Layered Dark Surfaces -->
+    <color name="bg_deepest">#04070E</color>
+    <color name="bg_primary">#060A13</color>
+    <color name="bg_ambient">#0E182E</color>
+    <color name="bg_surface">#0D1526</color>
+    <color name="bg_card">#0D1526</color>
+    <color name="bg_elevated">#13203A</color>
+    <color name="bg_button_secondary">#13203A</color>
+    <color name="bg_alarm">#050810</color>
+    <color name="bg_pill">#EB0D1526</color>
 
-    <color name="stroke_subtle">#2E2E2E</color>
-    <color name="stroke_pill">#3D3D3D</color>
+    <!-- Garis Super Tipis (6%-8% Opacity) -->
+    <color name="stroke_subtle">#12EFF4FF</color>
+    <color name="stroke_pill">#1AEFF4FF</color>
+    <color name="stroke_focus">#F5B841</color>
 
-    <color name="text_primary">#F5F5F5</color>
-    <color name="text_secondary">#A3A3A3</color>
-    <color name="text_on_accent">#051B0E</color>
+    <!-- 30% Pendukung: Royal/Steel Blue & Ice Neutral Typography -->
+    <color name="steel_blue">#1C3461</color>
+    <color name="royal_blue">#2B59C3</color>
+    <color name="accent_blue">#4F8CFF</color>
+    <color name="text_primary">#EFF4FF</color>
+    <color name="text_secondary">#8A9EC0</color>
+    <color name="text_muted">#5C7196</color>
+    <color name="text_on_accent">#0B111E</color>
 
-    <color name="accent_primary">#00E676</color>
-    <color name="accent_primary_dark">#00C853</color>
-    <color name="accent_blue">#38BDF8</color>
-    <color name="accent_yellow">#FACC15</color>
-    <color name="accent_alarm">#FFB300</color>
-    <color name="danger_red">#FF1744</color>
-    <color name="danger_red_dark">#D50000</color>
+    <!-- 10% Aksen: Warm Amber Gold -->
+    <color name="accent_gold">#F5B841</color>
+    <color name="accent_gold_light">#FFD166</color>
+    <color name="accent_yellow">#F5B841</color>
+    <color name="accent_alarm">#F5B841</color>
 
-    <color name="status_ok">#00E676</color>
-    <color name="status_warn">#FFB300</color>
-    <color name="status_error">#FF5252</color>
-    <color name="dot_next">#40C4FF</color>
-    <color name="dot_idle">#757575</color>
+    <!-- Warna Semantik Fungsional -->
+    <color name="accent_primary">#22C55E</color>
+    <color name="accent_primary_dark">#16A34A</color>
+    <color name="danger_red">#EF4444</color>
+    <color name="danger_red_dark">#B91C1C</color>
+    <color name="danger_text">#F87171</color>
+    <color name="snooze_red">#FF2E4C</color>
+
+    <color name="status_ok">#22C55E</color>
+    <color name="status_warn">#F5B841</color>
+    <color name="status_error">#EF4444</color>
+    <color name="dot_next">#4F8CFF</color>
+    <color name="dot_idle">#5C7196</color>
 </resources>

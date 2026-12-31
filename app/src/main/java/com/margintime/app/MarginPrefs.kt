@@ -227,12 +227,14 @@ data class AlarmCustomizeConfig(
     val descriptionMode: String = DESC_HALF, // NONE | HALF | FULL
     val snoozeMinutes: Int = 5,
     val warningText: String = DEFAULT_WARNING,
+    val holdStartText: String = "",
     val motivationText: String = ""
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("descriptionMode", descriptionMode)
         put("snoozeMinutes", snoozeMinutes)
         put("warningText", warningText)
+        put("holdStartText", holdStartText)
         put("motivationText", motivationText)
     }
 
@@ -250,6 +252,7 @@ data class AlarmCustomizeConfig(
                 descriptionMode = obj.optString("descriptionMode", def.descriptionMode),
                 snoozeMinutes = obj.optInt("snoozeMinutes", def.snoozeMinutes).coerceIn(1, 60),
                 warningText = obj.optString("warningText", def.warningText).take(80),
+                holdStartText = obj.optString("holdStartText", def.holdStartText).take(80),
                 motivationText = obj.optString("motivationText", def.motivationText).take(60)
             )
         }

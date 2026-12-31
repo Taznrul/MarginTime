@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.net.Uri
@@ -14,6 +16,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -30,11 +33,12 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private lateinit var mainContentRoot: FrameLayout
-    private lateinit var parallaxBgLayer: View
+    private lateinit var parallaxBgLayer: MidnightBackdropView
     private lateinit var pageHome: LinearLayout
     private lateinit var pageCustomize: FrameLayout
     private lateinit var pageSettings: FrameLayout
     private lateinit var auroraNavView: AuroraNavView
+    private lateinit var spotlightOverlay: SpotlightOverlayView
 
     // Sidebar
     private lateinit var btnSidebar: TextView
@@ -55,6 +59,7 @@ class MainActivity : AppCompatActivity() {
 
     // Unsaved Changes Guard Overlay
     private lateinit var unsavedOverlay: FrameLayout
+    private lateinit var unsavedDialogCard: LinearLayout
     private lateinit var btnUnsavedSave: MaterialButton
     private lateinit var btnUnsavedDiscard: MaterialButton
     private var pendingNavigationAction: (() -> Unit)? = null
@@ -70,6 +75,13 @@ class MainActivity : AppCompatActivity() {
     private var currentSetSub = AuroraNavView.SettingsSubTab.PIL_MARGINBAR
     private var hasInitializedHomePosition = false
     private var pullStartY = 0f
+
+    // Interactive Spotlight Walkthrough state (0 = inactive, 1..4 = active steps)
+    private var spotlightStep: Int = 0
+    private var spotIcalInput: View? = null
+    private var spotSaveBtn: View? = null
+    private var spotPermGroup: View? = null
+    private var spotDataScroll: ScrollView? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -105,7 +117,7 @@ class MainActivity : AppCompatActivity() {
                 contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(MarginPrefs.exportAllJson(this).toByteArray(Charsets.UTF_8))
                 }
-                Toast.makeText(this, "Backup pengaturan berhasil diekspor!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Backup pengaturan berhasil diekspor.", Toast.LENGTH_SHORT).show()
             } catch (_: Exception) {
                 Toast.makeText(this, "Gagal mengekspor JSON.", Toast.LENGTH_SHORT).show()
             }
@@ -122,7 +134,7 @@ class MainActivity : AppCompatActivity() {
                     loadHomeData(keepScrollPosition = true)
                     settingsController.refresh()
                     OverlayService.requestRefresh(this)
-                    Toast.makeText(this, "Backup pengaturan berhasil diimpor!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Backup pengaturan berhasil diimpor.", Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(this, "Format file JSON tidak valid.", Toast.LENGTH_SHORT).show()
                 }
@@ -140,6 +152,7 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         setupSidebar()
         setupUnsavedGuard()
+        setupSpotlightWalkthrough()
         setupHomePage()
         setupControllers()
         setupNavigation()
@@ -148,6 +161,7 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 when {
                     unsavedOverlay.visibility == View.VISIBLE -> Unit
+                    spotlightStep > 0 -> finishOnboardingWalkthrough(skipped = true)
                     isSidebarOpen -> closeSidebar()
                     currentMainTab != AuroraNavView.MainTab.HOME -> {
                         requestNavigation(AuroraNavView.MainTab.HOME, currentCustSub, currentSetSub)
@@ -159,9 +173,9 @@ class MainActivity : AppCompatActivity() {
 
         loadHomeData(keepScrollPosition = false)
 
-        // First-Time Onboarding: pengguna baru otomatis masuk ke Settings -> DATA
         val settings = MarginPrefs.getSettings(this)
         if (!settings.onboardingDone && settings.icalUrl.isBlank()) {
+            spotlightStep = 1
             commitNavigation(
                 AuroraNavView.MainTab.SETTINGS,
                 currentCustSub,
@@ -196,6 +210,7 @@ class MainActivity : AppCompatActivity() {
         pageCustomize = findViewById(R.id.pageCustomize)
         pageSettings = findViewById(R.id.pageSettings)
         auroraNavView = findViewById(R.id.auroraNavView)
+        spotlightOverlay = findViewById(R.id.spotlightOverlay)
 
         btnSidebar = findViewById(R.id.btnSidebar)
         sidebarBackdrop = findViewById(R.id.sidebarBackdrop)
@@ -212,16 +227,23 @@ class MainActivity : AppCompatActivity() {
         fabReturnCurrent = findViewById(R.id.fabReturnCurrent)
 
         unsavedOverlay = findViewById(R.id.unsavedOverlay)
+        unsavedDialogCard = findViewById(R.id.unsavedDialogCard)
         btnUnsavedSave = findViewById(R.id.btnUnsavedSave)
         btnUnsavedDiscard = findViewById(R.id.btnUnsavedDiscard)
 
         tvSidebarVersion.text = "v${BuildConfig.VERSION_NAME}"
+
+        MotionUtils.attachPressSpring(btnSidebar)
+        MotionUtils.attachPressSpring(tvRefreshIndicator)
+        MotionUtils.attachPressSpring(fabReturnCurrent)
+        MotionUtils.attachPressSpring(btnUnsavedSave)
+        MotionUtils.attachPressSpring(btnUnsavedDiscard)
     }
 
     private fun setupSidebar() {
-        // 1/3 lebar layar geser kiri -> kanan + blur halus di belakang
         sidebarPanel.post {
-            val oneThird = (resources.displayMetrics.widthPixels / 3).coerceAtLeast((136 * resources.displayMetrics.density).toInt())
+            val oneThird = (resources.displayMetrics.widthPixels / 3)
+                .coerceAtLeast((140 * resources.displayMetrics.density).toInt())
             sidebarPanel.layoutParams = sidebarPanel.layoutParams.apply { width = oneThird }
             sidebarPanel.translationX = -oneThird.toFloat()
         }
@@ -234,25 +256,37 @@ class MainActivity : AppCompatActivity() {
 
     private fun openSidebar() {
         isSidebarOpen = true
-        val widthPx = (resources.displayMetrics.widthPixels / 3).coerceAtLeast((136 * resources.displayMetrics.density).toInt())
+        val widthPx = (resources.displayMetrics.widthPixels / 3)
+            .coerceAtLeast((140 * resources.displayMetrics.density).toInt())
         sidebarPanel.layoutParams = sidebarPanel.layoutParams.apply { width = widthPx }
-        sidebarPanel.translationX = -widthPx.toFloat()
         sidebarPanel.visibility = View.VISIBLE
         sidebarBackdrop.visibility = View.VISIBLE
 
         applyBackgroundBlur(true)
-        sidebarBackdrop.animate().alpha(1f).setDuration(220L).start()
-        sidebarPanel.animate().translationX(0f).setDuration(240L).start()
+        if (MotionUtils.isReducedMotion(this)) {
+            sidebarBackdrop.alpha = 1f
+            sidebarPanel.translationX = 0f
+            return
+        }
+        sidebarPanel.translationX = -widthPx.toFloat()
+        sidebarBackdrop.animate().alpha(1f).setDuration(220L).setInterpolator(MotionUtils.EASE_OUT).start()
+        sidebarPanel.animate().translationX(0f).setDuration(250L).setInterpolator(MotionUtils.EASE_OUT).start()
     }
 
     private fun closeSidebar() {
         isSidebarOpen = false
         val widthPx = sidebarPanel.width.toFloat().coerceAtLeast(300f)
         applyBackgroundBlur(false)
-        sidebarBackdrop.animate().alpha(0f).setDuration(200L).withEndAction {
+        if (MotionUtils.isReducedMotion(this)) {
+            sidebarBackdrop.alpha = 0f
+            sidebarBackdrop.visibility = View.GONE
+            sidebarPanel.visibility = View.GONE
+            return
+        }
+        sidebarBackdrop.animate().alpha(0f).setDuration(170L).setInterpolator(MotionUtils.EASE_IN).withEndAction {
             sidebarBackdrop.visibility = View.GONE
         }.start()
-        sidebarPanel.animate().translationX(-widthPx).setDuration(220L).withEndAction {
+        sidebarPanel.animate().translationX(-widthPx).setDuration(180L).setInterpolator(MotionUtils.EASE_IN).withEndAction {
             sidebarPanel.visibility = View.GONE
         }.start()
     }
@@ -288,6 +322,18 @@ class MainActivity : AppCompatActivity() {
         pendingNavigationAction = onProceed
         applyBackgroundBlur(true)
         unsavedOverlay.visibility = View.VISIBLE
+        if (!MotionUtils.isReducedMotion(this)) {
+            unsavedDialogCard.alpha = 0f
+            unsavedDialogCard.scaleX = 0.94f
+            unsavedDialogCard.scaleY = 0.94f
+            unsavedDialogCard.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(220L)
+                .setInterpolator(MotionUtils.EASE_OUT)
+                .start()
+        }
     }
 
     private fun hideUnsavedModal() {
@@ -295,10 +341,129 @@ class MainActivity : AppCompatActivity() {
         unsavedOverlay.visibility = View.GONE
     }
 
+    // =========================================================================
+    // INTERACTIVE SPOTLIGHT WALKTHROUGH (First-Time Onboarding v2.1)
+    // =========================================================================
+    private fun setupSpotlightWalkthrough() {
+        spotlightOverlay.onSkipClicked = {
+            finishOnboardingWalkthrough(skipped = true)
+        }
+        spotlightOverlay.onNextClicked = {
+            advanceSpotlightStep()
+        }
+    }
+
+    private fun advanceSpotlightStep() {
+        if (spotlightStep in 1..3) {
+            spotlightStep += 1
+            renderCurrentSpotlightStep()
+        } else {
+            finishOnboardingWalkthrough(skipped = false)
+        }
+    }
+
+    private fun renderCurrentSpotlightStep() {
+        if (spotlightStep <= 0 || currentMainTab != AuroraNavView.MainTab.SETTINGS || currentSetSub != AuroraNavView.SettingsSubTab.DATA) {
+            spotlightOverlay.dismiss()
+            return
+        }
+
+        when (spotlightStep) {
+            1 -> {
+                val target = spotIcalInput ?: return
+                spotDataScroll?.smoothScrollTo(0, 0)
+                target.postDelayed({
+                    if (spotlightStep != 1) return@postDelayed
+                    spotlightOverlay.showStep(
+                        screenRect = getScreenRectOf(target),
+                        stepNumber = 1,
+                        totalSteps = 4,
+                        instruction = "Tempel link Google Calendar iCal (.ics) Anda langsung pada kolom yang disorot.",
+                        allowManualNext = true
+                    )
+                }, 120L)
+            }
+            2 -> {
+                val target = spotSaveBtn ?: return
+                target.postDelayed({
+                    if (spotlightStep != 2) return@postDelayed
+                    spotlightOverlay.showStep(
+                        screenRect = getScreenRectOf(target),
+                        stepNumber = 2,
+                        totalSteps = 4,
+                        instruction = "Tekan tombol Save untuk memuat jadwal 3 minggu Anda.",
+                        allowManualNext = true
+                    )
+                }, 80L)
+            }
+            3 -> {
+                val target = spotPermGroup ?: return
+                spotDataScroll?.smoothScrollTo(0, (target.top - (24 * resources.displayMetrics.density).toInt()).coerceAtLeast(0))
+                target.postDelayed({
+                    if (spotlightStep != 3) return@postDelayed
+                    spotlightOverlay.showStep(
+                        screenRect = getScreenRectOf(target),
+                        stepNumber = 3,
+                        totalSteps = 4,
+                        instruction = "Ketuk izin penting di daftar ini agar Pil, MarginBar & Alarm aktif penuh.",
+                        allowManualNext = true
+                    )
+                }, 220L)
+            }
+            4 -> {
+                auroraNavView.postDelayed({
+                    if (spotlightStep != 4) return@postDelayed
+                    val homeRect = auroraNavView.getHomeCardScreenRect()
+                    if (!homeRect.isEmpty) {
+                        spotlightOverlay.showStep(
+                            screenRect = homeRect,
+                            stepNumber = 4,
+                            totalSteps = 4,
+                            instruction = "Ketuk kartu HOME di bawah untuk melihat tumpukan jadwal Anda.",
+                            allowManualNext = false
+                        )
+                    } else {
+                        finishOnboardingWalkthrough(skipped = false)
+                    }
+                }, 120L)
+            }
+        }
+    }
+
+    private fun finishOnboardingWalkthrough(skipped: Boolean) {
+        spotlightStep = 0
+        spotlightOverlay.dismiss()
+        val s = MarginPrefs.getSettings(this)
+        if (!s.onboardingDone) {
+            MarginPrefs.saveSettings(this, s.copy(onboardingDone = true))
+        }
+        if (!skipped) {
+            Toast.makeText(this, "Onboarding selesai. Selamat menggunakan MarginTime.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun getScreenRectOf(view: View): RectF {
+        val loc = IntArray(2)
+        view.getLocationInWindow(loc)
+        return RectF(
+            loc[0].toFloat(),
+            loc[1].toFloat(),
+            (loc[0] + view.width).toFloat(),
+            (loc[1] + view.height).toFloat()
+        )
+    }
+
+    // =========================================================================
+    // HOME PAGE (Overlapping Layer Stack + Progressive Blur + Pull-to-Refresh)
+    // =========================================================================
     @SuppressLint("ClickableViewAccessibility")
     private fun setupHomePage() {
         homeLayoutManager = LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false)
         rvHomeCards.layoutManager = homeLayoutManager
+        // Negative overlap margin -> cards visibly stack like payment cards!
+        val overlapPx = (52 * resources.displayMetrics.density).toInt()
+        rvHomeCards.addItemDecoration(HomeCardAdapter.OverlapItemDecoration(overlapPx))
+
         snapHelper = LinearSnapHelper()
         snapHelper.attachToRecyclerView(rvHomeCards)
 
@@ -319,12 +484,13 @@ class MainActivity : AppCompatActivity() {
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    HomeCardAdapter.applyStackTransforms(recyclerView)
                     updateDynamicHeaderAndFab()
                 }
             }
         })
 
-        // Area Gradasi LED Atas: Pull-to-Refresh tanpa mereset posisi scroll!
+        // Pull-to-Refresh di area gradasi LED atas tanpa mereset posisi scroll
         homePullRefreshZone.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
@@ -333,7 +499,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 MotionEvent.ACTION_UP -> {
                     val deltaY = event.y - pullStartY
-                    if (deltaY > 45f) {
+                    if (deltaY > 42f) {
                         performHomePullRefresh()
                     }
                     true
@@ -343,7 +509,6 @@ class MainActivity : AppCompatActivity() {
         }
         tvRefreshIndicator.setOnClickListener { performHomePullRefresh() }
 
-        // FAB panah balik ke kartu saat ini
         fabReturnCurrent.setOnClickListener {
             val focusIdx = homeAdapter.getFocusIndex()
             if (focusIdx >= 0) {
@@ -370,7 +535,7 @@ class MainActivity : AppCompatActivity() {
             MarginPrefs.setHomeNeedsRefreshBadge(this, false)
             loadHomeData(keepScrollPosition = true)
             updateHomeRefreshBadge()
-            Toast.makeText(this, "Tampilan kartu diperbarui!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Tampilan kartu diperbarui", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -385,10 +550,10 @@ class MainActivity : AppCompatActivity() {
         val nextEv = CalendarRepo.getNextUpcomingEvent(this, now)
         if (nextEv != null) {
             tvHomeNextTitle.text = "Selanjutnya : ${nextEv.title}"
-            tvHomeNextCountdown.text = "⏱ ${NotificationHelper.formatCountdownShort(nextEv.startMillis - now)}"
+            tvHomeNextCountdown.text = NotificationHelper.formatCountdownShort(nextEv.startMillis - now)
         } else {
             tvHomeNextTitle.text = "Selanjutnya : Tidak ada jadwal"
-            tvHomeNextCountdown.text = "⏱ -"
+            tvHomeNextCountdown.text = "-"
         }
 
         if (events.isNotEmpty()) {
@@ -432,23 +597,36 @@ class MainActivity : AppCompatActivity() {
         val focusIdx = homeAdapter.getFocusIndex()
         if (focusIdx < 0 || pos < 0 || pos == focusIdx) {
             if (fabReturnCurrent.visibility == View.VISIBLE) {
-                fabReturnCurrent.animate().alpha(0f).scaleX(0.7f).scaleY(0.7f).setDuration(180L).withEndAction {
-                    fabReturnCurrent.visibility = View.GONE
-                }.start()
+                fabReturnCurrent.animate()
+                    .alpha(0f)
+                    .scaleX(0.85f)
+                    .scaleY(0.85f)
+                    .setDuration(160L)
+                    .setInterpolator(MotionUtils.EASE_IN)
+                    .withEndAction { fabReturnCurrent.visibility = View.GONE }
+                    .start()
             }
         } else {
-            // Scroll ke bawah (pos > focusIdx) -> panah ke atas ↑; Scroll ke atas (pos < focusIdx) -> panah ke bawah ↓
             fabReturnCurrent.text = if (pos > focusIdx) "↑" else "↓"
             if (fabReturnCurrent.visibility != View.VISIBLE) {
                 fabReturnCurrent.alpha = 0f
-                fabReturnCurrent.scaleX = 0.7f
-                fabReturnCurrent.scaleY = 0.7f
+                fabReturnCurrent.scaleX = 0.85f
+                fabReturnCurrent.scaleY = 0.85f
                 fabReturnCurrent.visibility = View.VISIBLE
-                fabReturnCurrent.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180L).start()
+                fabReturnCurrent.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(200L)
+                    .setInterpolator(MotionUtils.EASE_OUT)
+                    .start()
             }
         }
     }
 
+    // =========================================================================
+    // CONTROLLERS & NAVIGATION
+    // =========================================================================
     private fun setupControllers() {
         customizeController = CustomizePageController(
             context = this,
@@ -525,7 +703,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onExportJsonBackup() {
-                    exportJsonLauncher.launch("MarginTime-backup-v2.json")
+                    exportJsonLauncher.launch("MarginTime-backup-v2.1.json")
                 }
 
                 override fun onImportJsonBackup() {
@@ -536,8 +714,35 @@ class MainActivity : AppCompatActivity() {
                     loadHomeData(keepScrollPosition = true)
                 }
 
-                override fun onOnboardingCompleted() {
-                    Toast.makeText(this@MainActivity, "Siap! Ketuk kartu HOME untuk melihat jadwal Anda.", Toast.LENGTH_SHORT).show()
+                override fun onIcalInputInteracted() {
+                    // When user interacts with step 1 input, keep step 1 clear or let them advance seamlessly
+                }
+
+                override fun onIcalSavedSuccess() {
+                    if (spotlightStep == 1 || spotlightStep == 2) {
+                        spotlightStep = 3
+                        renderCurrentSpotlightStep()
+                    }
+                }
+
+                override fun onRequestReplayOnboarding() {
+                    spotlightStep = 1
+                    renderCurrentSpotlightStep()
+                }
+
+                override fun onDataViewsReady(
+                    icalInput: View,
+                    saveButton: View,
+                    permissionsGroup: View,
+                    scrollView: ScrollView
+                ) {
+                    spotIcalInput = icalInput
+                    spotSaveBtn = saveButton
+                    spotPermGroup = permissionsGroup
+                    spotDataScroll = scrollView
+                    if (spotlightStep in 1..4) {
+                        renderCurrentSpotlightStep()
+                    }
                 }
             }
         )
@@ -545,6 +750,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupNavigation() {
         auroraNavView.onNavigateListener = { targetMain, targetCustSub, targetSetSub ->
+            // Completing Step 4 of Spotlight Walkthrough when user taps the real HOME card!
+            if (spotlightStep == 4 && targetMain == AuroraNavView.MainTab.HOME) {
+                finishOnboardingWalkthrough(skipped = false)
+            }
             requestNavigation(targetMain, targetCustSub, targetSetSub)
         }
     }
@@ -584,10 +793,28 @@ class MainActivity : AppCompatActivity() {
         currentCustSub = targetCustSub
         currentSetSub = targetSetSub
 
+        if (targetMain != AuroraNavView.MainTab.SETTINGS || targetSetSub != AuroraNavView.SettingsSubTab.DATA) {
+            if (spotlightStep > 0) spotlightOverlay.dismiss()
+        }
+
         auroraNavView.setSelection(targetMain, targetCustSub, targetSetSub, animate = animate)
 
+        // Subtle Midnight Royal Blue ambient shift + horizontal parallax
+        val targetParallaxX = (nextOrder - 1) * -32f * resources.displayMetrics.density
+        parallaxBgLayer.setParallaxOffset(targetParallaxX)
+        parallaxBgLayer.setAmbientAccent(
+            when (targetMain) {
+                AuroraNavView.MainTab.HOME -> Color.parseColor("#111A30")
+                AuroraNavView.MainTab.CUSTOMIZE -> Color.parseColor("#102247")
+                AuroraNavView.MainTab.SETTINGS -> Color.parseColor("#0B1F26")
+            }
+        )
+
         when (targetMain) {
-            AuroraNavView.MainTab.HOME -> updateHomeRefreshBadge()
+            AuroraNavView.MainTab.HOME -> {
+                updateHomeRefreshBadge()
+                rvHomeCards.post { HomeCardAdapter.applyStackTransforms(rvHomeCards) }
+            }
             AuroraNavView.MainTab.CUSTOMIZE -> {
                 customizeController.showSubTab(targetCustSub, CalendarRepo.getThreeWeekEvents(this))
             }
@@ -596,11 +823,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Ilusi background parallax geser halus
-        val targetParallaxX = (nextOrder - 1) * -28f
-        parallaxBgLayer.animate().translationX(targetParallaxX).setDuration(if (animate) 300L else 0L).start()
-
-        if (oldView == newView || !animate) {
+        if (oldView == newView || !animate || MotionUtils.isReducedMotion(this)) {
             pageHome.visibility = if (targetMain == AuroraNavView.MainTab.HOME) View.VISIBLE else View.GONE
             pageCustomize.visibility = if (targetMain == AuroraNavView.MainTab.CUSTOMIZE) View.VISIBLE else View.GONE
             pageSettings.visibility = if (targetMain == AuroraNavView.MainTab.SETTINGS) View.VISIBLE else View.GONE
@@ -612,12 +835,13 @@ class MainActivity : AppCompatActivity() {
         val w = mainContentRoot.width.toFloat().coerceAtLeast(resources.displayMetrics.widthPixels.toFloat())
         newView.visibility = View.VISIBLE
         newView.translationX = direction * w
-        newView.alpha = 0.85f
+        newView.alpha = 0.88f
 
         oldView.animate()
-            .translationX(-direction * w * 0.45f)
+            .translationX(-direction * w * 0.42f)
             .alpha(0f)
-            .setDuration(260L)
+            .setDuration(190L)
+            .setInterpolator(MotionUtils.EASE_IN)
             .withEndAction {
                 oldView.visibility = View.GONE
                 oldView.translationX = 0f
@@ -628,7 +852,8 @@ class MainActivity : AppCompatActivity() {
         newView.animate()
             .translationX(0f)
             .alpha(1f)
-            .setDuration(280L)
+            .setDuration(260L)
+            .setInterpolator(MotionUtils.EASE_OUT)
             .start()
     }
 

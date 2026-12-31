@@ -2,8 +2,8 @@
 <resources>
     <style name="Theme.MarginTime" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:colorBackground">@color/bg_primary</item>
-        <item name="colorSurface">@color/bg_card</item>
-        <item name="colorPrimary">@color/accent_primary</item>
+        <item name="colorSurface">@color/bg_surface</item>
+        <item name="colorPrimary">@color/accent_gold</item>
         <item name="colorOnPrimary">@color/text_on_accent</item>
         <item name="android:statusBarColor">@color/bg_primary</item>
         <item name="android:navigationBarColor">@color/bg_primary</item>

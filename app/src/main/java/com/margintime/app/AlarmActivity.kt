@@ -23,8 +23,13 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.button.MaterialButton
 
+/**
+ * Layar Alarm Terisolasi v2.1:
+ * - Di Manifest menggunakan taskAffinity="", launchMode="singleInstance", excludeFromRecents="true"
+ *   sehingga selesai Mulai (hold 2 detik) atau Tunda (finish trek) selalu langsung menutup bersih
+ *   via finishAndRemoveTask() dan kembali ke aplikasi terakhir yang dipakai user (bukan MainActivity).
+ */
 class AlarmActivity : AppCompatActivity() {
 
     private lateinit var alarmTopGroup: LinearLayout
@@ -35,8 +40,10 @@ class AlarmActivity : AppCompatActivity() {
     private lateinit var alarmDescBox: LinearLayout
     private lateinit var tvAlarmDesc: TextView
     private lateinit var btnExpandDesc: TextView
-    private lateinit var btnStart: MaterialButton
+    private lateinit var btnStart: HoldToConfirmButtonView
     private lateinit var snoozeTrackView: ChallengeSnoozeTrackView
+    private lateinit var alarmHoldGreenOverlay: LinearLayout
+    private lateinit var tvAlarmHoldText: TextView
     private lateinit var alarmWarningOverlay: LinearLayout
     private lateinit var tvAlarmWarningText: TextView
 
@@ -92,7 +99,7 @@ class AlarmActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         isActive = true
-        OverlayService.requestRefresh(this) // Otomatis sembunyikan MarginBar saat alarm aktif
+        OverlayService.requestRefresh(this) // Sembunyikan MarginBar selama alarm aktif
 
         configureLockScreenWindow()
         setContentView(R.layout.activity_alarm)
@@ -107,6 +114,8 @@ class AlarmActivity : AppCompatActivity() {
         btnExpandDesc = findViewById(R.id.btnExpandDesc)
         btnStart = findViewById(R.id.btnStart)
         snoozeTrackView = findViewById(R.id.snoozeTrackView)
+        alarmHoldGreenOverlay = findViewById(R.id.alarmHoldGreenOverlay)
+        tvAlarmHoldText = findViewById(R.id.tvAlarmHoldText)
         alarmWarningOverlay = findViewById(R.id.alarmWarningOverlay)
         tvAlarmWarningText = findViewById(R.id.tvAlarmWarningText)
 
@@ -120,22 +129,85 @@ class AlarmActivity : AppCompatActivity() {
             }
         })
 
+        MotionUtils.attachPressSpring(btnExpandDesc)
         btnExpandDesc.setOnClickListener {
             isDescExpanded = !isDescExpanded
-            tvAlarmDesc.maxLines = if (isDescExpanded) 12 else 2
+            tvAlarmDesc.maxLines = if (isDescExpanded) 14 else 2
             btnExpandDesc.text = if (isDescExpanded) "▲" else "▼"
+            if (!MotionUtils.isReducedMotion(this)) {
+                alarmDescBox.pivotX = alarmDescBox.width.toFloat()
+                alarmDescBox.pivotY = alarmDescBox.height.toFloat()
+                alarmDescBox.scaleY = 0.94f
+                alarmDescBox.animate()
+                    .scaleY(1f)
+                    .setDuration(220L)
+                    .setInterpolator(MotionUtils.EASE_OUT)
+                    .start()
+            }
         }
 
+        // Tombol Mulai: Hold-to-Confirm 2 Detik + Gradasi Hijau Separuh Layar Atas
+        btnStart.onHoldStateChanged = { isHolding, _ ->
+            if (isHolding) {
+                alarmHoldGreenOverlay.visibility = View.VISIBLE
+                alarmHoldGreenOverlay.animate()
+                    .alpha(1f)
+                    .setDuration(200L)
+                    .setInterpolator(MotionUtils.EASE_OUT)
+                    .start()
+                alarmTopGroup.animate()
+                    .alpha(0.08f)
+                    .setDuration(200L)
+                    .setInterpolator(MotionUtils.EASE_OUT)
+                    .start()
+            } else {
+                alarmHoldGreenOverlay.animate()
+                    .alpha(0f)
+                    .setDuration(160L)
+                    .setInterpolator(MotionUtils.EASE_IN)
+                    .withEndAction { alarmHoldGreenOverlay.visibility = View.GONE }
+                    .start()
+                alarmTopGroup.animate()
+                    .alpha(1f)
+                    .setDuration(180L)
+                    .setInterpolator(MotionUtils.EASE_OUT)
+                    .start()
+            }
+        }
+
+        btnStart.onHoldConfirmed = {
+            userResponded = true
+            stopAlarmAudioAndNotification()
+            OverlayService.requestRefresh(this)
+            finishAndRemoveTask()
+        }
+
+        // Bar Tunda: Lingkaran Merah Kontras + 1 Trek Acak + Gradasi Merah Peringatan
         snoozeTrackView.onDragStateChanged = { isDragging, _ ->
             if (isDragging) {
                 alarmWarningOverlay.visibility = View.VISIBLE
-                alarmWarningOverlay.animate().alpha(1f).setDuration(180L).start()
-                alarmTopGroup.animate().alpha(0.08f).setDuration(180L).start()
+                alarmWarningOverlay.animate()
+                    .alpha(1f)
+                    .setDuration(200L)
+                    .setInterpolator(MotionUtils.EASE_OUT)
+                    .start()
+                alarmTopGroup.animate()
+                    .alpha(0.08f)
+                    .setDuration(200L)
+                    .setInterpolator(MotionUtils.EASE_OUT)
+                    .start()
             } else {
-                alarmWarningOverlay.animate().alpha(0f).setDuration(180L).withEndAction {
-                    alarmWarningOverlay.visibility = View.GONE
-                }.start()
-                alarmTopGroup.animate().alpha(1f).setDuration(180L).start()
+                alarmWarningOverlay.animate()
+                    .alpha(0f)
+                    .setDuration(160L)
+                    .setInterpolator(MotionUtils.EASE_IN)
+                    .withEndAction { alarmWarningOverlay.visibility = View.GONE }
+                    .start()
+                alarmTopGroup.animate()
+                    .alpha(1f)
+                    .setDuration(180L)
+                    .setInterpolator(MotionUtils.EASE_OUT)
+                    .start()
             }
         }
 
@@ -161,13 +233,6 @@ class AlarmActivity : AppCompatActivity() {
             finishAndRemoveTask()
         }
 
-        btnStart.setOnClickListener {
-            userResponded = true
-            stopAlarmAudioAndNotification()
-            OverlayService.requestRefresh(this)
-            finishAndRemoveTask()
-        }
-
         bindAlarmIntent(intent)
         startAlarmMediaAndVibration()
     }
@@ -176,6 +241,7 @@ class AlarmActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         userResponded = false
+        btnStart.reset()
         bindAlarmIntent(intent)
         stopAlarmAudioAndVibration()
         startAlarmMediaAndVibration()
@@ -229,8 +295,16 @@ class AlarmActivity : AppCompatActivity() {
             tvAlarmMotivation.visibility = View.GONE
         }
 
+        if (custom.holdStartText.isNotBlank()) {
+            tvAlarmHoldText.text = custom.holdStartText
+            tvAlarmHoldText.visibility = View.VISIBLE
+        } else {
+            tvAlarmHoldText.visibility = View.GONE
+        }
+
         tvAlarmWarningText.text = custom.warningText.ifBlank { AlarmCustomizeConfig.DEFAULT_WARNING }
         snoozeTrackView.configure(custom.snoozeMinutes, randomizePattern = true)
+        btnStart.reset()
 
         isDescExpanded = false
         when {
@@ -249,7 +323,7 @@ class AlarmActivity : AppCompatActivity() {
             else -> {
                 alarmDescBox.visibility = View.VISIBLE
                 tvAlarmDesc.text = currentDesc
-                tvAlarmDesc.maxLines = 12
+                tvAlarmDesc.maxLines = 14
                 btnExpandDesc.visibility = View.GONE
             }
         }
@@ -258,11 +332,9 @@ class AlarmActivity : AppCompatActivity() {
     private fun startAlarmMediaAndVibration() {
         val settings = MarginPrefs.getSettings(this)
 
-        // Schedule auto-stop timeout according to Settings -> ALARM duration
         handler.removeCallbacks(autoStopRunnable)
         handler.postDelayed(autoStopRunnable, settings.alarmDurationSec.coerceIn(15, 600) * 1000L)
 
-        // Respect DND / Silent mode if bypassDnd is OFF (default OFF per blueprint)
         if (!settings.bypassDnd && isDeviceSilentOrDnd()) {
             if (settings.vibrateOnAlarm) {
                 startAlarmVibration()

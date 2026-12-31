@@ -3,7 +3,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_alarm">
+    android:background="@color/bg_alarm"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <!-- Konten Utama Layar Alarm -->
     <LinearLayout
@@ -12,11 +14,11 @@
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingStart="24dp"
-        android:paddingTop="44dp"
+        android:paddingTop="48dp"
         android:paddingEnd="24dp"
-        android:paddingBottom="34dp">
+        android:paddingBottom="32dp">
 
-        <!-- Bagian Atas (diredupkan sementara saat trek tunda digeser) -->
+        <!-- Bagian Atas (diredupkan sementara saat menahan Mulai atau menggeser trek Tunda) -->
         <LinearLayout
             android:id="@+id/alarmTopGroup"
             android:layout_width="match_parent"
@@ -25,11 +27,11 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
                 android:contentDescription="@string/app_name"
                 android:src="@android:drawable/ic_lock_idle_alarm"
-                app:tint="@color/accent_alarm" />
+                app:tint="@color/accent_gold" />
 
             <TextView
                 android:id="@+id/tvAlarmBadge"
@@ -38,7 +40,7 @@
                 android:layout_marginTop="12dp"
                 android:letterSpacing="0.14"
                 android:text="@string/alarm_badge_default"
-                android:textColor="@color/accent_alarm"
+                android:textColor="@color/accent_gold"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -47,8 +49,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
+                android:fontFeatureSettings="tnum"
                 android:textColor="@color/text_secondary"
-                android:textSize="17sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -60,7 +63,6 @@
                 android:maxLines="2"
                 android:textColor="@color/accent_primary"
                 android:textSize="14sp"
-                android:textStyle="italic"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -80,7 +82,7 @@
                 android:gravity="center"
                 android:maxLines="2"
                 android:textColor="@color/text_primary"
-                android:textSize="30sp"
+                android:textSize="28sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -100,7 +102,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:lineSpacingExtra="3dp"
+                    android:lineSpacingExtra="4dp"
                     android:maxLines="2"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
@@ -110,36 +112,27 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="end"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:background="@drawable/bg_pill"
-                    android:paddingStart="10dp"
-                    android:paddingTop="3dp"
-                    android:paddingEnd="10dp"
-                    android:paddingBottom="3dp"
+                    android:paddingStart="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="4dp"
                     android:text="▼"
-                    android:textColor="@color/accent_alarm"
+                    android:textColor="@color/accent_gold"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Tombol Mulai Beraksen -->
-        <com.google.android.material.button.MaterialButton
+        <!-- Tombol Mulai: Hold-to-Confirm 2 Detik + Gradasi Hijau -->
+        <com.margintime.app.HoldToConfirmButtonView
             android:id="@+id/btnStart"
             android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:text="@string/btn_alarm_start"
-            android:textAllCaps="false"
-            android:textColor="@color/text_on_accent"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/accent_primary"
-            app:cornerRadius="16dp"
-            app:strokeColor="#A7F3D0"
-            app:strokeWidth="1.5dp" />
+            android:layout_height="62dp" />
 
-        <!-- Bar Tunda dengan Trek Menantang Acak -->
+        <!-- Bar Tunda dengan Lingkaran Merah Kontras & Trek Menantang Acak -->
         <com.margintime.app.ChallengeSnoozeTrackView
             android:id="@+id/snoozeTrackView"
             android:layout_width="match_parent"
@@ -148,11 +141,40 @@
 
     </LinearLayout>
 
+    <!-- Overlay Gradasi Hijau Separuh Layar Atas (Muncul saat Menahan Tombol Mulai 2 Detik) -->
+    <LinearLayout
+        android:id="@+id/alarmHoldGreenOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="360dp"
+        android:layout_gravity="top"
+        android:alpha="0"
+        android:background="@drawable/bg_alarm_hold_green"
+        android:clickable="false"
+        android:focusable="false"
+        android:gravity="center_horizontal|top"
+        android:orientation="vertical"
+        android:paddingStart="28dp"
+        android:paddingTop="68dp"
+        android:paddingEnd="28dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvAlarmHoldText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <!-- Overlay Peringatan Merah Separuh Layar Atas (Muncul saat Trek Tunda Digeser) -->
     <LinearLayout
         android:id="@+id/alarmWarningOverlay"
         android:layout_width="match_parent"
-        android:layout_height="340dp"
+        android:layout_height="360dp"
         android:layout_gravity="top"
         android:alpha="0"
         android:background="@drawable/bg_alarm_warning_red"
@@ -161,7 +183,7 @@
         android:gravity="center_horizontal|top"
         android:orientation="vertical"
         android:paddingStart="28dp"
-        android:paddingTop="58dp"
+        android:paddingTop="60dp"
         android:paddingEnd="28dp"
         android:visibility="gone">
 
@@ -169,7 +191,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:letterSpacing="0.12"
-            android:text="⚠ PERINGATAN TUNDA"
+            android:text="PERINGATAN TUNDA"
             android:textColor="#FECACA"
             android:textSize="12sp"
             android:textStyle="bold" />

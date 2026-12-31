@@ -13,7 +13,8 @@ import android.view.View
 
 /**
  * Preview mockup bezel HP (< 1/2 tinggi HP) untuk Customize PIL (bezel atas + notch)
- * dan Customize MarginBar (bezel bawah + gradasi halus ke atas).
+ * dan Customize MarginBar (bezel bawah + gradasi halus ke atas) dengan palet Midnight Royal Blue
+ * serta proteksi penuh agar semua perhitungan posisi aman pada seluruh ukuran layar.
  */
 class PhoneBezelPreviewView @JvmOverloads constructor(
     context: Context,
@@ -25,7 +26,7 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
     private var mode = Mode.PIL_TOP
     private var pillConfig = PillStyleConfig()
     private var barConfig = MarginBarStyleConfig()
-    private var sampleCardColor = Color.parseColor("#2563EB")
+    private var sampleCardColor = Color.parseColor("#2B59C3")
     private var sampleTitle = "Deep Work Kotlin"
     private var sampleDuration = "1j"
     private var sampleRemaining = "28m"
@@ -39,6 +40,7 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
     private val paintText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
+        fontFeatureSettings = "tnum"
     }
     private val phoneRect = RectF()
     private val overlayRect = RectF()
@@ -60,23 +62,26 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun safeCoerce(value: Float, minVal: Float, maxVal: Float): Float {
+        val hi = maxOf(minVal, maxVal)
+        return value.coerceIn(minVal, hi)
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
+        if (w <= dp(40f) || h <= dp(40f)) return
 
-        val phoneW = (w * 0.72f).coerceAtMost(dp(250f))
+        val phoneW = (w * 0.74f).coerceIn(dp(120f), dp(256f))
         val left = (w - phoneW) / 2f
         val right = left + phoneW
         val cornerR = dp(28f)
 
         if (mode == Mode.PIL_TOP) {
-            // Top < 1/2 phone frame
             phoneRect.set(left, dp(8f), right, h + dp(40f))
             drawPhoneShell(canvas, phoneRect, cornerR, isTop = true)
 
-            // Camera notch / lens at top center
             val notchW = dp(52f)
             val notchH = dp(14f)
             val notchRect = RectF(
@@ -85,18 +90,20 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
                 phoneRect.centerX() + notchW / 2f,
                 phoneRect.top + dp(6f) + notchH
             )
-            paintFill.color = Color.parseColor("#05070A")
+            paintFill.color = Color.parseColor("#04070E")
             canvas.drawRoundRect(notchRect, dp(8f), dp(8f), paintFill)
-            paintFill.color = Color.parseColor("#1E293B")
+            paintFill.color = Color.parseColor("#13203A")
             canvas.drawCircle(notchRect.centerX() + dp(12f), notchRect.centerY(), dp(3.5f), paintFill)
 
-            // Draw customized PIL inside phone
             val innerLeft = phoneRect.left + dp(12f)
             val innerRight = phoneRect.right - dp(12f)
-            val innerW = innerRight - innerLeft
+            val innerW = (innerRight - innerLeft).coerceAtLeast(dp(60f))
 
-            val pillW = (innerW * (0.28f + (pillConfig.lengthValue / 100f) * 0.62f))
-                .coerceIn(dp(56f), innerW)
+            val pillW = safeCoerce(
+                innerW * (0.28f + (pillConfig.lengthValue / 100f) * 0.62f),
+                dp(52f),
+                innerW
+            )
             val pillH = dp(18f + (pillConfig.widthValue / 100f) * 20f)
 
             val baseX = when (pillConfig.position) {
@@ -104,9 +111,12 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
                 PillStyleConfig.POS_CENTER -> phoneRect.centerX() - pillW / 2f
                 else -> innerRight - pillW
             }
-            val px = (baseX + dp(pillConfig.offsetX * 0.5f)).coerceIn(innerLeft, innerRight - pillW)
-            val py = (phoneRect.top + dp(28f) + dp(pillConfig.offsetY * 0.5f))
-                .coerceIn(phoneRect.top + dp(12f), h - dp(44f))
+            val px = safeCoerce(baseX + dp(pillConfig.offsetX * 0.5f), innerLeft, innerRight - pillW)
+            val py = safeCoerce(
+                phoneRect.top + dp(28f) + dp(pillConfig.offsetY * 0.5f),
+                phoneRect.top + dp(12f),
+                h - dp(44f)
+            )
 
             overlayRect.set(px, py, px + pillW, py + pillH)
             drawOverlayShape(
@@ -121,56 +131,65 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
             )
 
             val text = when (pillConfig.contentMode) {
-                PillStyleConfig.CONTENT_DURATION -> "⏱ $sampleDuration"
+                PillStyleConfig.CONTENT_DURATION -> sampleDuration
                 PillStyleConfig.CONTENT_REMAINING -> "-$sampleRemaining"
                 PillStyleConfig.CONTENT_BOTH -> "$sampleDuration · -$sampleRemaining"
                 else -> "$sampleTitle · $sampleRemaining"
             }
             paintText.color = pillConfig.textColor
             paintText.textSize = sp(pillConfig.fontSizeSp.toFloat().coerceIn(8f, 13f))
-            val clippedText = ellipsizeToWidth(text, paintText, overlayRect.width() - dp(12f))
+            val clippedText = ellipsizeToWidth(text, paintText, (overlayRect.width() - dp(12f)).coerceAtLeast(dp(20f)))
             val ty = overlayRect.centerY() - (paintText.descent() + paintText.ascent()) / 2f
             canvas.drawText(clippedText, overlayRect.centerX(), ty, paintText)
 
-            // Bottom Aurora fade mask covering lower edge
+            // Smooth bottom Aurora fade to 0% alpha (ZERO hard cut-off!)
             paintFill.shader = LinearGradient(
-                0f, h * 0.56f, 0f, h,
-                intArrayOf(Color.TRANSPARENT, Color.parseColor("#CC0F1D32"), Color.parseColor("#FF121212")),
+                0f, h * 0.50f, 0f, h,
+                intArrayOf(Color.TRANSPARENT, Color.parseColor("#B00D1832"), Color.parseColor("#FF060A13")),
                 floatArrayOf(0f, 0.55f, 1f),
                 Shader.TileMode.CLAMP
             )
-            canvas.drawRect(0f, h * 0.56f, w, h, paintFill)
+            canvas.drawRect(0f, h * 0.50f, w, h, paintFill)
             paintFill.shader = null
         } else {
-            // Bottom < 1/2 phone frame with smooth upward fade
-            phoneRect.set(left, -dp(40f), right, h - dp(12f))
+            phoneRect.set(left, -dp(40f), right, h - dp(10f))
             drawPhoneShell(canvas, phoneRect, cornerR, isTop = false)
 
-            // Smooth upward fade at top of bezel preview
+            // Smooth upward fade to 0% alpha at top of bottom bezel
             paintFill.shader = LinearGradient(
-                0f, 0f, 0f, h * 0.42f,
-                intArrayOf(Color.parseColor("#FF121212"), Color.parseColor("#B0121212"), Color.TRANSPARENT),
+                0f, 0f, 0f, h * 0.46f,
+                intArrayOf(Color.parseColor("#FF060A13"), Color.parseColor("#A8060A13"), Color.TRANSPARENT),
                 floatArrayOf(0f, 0.45f, 1f),
                 Shader.TileMode.CLAMP
             )
-            canvas.drawRect(0f, 0f, w, h * 0.42f, paintFill)
+            canvas.drawRect(0f, 0f, w, h * 0.46f, paintFill)
             paintFill.shader = null
 
             val innerLeft = phoneRect.left + dp(8f)
             val innerRight = phoneRect.right - dp(8f)
-            val innerW = innerRight - innerLeft
+            val innerW = (innerRight - innerLeft).coerceAtLeast(dp(80f))
 
             val isFloating = barConfig.model == MarginBarStyleConfig.MODEL_FLOATING
             val barW = if (isFloating) {
-                (innerW * (0.45f + (barConfig.lengthValue / 100f) * 0.50f)).coerceIn(dp(90f), innerW - dp(8f))
+                safeCoerce(
+                    innerW * (0.45f + (barConfig.lengthValue / 100f) * 0.50f),
+                    dp(76f),
+                    (innerW - dp(8f)).coerceAtLeast(dp(76f))
+                )
             } else {
                 innerW
             }
-            val barH = dp(20f + (barConfig.widthValue / 100f) * 18f)
-            val bx = (phoneRect.centerX() - barW / 2f + dp(barConfig.offsetX * 0.4f))
-                .coerceIn(innerLeft, innerRight - barW)
-            val by = (phoneRect.bottom - dp(18f) - barH - dp(barConfig.offsetY * 0.4f))
-                .coerceIn(dp(18f), phoneRect.bottom - barH - dp(8f))
+            val barH = dp(20f + (barConfig.widthValue / 100f) * 16f)
+            val bx = safeCoerce(
+                phoneRect.centerX() - barW / 2f + dp(barConfig.offsetX * 0.4f),
+                innerLeft,
+                innerRight - barW
+            )
+            val by = safeCoerce(
+                phoneRect.bottom - dp(18f) - barH - dp(barConfig.offsetY * 0.4f),
+                dp(18f),
+                phoneRect.bottom - barH - dp(8f)
+            )
 
             overlayRect.set(bx, by, bx + barW, by + barH)
             drawOverlayShape(
@@ -189,16 +208,15 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
             } else {
                 "$sampleTitle · -$sampleRemaining"
             }
-            paintText.color = Color.WHITE
+            paintText.color = Color.parseColor("#EFF4FF")
             paintText.textSize = sp(11f)
-            val clippedText = ellipsizeToWidth(text, paintText, overlayRect.width() - dp(16f))
+            val clippedText = ellipsizeToWidth(text, paintText, (overlayRect.width() - dp(16f)).coerceAtLeast(dp(24f)))
             val ty = overlayRect.centerY() - (paintText.descent() + paintText.ascent()) / 2f
             canvas.drawText(clippedText, overlayRect.centerX(), ty, paintText)
 
-            // Gesture nav pill bar at very bottom of phone bezel
-            paintFill.color = Color.argb(120, 255, 255, 255)
+            paintFill.color = Color.argb(95, 239, 244, 255)
             canvas.drawRoundRect(
-                RectF(phoneRect.centerX() - dp(34f), phoneRect.bottom - dp(8f), phoneRect.centerX() + dp(34f), phoneRect.bottom - dp(5f)),
+                RectF(phoneRect.centerX() - dp(32f), phoneRect.bottom - dp(8f), phoneRect.centerX() + dp(32f), phoneRect.bottom - dp(5f)),
                 dp(2f), dp(2f), paintFill
             )
         }
@@ -212,23 +230,22 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
 
         paintFill.shader = LinearGradient(
             rect.left, rect.top, rect.right, rect.bottom,
-            intArrayOf(Color.parseColor("#181F2C"), Color.parseColor("#0D1117")),
+            intArrayOf(Color.parseColor("#0D1526"), Color.parseColor("#04070E")),
             null,
             Shader.TileMode.CLAMP
         )
         canvas.drawRect(rect, paintFill)
         paintFill.shader = null
 
-        // Subtle wallpaper mock lines
-        paintFill.color = Color.argb(26, 255, 255, 255)
-        val mockTop = if (isTop) rect.top + dp(62f) else rect.bottom - dp(95f)
-        canvas.drawRoundRect(RectF(rect.left + dp(18f), mockTop, rect.right - dp(18f), mockTop + dp(24f)), dp(8f), dp(8f), paintFill)
-        canvas.drawRoundRect(RectF(rect.left + dp(18f), mockTop + dp(32f), rect.right - dp(50f), mockTop + dp(46f)), dp(6f), dp(6f), paintFill)
+        paintFill.color = Color.argb(18, 239, 244, 255)
+        val mockTop = if (isTop) rect.top + dp(58f) else rect.bottom - dp(92f)
+        canvas.drawRoundRect(RectF(rect.left + dp(16f), mockTop, rect.right - dp(16f), mockTop + dp(22f)), dp(8f), dp(8f), paintFill)
+        canvas.drawRoundRect(RectF(rect.left + dp(16f), mockTop + dp(30f), rect.right - dp(48f), mockTop + dp(44f)), dp(6f), dp(6f), paintFill)
 
         canvas.restore()
 
-        paintStroke.strokeWidth = dp(2.4f)
-        paintStroke.color = Color.parseColor("#475569")
+        paintStroke.strokeWidth = dp(2f)
+        paintStroke.color = Color.parseColor("#1C3461")
         canvas.drawRoundRect(rect, cornerR, cornerR, paintStroke)
     }
 
@@ -249,8 +266,8 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
         val resolved2 = if (colorMode == PillStyleConfig.COLOR_CARD) sampleCardColor else c2
 
         if (glow) {
-            paintStroke.strokeWidth = dp(3.5f)
-            paintStroke.color = Color.argb(85, Color.red(resolved1), Color.green(resolved1), Color.blue(resolved1))
+            paintStroke.strokeWidth = dp(3f)
+            paintStroke.color = Color.argb(72, Color.red(resolved1), Color.green(resolved1), Color.blue(resolved1))
             canvas.drawRoundRect(
                 RectF(rect.left - dp(1.5f), rect.top - dp(1.5f), rect.right + dp(1.5f), rect.bottom + dp(1.5f)),
                 r + dp(1.5f), r + dp(1.5f), paintStroke
@@ -271,8 +288,8 @@ class PhoneBezelPreviewView @JvmOverloads constructor(
         canvas.drawRoundRect(rect, r, r, paintFill)
         paintFill.shader = null
 
-        paintStroke.strokeWidth = dp(1.2f)
-        paintStroke.color = Color.argb(if (glow) 210 else 110, 255, 255, 255)
+        paintStroke.strokeWidth = dp(1f)
+        paintStroke.color = Color.argb(if (glow) 180 else 75, 239, 244, 255)
         canvas.drawRoundRect(rect, r, r, paintStroke)
     }
 

@@ -15,11 +15,16 @@ import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
-import android.view.animation.AccelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * Saklar Utama Besar Haptic Squish Neon v2.1:
+ * - Total durasi animasi dipadatkan menjadi 360 ms (<= 380 ms sesuai Aturan Motion #4)
+ * - Radial glow memudar mulus ke 0% alpha tanpa terpotong tepi wadah
+ * - Status benar-benar berubah HANYA setelah lingkaran sampai seberang
+ */
 class HapticSquishSwitchView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
@@ -34,7 +39,7 @@ class HapticSquishSwitchView @JvmOverloads constructor(
     private var jitterOffsetPx = 0f
     private var squishScaleX = 1f
     private var squishScaleY = 1f
-    private var shockwaveProgress = 0f // 0f = hidden, 0..1 = expanding sparks/rings
+    private var shockwaveProgress = 0f
 
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
@@ -78,28 +83,36 @@ class HapticSquishSwitchView @JvmOverloads constructor(
 
     private fun toggleAnimated() {
         val targetChecked = !isCheckedState
+        if (MotionUtils.isReducedMotion(context)) {
+            setCheckedImmediate(targetChecked)
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            onStateCommitted?.invoke(targetChecked)
+            return
+        }
+
         val startP = thumbProgress
         val endP = if (targetChecked) 1f else 0f
         isAnimating = true
 
         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
 
-        // Phase 1: Vibrate/jitter in place before launching
+        // Phase 1: Quick tactile jitter (90ms)
         val jitterAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 140L
+            duration = 90L
+            interpolator = MotionUtils.EASE_OUT
             addUpdateListener {
                 val f = it.animatedValue as Float
-                jitterOffsetPx = sin(f * Math.PI * 6.0).toFloat() * dp(4.5f)
+                jitterOffsetPx = sin(f * Math.PI * 5.0).toFloat() * dp(4f)
                 squishScaleX = 0.94f
                 squishScaleY = 1.06f
                 invalidate()
             }
         }
 
-        // Phase 2: Rocket across to opposite side
+        // Phase 2: Rocket across (120ms)
         val shootAnim = ValueAnimator.ofFloat(startP, endP).apply {
-            duration = 170L
-            interpolator = AccelerateInterpolator(1.7f)
+            duration = 120L
+            interpolator = MotionUtils.EASE_IN
             addUpdateListener {
                 jitterOffsetPx = 0f
                 thumbProgress = it.animatedValue as Float
@@ -109,7 +122,6 @@ class HapticSquishSwitchView @JvmOverloads constructor(
             }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
-                    // State ONLY commits once thumb physically reaches the opposite end!
                     isCheckedState = targetChecked
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     onStateCommitted?.invoke(targetChecked)
@@ -117,15 +129,15 @@ class HapticSquishSwitchView @JvmOverloads constructor(
             })
         }
 
-        // Phase 3: Haptic squish impact + outward vibration shockwaves
+        // Phase 3: Haptic squish impact + outward sparks (150ms) -> TOTAL 360ms <= 380ms!
         val squishAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 230L
-            interpolator = OvershootInterpolator(2.2f)
+            duration = 150L
+            interpolator = OvershootInterpolator(2.0f)
             addUpdateListener {
                 val f = (it.animatedValue as Float).coerceIn(0f, 1.3f)
                 val decay = (1f - it.animatedFraction).coerceAtLeast(0f)
-                squishScaleX = 1f + 0.22f * decay * cos(f * Math.PI * 1.5).toFloat()
-                squishScaleY = 1f - 0.18f * decay * cos(f * Math.PI * 1.5).toFloat()
+                squishScaleX = 1f + 0.20f * decay * cos(f * Math.PI * 1.5).toFloat()
+                squishScaleY = 1f - 0.16f * decay * cos(f * Math.PI * 1.5).toFloat()
                 shockwaveProgress = it.animatedFraction
                 invalidate()
             }
@@ -153,31 +165,31 @@ class HapticSquishSwitchView @JvmOverloads constructor(
         if (w <= 0f || h <= 0f) return
 
         val neonColor = lerpColor(
-            Color.parseColor("#FF1744"), // Red OFF
-            Color.parseColor("#00E676"), // Green ON
+            Color.parseColor("#FF2E4C"), // Semantic Red OFF
+            Color.parseColor("#22C55E"), // Semantic Green ON
             thumbProgress
         )
 
         val cx = w / 2f
         val cy = h / 2f
-        val glowR = minOf(w, h) * 0.92f
+        // Keep radial aura strictly inside view bounds so it fades cleanly to 0% alpha (anti-clip!)
+        val glowR = (minOf(w, h) * 0.49f).coerceAtLeast(dp(40f))
 
-        // Radial neon aura behind switch
         glowPaint.shader = RadialGradient(
             cx, cy, glowR,
             intArrayOf(
-                Color.argb(125, Color.red(neonColor), Color.green(neonColor), Color.blue(neonColor)),
-                Color.argb(35, Color.red(neonColor), Color.green(neonColor), Color.blue(neonColor)),
+                Color.argb(112, Color.red(neonColor), Color.green(neonColor), Color.blue(neonColor)),
+                Color.argb(32, Color.red(neonColor), Color.green(neonColor), Color.blue(neonColor)),
                 Color.TRANSPARENT
             ),
-            floatArrayOf(0.15f, 0.55f, 1f),
+            floatArrayOf(0.18f, 0.62f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.drawCircle(cx, cy, glowR, glowPaint)
         glowPaint.shader = null
 
-        val trackW = dp(136f).coerceAtMost(w - dp(44f))
-        val trackH = dp(62f).coerceAtMost(h - dp(28f))
+        val trackW = dp(138f).coerceAtMost(w - dp(44f))
+        val trackH = dp(60f).coerceAtMost(h - dp(32f))
         trackRect.set(
             cx - trackW / 2f,
             cy - trackH / 2f,
@@ -186,18 +198,16 @@ class HapticSquishSwitchView @JvmOverloads constructor(
         )
 
         val corner = trackH / 2f
-        trackPaint.color = Color.argb(235, 22, 26, 32)
+        trackPaint.color = Color.argb(245, 13, 21, 38) // #0D1526 Midnight Surface
         canvas.drawRoundRect(trackRect, corner, corner, trackPaint)
 
-        // Inner tinted track sheen
-        trackPaint.color = Color.argb(60, Color.red(neonColor), Color.green(neonColor), Color.blue(neonColor))
+        trackPaint.color = Color.argb(52, Color.red(neonColor), Color.green(neonColor), Color.blue(neonColor))
         canvas.drawRoundRect(trackRect, corner, corner, trackPaint)
 
-        borderPaint.strokeWidth = dp(2.4f)
+        borderPaint.strokeWidth = dp(2.2f)
         borderPaint.color = neonColor
         canvas.drawRoundRect(trackRect, corner, corner, borderPaint)
 
-        // Thumb circle with jitter + squish
         val pad = dp(6f)
         val thumbR = (trackH - pad * 2f) / 2f
         val minX = trackRect.left + pad + thumbR
@@ -205,27 +215,25 @@ class HapticSquishSwitchView @JvmOverloads constructor(
         val thumbCx = minX + (maxX - minX) * thumbProgress + jitterOffsetPx
         val thumbCy = trackRect.centerY()
 
-        // Shockwave vibration arcs radiating outside on impact
         if (shockwaveProgress > 0f && shockwaveProgress < 1f) {
-            val alpha = ((1f - shockwaveProgress) * 210).toInt().coerceIn(0, 255)
+            val alpha = ((1f - shockwaveProgress) * 195).toInt().coerceIn(0, 255)
             sparkPaint.color = Color.argb(alpha, Color.red(neonColor), Color.green(neonColor), Color.blue(neonColor))
-            sparkPaint.strokeWidth = dp(2.2f)
-            val expand = dp(24f) * shockwaveProgress
+            sparkPaint.strokeWidth = dp(2f)
+            val expand = dp(20f) * shockwaveProgress
             val ringRect = RectF(
                 trackRect.left - expand,
-                trackRect.top - expand * 0.6f,
+                trackRect.top - expand * 0.55f,
                 trackRect.right + expand,
-                trackRect.bottom + expand * 0.6f
+                trackRect.bottom + expand * 0.55f
             )
             canvas.drawRoundRect(ringRect, corner + expand, corner + expand, sparkPaint)
 
-            // Outward vibration burst ticks
             val burstSide = if (thumbProgress >= 0.5f) 1f else -1f
             val originX = if (burstSide > 0) trackRect.right + dp(4f) else trackRect.left - dp(4f)
-            for (angleDeg in listOf(-32f, 0f, 32f)) {
+            for (angleDeg in listOf(-30f, 0f, 30f)) {
                 val rad = Math.toRadians(angleDeg.toDouble())
-                val innerD = dp(4f) + dp(12f) * shockwaveProgress
-                val outerD = innerD + dp(9f) * (1f - shockwaveProgress * 0.5f)
+                val innerD = dp(4f) + dp(10f) * shockwaveProgress
+                val outerD = innerD + dp(8f) * (1f - shockwaveProgress * 0.5f)
                 canvas.drawLine(
                     originX + burstSide * cos(rad).toFloat() * innerD,
                     thumbCy + sin(rad).toFloat() * innerD,

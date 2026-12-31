@@ -30,8 +30,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
                 val fullScreenIntent = Intent(context, AlarmActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        Intent.FLAG_ACTIVITY_NO_USER_ACTION or
+                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
                     putExtra(AlarmScheduler.EXTRA_EVENT_TITLE, title)
                     putExtra(AlarmScheduler.EXTRA_EVENT_DESC, desc)
                     putExtra(AlarmScheduler.EXTRA_EVENT_START, startMillis)
