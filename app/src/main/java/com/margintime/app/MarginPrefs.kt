@@ -38,7 +38,8 @@ data class CardStyleConfig(
     val borderColor: Int = Color.parseColor("#60A5FA"),
     val textColorMode: String = TEXT_AUTO, // AUTO | WHITE | BLACK
     val fontSizeMode: String = FONT_NORMAL, // SMALL | NORMAL | LARGE
-    val showDescription: Boolean = true
+    val showDescription: Boolean = true,
+    val showTimeRange: Boolean = true
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("colorMode", colorMode)
@@ -58,6 +59,7 @@ data class CardStyleConfig(
         put("textColorMode", textColorMode)
         put("fontSizeMode", fontSizeMode)
         put("showDescription", showDescription)
+        put("showTimeRange", showTimeRange)
     }
 
     companion object {
@@ -90,7 +92,8 @@ data class CardStyleConfig(
                 borderColor = obj.optInt("borderColor", def.borderColor),
                 textColorMode = obj.optString("textColorMode", def.textColorMode),
                 fontSizeMode = obj.optString("fontSizeMode", def.fontSizeMode),
-                showDescription = obj.optBoolean("showDescription", def.showDescription)
+                showDescription = obj.optBoolean("showDescription", def.showDescription),
+                showTimeRange = obj.optBoolean("showTimeRange", def.showTimeRange)
             )
         }
     }
@@ -225,6 +228,7 @@ data class MarginBarStyleConfig(
 
 data class AlarmCustomizeConfig(
     val descriptionMode: String = DESC_HALF, // NONE | HALF | FULL
+    val titleInsideCardOnly: Boolean = true, // Default ON: hide duplicate top heading
     val snoozeMinutes: Int = 5,
     val warningText: String = DEFAULT_WARNING,
     val holdStartText: String = "",
@@ -232,6 +236,7 @@ data class AlarmCustomizeConfig(
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("descriptionMode", descriptionMode)
+        put("titleInsideCardOnly", titleInsideCardOnly)
         put("snoozeMinutes", snoozeMinutes)
         put("warningText", warningText)
         put("holdStartText", holdStartText)
@@ -250,6 +255,7 @@ data class AlarmCustomizeConfig(
             val def = AlarmCustomizeConfig()
             return AlarmCustomizeConfig(
                 descriptionMode = obj.optString("descriptionMode", def.descriptionMode),
+                titleInsideCardOnly = obj.optBoolean("titleInsideCardOnly", def.titleInsideCardOnly),
                 snoozeMinutes = obj.optInt("snoozeMinutes", def.snoozeMinutes).coerceIn(1, 60),
                 warningText = obj.optString("warningText", def.warningText).take(80),
                 holdStartText = obj.optString("holdStartText", def.holdStartText).take(80),
@@ -295,10 +301,9 @@ data class SettingsConfig(
     // #ALARM defaults
     val vibrateOnAlarm: Boolean = true,
     val vibrateOnSnoozeFinish: Boolean = true,
-    val alarmDurationSec: Int = 60,
+    val alarmDurationSec: Int = 60, // Stored in seconds: 30, 60, 120, 300, or any custom >= 5s
     val replayEnabled: Boolean = false,
-    val replayIntervalMin: Int = 3,
-    val replayMaxCount: Int = 2,
+    val replayOffsetsSec: List<Int> = listOf(120, 300), // Offsets from initial alarm time in seconds
     val ringtoneUri: String = "",
     val ringtoneLabel: String = "Default Perangkat",
     val volumeFadeIn: Boolean = true,
@@ -324,8 +329,7 @@ data class SettingsConfig(
         put("vibrateOnSnoozeFinish", vibrateOnSnoozeFinish)
         put("alarmDurationSec", alarmDurationSec)
         put("replayEnabled", replayEnabled)
-        put("replayIntervalMin", replayIntervalMin)
-        put("replayMaxCount", replayMaxCount)
+        put("replayOffsetsSec", JSONArray().apply { replayOffsetsSec.forEach { put(it) } })
         put("ringtoneUri", ringtoneUri)
         put("ringtoneLabel", ringtoneLabel)
         put("volumeFadeIn", volumeFadeIn)
@@ -356,6 +360,25 @@ data class SettingsConfig(
             return list.ifEmpty { defaultFullscreenApps() }
         }
 
+        private fun parseReplayOffsets(obj: JSONObject): List<Int> {
+            val arr = obj.optJSONArray("replayOffsetsSec")
+            if (arr != null) {
+                val list = mutableListOf<Int>()
+                for (i in 0 until arr.length()) {
+                    val v = arr.optInt(i, 0)
+                    if (v >= 5) list.add(v.coerceAtMost(3600))
+                }
+                return list
+            }
+            // Backward compatibility with legacy v2.1 prefs
+            val oldMin = obj.optInt("replayIntervalMin", 0)
+            val oldMax = obj.optInt("replayMaxCount", 0)
+            if (oldMin > 0 && oldMax > 0) {
+                return (1..oldMax.coerceIn(1, 5)).map { it * oldMin * 60 }
+            }
+            return listOf(120, 300)
+        }
+
         fun fromJson(obj: JSONObject?): SettingsConfig {
             if (obj == null) return SettingsConfig()
             val def = SettingsConfig()
@@ -372,10 +395,9 @@ data class SettingsConfig(
                 marginBarFullscreenApps = parseApps(obj.optJSONArray("marginBarFullscreenApps")),
                 vibrateOnAlarm = obj.optBoolean("vibrateOnAlarm", def.vibrateOnAlarm),
                 vibrateOnSnoozeFinish = obj.optBoolean("vibrateOnSnoozeFinish", def.vibrateOnSnoozeFinish),
-                alarmDurationSec = obj.optInt("alarmDurationSec", def.alarmDurationSec),
+                alarmDurationSec = obj.optInt("alarmDurationSec", def.alarmDurationSec).coerceIn(5, 3600),
                 replayEnabled = obj.optBoolean("replayEnabled", def.replayEnabled),
-                replayIntervalMin = obj.optInt("replayIntervalMin", def.replayIntervalMin).coerceIn(1, 30),
-                replayMaxCount = obj.optInt("replayMaxCount", def.replayMaxCount).coerceIn(1, 10),
+                replayOffsetsSec = parseReplayOffsets(obj),
                 ringtoneUri = obj.optString("ringtoneUri", def.ringtoneUri),
                 ringtoneLabel = obj.optString("ringtoneLabel", def.ringtoneLabel),
                 volumeFadeIn = obj.optBoolean("volumeFadeIn", def.volumeFadeIn),

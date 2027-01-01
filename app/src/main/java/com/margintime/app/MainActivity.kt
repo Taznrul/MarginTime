@@ -29,6 +29,7 @@ import com.google.android.material.button.MaterialButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
@@ -70,11 +71,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var customizeController: CustomizePageController
     private lateinit var settingsController: SettingsPageController
 
+    private val bgExecutor = Executors.newSingleThreadExecutor()
+    private var cachedEvents: List<CalendarEvent> = emptyList()
+
     private var currentMainTab = AuroraNavView.MainTab.HOME
     private var currentCustSub = AuroraNavView.CustomizeSubTab.CARD
     private var currentSetSub = AuroraNavView.SettingsSubTab.PIL_MARGINBAR
     private var hasInitializedHomePosition = false
     private var pullStartY = 0f
+    private var isPullDragging = false
 
     // Interactive Spotlight Walkthrough state (0 = inactive, 1..4 = active steps)
     private var spotlightStep: Int = 0
@@ -86,7 +91,7 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        loadHomeData(keepScrollPosition = true)
+        loadHomeDataAsync(keepScrollPosition = true)
         settingsController.refresh()
     }
 
@@ -131,7 +136,8 @@ class MainActivity : AppCompatActivity() {
             try {
                 val text = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 if (text != null && MarginPrefs.importAllJson(this, text)) {
-                    loadHomeData(keepScrollPosition = true)
+                    customizeController.markEventsDirty()
+                    loadHomeDataAsync(keepScrollPosition = true)
                     settingsController.refresh()
                     OverlayService.requestRefresh(this)
                     Toast.makeText(this, "Backup pengaturan berhasil diimpor.", Toast.LENGTH_SHORT).show()
@@ -171,7 +177,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        loadHomeData(keepScrollPosition = false)
+        loadHomeDataAsync(keepScrollPosition = false)
 
         val settings = MarginPrefs.getSettings(this)
         if (!settings.onboardingDone && settings.icalUrl.isBlank()) {
@@ -201,6 +207,11 @@ class MainActivity : AppCompatActivity() {
         if (currentMainTab == AuroraNavView.MainTab.SETTINGS) {
             settingsController.refresh()
         }
+    }
+
+    override fun onDestroy() {
+        bgExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun bindViews() {
@@ -270,7 +281,7 @@ class MainActivity : AppCompatActivity() {
         }
         sidebarPanel.translationX = -widthPx.toFloat()
         sidebarBackdrop.animate().alpha(1f).setDuration(220L).setInterpolator(MotionUtils.EASE_OUT).start()
-        sidebarPanel.animate().translationX(0f).setDuration(250L).setInterpolator(MotionUtils.EASE_OUT).start()
+        sidebarPanel.animate().translationX(0f).setDuration(250L).setInterpolator(MotionUtils.EASE_OUT).withLayer().start()
     }
 
     private fun closeSidebar() {
@@ -286,7 +297,7 @@ class MainActivity : AppCompatActivity() {
         sidebarBackdrop.animate().alpha(0f).setDuration(170L).setInterpolator(MotionUtils.EASE_IN).withEndAction {
             sidebarBackdrop.visibility = View.GONE
         }.start()
-        sidebarPanel.animate().translationX(-widthPx).setDuration(180L).setInterpolator(MotionUtils.EASE_IN).withEndAction {
+        sidebarPanel.animate().translationX(-widthPx).setDuration(180L).setInterpolator(MotionUtils.EASE_IN).withLayer().withEndAction {
             sidebarPanel.visibility = View.GONE
         }.start()
     }
@@ -342,15 +353,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // INTERACTIVE SPOTLIGHT WALKTHROUGH (First-Time Onboarding v2.1)
+    // INTERACTIVE SPOTLIGHT WALKTHROUGH (First-Time Onboarding)
     // =========================================================================
     private fun setupSpotlightWalkthrough() {
-        spotlightOverlay.onSkipClicked = {
-            finishOnboardingWalkthrough(skipped = true)
-        }
-        spotlightOverlay.onNextClicked = {
-            advanceSpotlightStep()
-        }
+        spotlightOverlay.onSkipClicked = { finishOnboardingWalkthrough(skipped = true) }
+        spotlightOverlay.onNextClicked = { advanceSpotlightStep() }
     }
 
     private fun advanceSpotlightStep() {
@@ -454,14 +461,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // HOME PAGE (Overlapping Layer Stack + Progressive Blur + Pull-to-Refresh)
+    // HOME PAGE (Progressive Overlapping Stack + Interactive Pull-to-Refresh + Exact Center FAB)
     // =========================================================================
     @SuppressLint("ClickableViewAccessibility")
     private fun setupHomePage() {
         homeLayoutManager = LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false)
         rvHomeCards.layoutManager = homeLayoutManager
-        // Negative overlap margin -> cards visibly stack like payment cards!
-        val overlapPx = (52 * resources.displayMetrics.density).toInt()
+
+        val overlapPx = (44 * resources.displayMetrics.density).toInt()
         rvHomeCards.addItemDecoration(HomeCardAdapter.OverlapItemDecoration(overlapPx))
 
         snapHelper = LinearSnapHelper()
@@ -470,7 +477,7 @@ class MainActivity : AppCompatActivity() {
         homeAdapter = HomeCardAdapter { event ->
             Toast.makeText(
                 this,
-                "${event.title} (${NotificationHelper.formatTimeRange(event.startMillis, event.endMillis)})",
+                "${event.title} (${NotificationHelper.formatCompactTimeRange(event.startMillis, event.endMillis)})",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -490,17 +497,72 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Pull-to-Refresh di area gradasi LED atas tanpa mereset posisi scroll
+        // Pull-to-Refresh Interaktif v2.2: logo ↻ ikut tertarik turun & berputar mengikuti jari!
+        val density = resources.displayMetrics.density
+        val triggerThresholdPx = 56f * density
+        val maxPullVisualPx = 42f * density
+
         homePullRefreshZone.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     pullStartY = event.y
+                    isPullDragging = true
+                    tvRefreshIndicator.animate().cancel()
                     true
                 }
-                MotionEvent.ACTION_UP -> {
-                    val deltaY = event.y - pullStartY
-                    if (deltaY > 42f) {
+                MotionEvent.ACTION_MOVE -> {
+                    if (!isPullDragging) return@setOnTouchListener false
+                    val deltaY = (event.y - pullStartY).coerceAtLeast(0f)
+                    if (deltaY > 6f * density) {
+                        val progress = (deltaY / triggerThresholdPx).coerceIn(0f, 1.35f)
+                        val clamped = progress.coerceIn(0f, 1f)
+                        tvRefreshIndicator.visibility = View.VISIBLE
+                        tvRefreshIndicator.alpha = (0.35f + 0.65f * clamped).coerceIn(0f, 1f)
+                        tvRefreshIndicator.translationY = clamped * maxPullVisualPx
+                        tvRefreshIndicator.scaleX = 0.88f + 0.14f * clamped
+                        tvRefreshIndicator.scaleY = 0.88f + 0.14f * clamped
+                        tvRefreshIndicator.text = if (deltaY >= triggerThresholdPx) {
+                            "↻ Lepas untuk refresh"
+                        } else {
+                            "↻ Tarik untuk refresh"
+                        }
+                        // Rotate subtly proportional to drag tension (gives clear tactile feedback)
+                        tvRefreshIndicator.rotation = (progress * 18f).coerceAtMost(22f)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val deltaY = (event.y - pullStartY).coerceAtLeast(0f)
+                    isPullDragging = false
+                    val triggered = (event.action == MotionEvent.ACTION_UP) && (deltaY >= triggerThresholdPx)
+                    if (triggered) {
+                        tvRefreshIndicator.animate()
+                            .translationY(0f)
+                            .rotation(0f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(200L)
+                            .setInterpolator(MotionUtils.EASE_OUT)
+                            .start()
                         performHomePullRefresh()
+                    } else {
+                        val keepVisible = MarginPrefs.isHomeNeedsRefreshBadge(this)
+                        tvRefreshIndicator.text = "↻ Tarik untuk refresh"
+                        tvRefreshIndicator.animate()
+                            .translationY(0f)
+                            .rotation(0f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .alpha(if (keepVisible) 1f else 0f)
+                            .setDuration(190L)
+                            .setInterpolator(MotionUtils.EASE_OUT)
+                            .withEndAction {
+                                if (!keepVisible) {
+                                    tvRefreshIndicator.visibility = View.GONE
+                                    tvRefreshIndicator.alpha = 1f
+                                }
+                            }
+                            .start()
                     }
                     true
                 }
@@ -509,10 +571,11 @@ class MainActivity : AppCompatActivity() {
         }
         tvRefreshIndicator.setOnClickListener { performHomePullRefresh() }
 
+        // FIX BUG v2.2: Center-aligned smooth scroller agar ↑ maupun ↓ mendarat 100% di tengah kartu saat ini!
         fabReturnCurrent.setOnClickListener {
             val focusIdx = homeAdapter.getFocusIndex()
-            if (focusIdx >= 0) {
-                rvHomeCards.smoothScrollToPosition(focusIdx)
+            if (focusIdx in 0 until homeAdapter.itemCount) {
+                HomeCardAdapter.smoothScrollToCenter(rvHomeCards, focusIdx)
             }
         }
     }
@@ -523,7 +586,8 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Menyegarkan jadwal 3 minggu…", Toast.LENGTH_SHORT).show()
             CalendarRepo.syncIcalAsync(this, s.icalUrl) { ok, count, _, err ->
                 MarginPrefs.setHomeNeedsRefreshBadge(this, false)
-                loadHomeData(keepScrollPosition = true)
+                customizeController.markEventsDirty()
+                loadHomeDataAsync(keepScrollPosition = true)
                 updateHomeRefreshBadge()
                 if (ok) {
                     Toast.makeText(this, "Jadwal diperbarui ($count acara)", Toast.LENGTH_SHORT).show()
@@ -533,52 +597,65 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             MarginPrefs.setHomeNeedsRefreshBadge(this, false)
-            loadHomeData(keepScrollPosition = true)
+            customizeController.markEventsDirty()
+            loadHomeDataAsync(keepScrollPosition = true)
             updateHomeRefreshBadge()
             Toast.makeText(this, "Tampilan kartu diperbarui", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun loadHomeData(keepScrollPosition: Boolean) {
+    private fun loadHomeDataAsync(keepScrollPosition: Boolean) {
         val currentCenterPos = findCenterCardPosition()
-        val now = System.currentTimeMillis()
-        val events = CalendarRepo.getThreeWeekEvents(this)
+        bgExecutor.execute {
+            val now = System.currentTimeMillis()
+            val events = CalendarRepo.getThreeWeekEvents(this)
+            val nextEv = CalendarRepo.getNextUpcomingEvent(this, now)
 
-        homeAdapter.submitList(events, now)
-        tvHomeEmpty.visibility = if (events.isEmpty()) View.VISIBLE else View.GONE
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                cachedEvents = events
+                homeAdapter.submitList(events, now)
+                tvHomeEmpty.visibility = if (events.isEmpty()) View.VISIBLE else View.GONE
 
-        val nextEv = CalendarRepo.getNextUpcomingEvent(this, now)
-        if (nextEv != null) {
-            tvHomeNextTitle.text = "Selanjutnya : ${nextEv.title}"
-            tvHomeNextCountdown.text = NotificationHelper.formatCountdownShort(nextEv.startMillis - now)
-        } else {
-            tvHomeNextTitle.text = "Selanjutnya : Tidak ada jadwal"
-            tvHomeNextCountdown.text = "-"
-        }
-
-        if (events.isNotEmpty()) {
-            val targetPos = when {
-                keepScrollPosition && hasInitializedHomePosition && currentCenterPos in events.indices -> currentCenterPos
-                else -> homeAdapter.getFocusIndex().coerceIn(0, events.lastIndex)
-            }
-            hasInitializedHomePosition = true
-            rvHomeCards.post {
-                homeLayoutManager.scrollToPositionWithOffset(targetPos, (rvHomeCards.height / 4))
-                rvHomeCards.post {
-                    HomeCardAdapter.applyStackTransforms(rvHomeCards)
-                    updateDynamicHeaderAndFab()
+                if (nextEv != null) {
+                    tvHomeNextTitle.text = "Selanjutnya : ${nextEv.title}"
+                    tvHomeNextCountdown.text = NotificationHelper.formatCountdownShort(nextEv.startMillis - now)
+                } else {
+                    tvHomeNextTitle.text = "Selanjutnya : Tidak ada jadwal"
+                    tvHomeNextCountdown.text = "-"
                 }
-            }
-        } else {
-            tvHomeDateHeader.text = formatIndonesianDate(now)
-            fabReturnCurrent.visibility = View.GONE
-        }
 
-        updateHomeRefreshBadge()
+                if (events.isNotEmpty()) {
+                    val targetPos = when {
+                        keepScrollPosition && hasInitializedHomePosition && currentCenterPos in events.indices -> currentCenterPos
+                        else -> homeAdapter.getFocusIndex().coerceIn(0, events.lastIndex)
+                    }
+                    hasInitializedHomePosition = true
+                    rvHomeCards.post {
+                        val centerOffset = ((rvHomeCards.height - (188 * resources.displayMetrics.density).toInt()) / 2)
+                            .coerceAtLeast(0)
+                        homeLayoutManager.scrollToPositionWithOffset(targetPos, centerOffset)
+                        rvHomeCards.post {
+                            HomeCardAdapter.applyStackTransforms(rvHomeCards)
+                            updateDynamicHeaderAndFab()
+                        }
+                    }
+                } else {
+                    tvHomeDateHeader.text = formatIndonesianDate(now)
+                    fabReturnCurrent.visibility = View.GONE
+                }
+
+                updateHomeRefreshBadge()
+            }
+        }
     }
 
     private fun updateHomeRefreshBadge() {
         val needsRefresh = MarginPrefs.isHomeNeedsRefreshBadge(this)
+        tvRefreshIndicator.text = "↻ Tarik untuk refresh"
+        tvRefreshIndicator.translationY = 0f
+        tvRefreshIndicator.rotation = 0f
+        tvRefreshIndicator.alpha = 1f
         tvRefreshIndicator.visibility = if (needsRefresh) View.VISIBLE else View.GONE
     }
 
@@ -625,7 +702,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // CONTROLLERS & NAVIGATION
+    // CONTROLLERS & 60 FPS HARDWARE-LAYER NAVIGATION
     // =========================================================================
     private fun setupControllers() {
         customizeController = CustomizePageController(
@@ -633,6 +710,7 @@ class MainActivity : AppCompatActivity() {
             container = pageCustomize,
             onSaved = {
                 updateHomeRefreshBadge()
+                loadHomeDataAsync(keepScrollPosition = true)
                 AlarmScheduler.scheduleNextEventAlarm(this)
             },
             onRequestSubTabSwitchGuard = { proceed ->
@@ -703,7 +781,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onExportJsonBackup() {
-                    exportJsonLauncher.launch("MarginTime-backup-v2.1.json")
+                    exportJsonLauncher.launch("MarginTime-backup-v2.2.json")
                 }
 
                 override fun onImportJsonBackup() {
@@ -711,14 +789,14 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onDataChanged() {
-                    loadHomeData(keepScrollPosition = true)
+                    customizeController.markEventsDirty()
+                    loadHomeDataAsync(keepScrollPosition = true)
                 }
 
-                override fun onIcalInputInteracted() {
-                    // When user interacts with step 1 input, keep step 1 clear or let them advance seamlessly
-                }
+                override fun onIcalInputInteracted() = Unit
 
                 override fun onIcalSavedSuccess() {
+                    customizeController.markEventsDirty()
                     if (spotlightStep == 1 || spotlightStep == 2) {
                         spotlightStep = 3
                         renderCurrentSpotlightStep()
@@ -750,7 +828,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupNavigation() {
         auroraNavView.onNavigateListener = { targetMain, targetCustSub, targetSetSub ->
-            // Completing Step 4 of Spotlight Walkthrough when user taps the real HOME card!
             if (spotlightStep == 4 && targetMain == AuroraNavView.MainTab.HOME) {
                 finishOnboardingWalkthrough(skipped = false)
             }
@@ -799,7 +876,6 @@ class MainActivity : AppCompatActivity() {
 
         auroraNavView.setSelection(targetMain, targetCustSub, targetSetSub, animate = animate)
 
-        // Subtle Midnight Royal Blue ambient shift + horizontal parallax
         val targetParallaxX = (nextOrder - 1) * -32f * resources.displayMetrics.density
         parallaxBgLayer.setParallaxOffset(targetParallaxX)
         parallaxBgLayer.setAmbientAccent(
@@ -810,13 +886,15 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
+        // PAKET 6 (60 FPS): Bind/show cached views instantaneously (ZERO heavy synchronous rebuild!)
         when (targetMain) {
             AuroraNavView.MainTab.HOME -> {
                 updateHomeRefreshBadge()
                 rvHomeCards.post { HomeCardAdapter.applyStackTransforms(rvHomeCards) }
             }
             AuroraNavView.MainTab.CUSTOMIZE -> {
-                customizeController.showSubTab(targetCustSub, CalendarRepo.getThreeWeekEvents(this))
+                // Uses cached view hierarchy + cachedEvents directly so main thread is 100% free during slide!
+                customizeController.showSubTab(targetCustSub, cachedEvents)
             }
             AuroraNavView.MainTab.SETTINGS -> {
                 settingsController.showSubTab(targetSetSub)
@@ -833,15 +911,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         val w = mainContentRoot.width.toFloat().coerceAtLeast(resources.displayMetrics.widthPixels.toFloat())
+        oldView.animate().cancel()
+        newView.animate().cancel()
+
         newView.visibility = View.VISIBLE
         newView.translationX = direction * w
         newView.alpha = 0.88f
 
+        // Temporary GPU hardware layer (withLayer) during slide -> locked 60 FPS even with blur/glow/Glass 3D!
         oldView.animate()
             .translationX(-direction * w * 0.42f)
             .alpha(0f)
             .setDuration(190L)
             .setInterpolator(MotionUtils.EASE_IN)
+            .withLayer()
             .withEndAction {
                 oldView.visibility = View.GONE
                 oldView.translationX = 0f
@@ -854,6 +937,7 @@ class MainActivity : AppCompatActivity() {
             .alpha(1f)
             .setDuration(260L)
             .setInterpolator(MotionUtils.EASE_OUT)
+            .withLayer()
             .start()
     }
 

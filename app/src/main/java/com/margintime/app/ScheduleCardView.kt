@@ -1,6 +1,7 @@
 package com.margintime.app
 
 import android.content.Context
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -9,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -16,15 +18,16 @@ import android.util.AttributeSet
 import android.view.View
 
 /**
- * Kartu Jadwal Gaya Payment v2.1:
- * - Tinggi otomatis memanjang mengikuti panjang teks deskripsi (tidak pernah terpotong!),
- *   namun tetap tinggi minimum normal (178dp) bila deskripsi pendek.
- * - Smooth Ambient Glow sesuai warna kartu untuk kartu aktif tengah (memudar ke 0% alpha tanpa potong).
- * - 3 status warna:
- *   1. PAST (atas) = abu-abu smooth harmonis
- *   2. CURRENT (tengah) = 100% warna penuh + ambient glow
- *   3. UPCOMING (bawah) = tetap warna asli, saturasi dikurangi 32% (20%-40%), transparansi 100%
- * - Efek Glass 3D, 5 template gradient, Box Time dengan ikon jam vektor & angka tabular (tnum).
+ * Kartu Jadwal Gaya Payment v2.2 (dipakai seragam di Home Stack, Live Preview Customize CARD,
+ * dan Alarm Schedule Card di AlarmActivity & Preview Customize ALARM):
+ * - Rentang Jam Jadwal (contoh: 09:00-09:45, tnum, lebih besar & tegas dari deskripsi, toggle default ON)
+ * - 3 Kondisi Warna + 1 Pengecualian Wajib:
+ *   1. PAST (sudah lewat) = selalu abu-abu smooth, termasuk saat di Layer 1 tengah
+ *   2. CURRENT (sedang berlangsung) = PENGECUALIAN WAJIB: selalu 100% warna penuh walau di Layer 2+
+ *   3. UPCOMING (akan datang) = 100% warna penuh + glow saat di Layer 1 tengah;
+ *      diredupkan lebih gelap & tenang (bukan abu, 100% solid) saat di luar Layer 1
+ * - Fallback blur nyata (BlurMaskFilter) untuk Android 11 ke bawah (API < 31)
+ * - Tinggi otomatis memanjang mengikuti deskripsi tanpa terpotong (min normal 164dp)
  */
 class ScheduleCardView @JvmOverloads constructor(
     context: Context,
@@ -34,12 +37,18 @@ class ScheduleCardView @JvmOverloads constructor(
     enum class CardStatus { PAST, CURRENT, UPCOMING }
 
     private var eventTitle: String = "Deep Work Kotlin"
-    private var eventDescription: String = "Menyelesaikan arsitektur inti MarginTime v2.1"
-    private var durationLabel: String = "1j"
+    private var eventTimeRange: String = "09:00-09:45"
+    private var eventDescription: String = "Menyelesaikan arsitektur inti MarginTime v2.2"
+    private var durationLabel: String = "45m"
     private var subTimeLabel: String = "next: -28m"
     private var styleConfig: CardStyleConfig = CardStyleConfig()
     private var status: CardStatus = CardStatus.CURRENT
-    private var showAmbientGlow: Boolean = true
+    private var isAtCenterLayer: Boolean = true
+    private var maxDescriptionLines: Int = 14
+    private var forceHideDescription: Boolean = false
+    private var compactAlarmCard: Boolean = false
+    private var extraBottomPadDp: Float = 0f
+    private var fallbackBlurDp: Float = 0f
 
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
@@ -55,6 +64,10 @@ class ScheduleCardView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
     }
     private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = true }
+    private val timeRangePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        isFakeBoldText = true
+        fontFeatureSettings = "tnum"
+    }
     private val descPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val boxTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -67,8 +80,8 @@ class ScheduleCardView @JvmOverloads constructor(
     private val clipPath = Path()
     private val sheenPath = Path()
 
-    private val haloInsetPx: Float get() = dp(12f)
-    private val minCardBodyHeightPx: Float get() = dp(164f)
+    private val haloInsetPx: Float get() = dp(if (compactAlarmCard) 4f else 12f)
+    private val minCardBodyHeightPx: Float get() = dp(if (compactAlarmCard) 88f else 164f)
 
     fun bind(
         title: String,
@@ -77,22 +90,60 @@ class ScheduleCardView @JvmOverloads constructor(
         subTime: String,
         style: CardStyleConfig,
         cardStatus: CardStatus,
-        ambientGlow: Boolean = (cardStatus == CardStatus.CURRENT)
+        timeRange: String = "",
+        atCenterLayer: Boolean = (cardStatus == CardStatus.CURRENT),
+        maxDescLines: Int = 14,
+        hideDescriptionOverride: Boolean = false,
+        compactAlarm: Boolean = false,
+        extraBottomDp: Float = 0f
     ) {
         eventTitle = title
+        eventTimeRange = timeRange
         eventDescription = description
         durationLabel = duration
         subTimeLabel = subTime
         styleConfig = style
         status = cardStatus
-        showAmbientGlow = ambientGlow
+        isAtCenterLayer = atCenterLayer
+        maxDescriptionLines = maxDescLines
+        forceHideDescription = hideDescriptionOverride
+        compactAlarmCard = compactAlarm
+        extraBottomPadDp = extraBottomDp
         requestLayout()
         invalidate()
     }
 
-    fun setCenterAmbientGlow(enabled: Boolean) {
-        if (showAmbientGlow != enabled) {
-            showAmbientGlow = enabled
+    /**
+     * Dipanggil saat scroll di Home Stack: memperbarui status Layer 1 (tengah)
+     * agar kartu Akan Datang yang di-scroll ke tengah langsung memunculkan 100% warna penuh + glow,
+     * sementara kartu Saat Ini tetap 100% warna penuh walau digulir menjauh!
+     */
+    fun setCenterLayerFocus(atCenter: Boolean) {
+        if (isAtCenterLayer != atCenter) {
+            isAtCenterLayer = atCenter
+            invalidate()
+        }
+    }
+
+    /**
+     * Fallback blur nyata untuk perangkat Android 11 ke bawah (API < 31) yang belum memiliki RenderEffect.
+     */
+    fun setFallbackBlurDp(blurDp: Float) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return
+        val clamped = blurDp.coerceIn(0f, 12f)
+        if (kotlin.math.abs(fallbackBlurDp - clamped) > 0.25f) {
+            fallbackBlurDp = clamped
+            val filter = if (clamped > 0.35f) {
+                setLayerType(LAYER_TYPE_SOFTWARE, null)
+                BlurMaskFilter((clamped * density * 0.72f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+            } else {
+                setLayerType(LAYER_TYPE_NONE, null)
+                null
+            }
+            titlePaint.maskFilter = filter
+            timeRangePaint.maskFilter = filter
+            descPaint.maskFilter = filter
+            boxTextPaint.maskFilter = filter
             invalidate()
         }
     }
@@ -106,16 +157,18 @@ class ScheduleCardView @JvmOverloads constructor(
             widthSize
         }
 
-        val innerCardW = (measuredW - haloInsetPx * 2f).coerceAtLeast(dp(160f))
+        val innerCardW = (measuredW - haloInsetPx * 2f).coerceAtLeast(dp(120f))
         val showBox = styleConfig.showDuration || styleConfig.showNextCountdown
-        val boxW = dp(86f)
+        val boxW = dp(if (compactAlarmCard) 54f else 86f)
+        val hPad = dp(if (compactAlarmCard) 10f else 18f)
 
-        val (titleSp, descSp) = resolveFontSizes()
+        val (titleSp, timeSp, descSp) = resolveFontSizes()
         titlePaint.textSize = sp(titleSp)
+        timeRangePaint.textSize = sp(timeSp)
         descPaint.textSize = sp(descSp)
 
-        val titleMaxW = (innerCardW - dp(36f) - if (showBox) (boxW + dp(12f)) else 0f)
-            .toInt().coerceAtLeast(dp(80f).toInt())
+        val titleMaxW = (innerCardW - hPad * 2f - if (showBox) (boxW + dp(8f)) else 0f)
+            .toInt().coerceAtLeast(dp(64f).toInt())
 
         val titleLayout = StaticLayout.Builder
             .obtain(eventTitle, 0, eventTitle.length, titlePaint, titleMaxW)
@@ -123,20 +176,30 @@ class ScheduleCardView @JvmOverloads constructor(
             .setMaxLines(2)
             .build()
 
-        var contentBottomY = maxOf(dp(18f) + titleLayout.height, dp(72f))
+        var cursorY = dp(if (compactAlarmCard) 10f else 18f) + titleLayout.height
 
-        if (styleConfig.showDescription && eventDescription.isNotBlank()) {
-            val descMaxW = (innerCardW - dp(36f)).toInt().coerceAtLeast(dp(80f).toInt())
+        val showTime = styleConfig.showTimeRange && eventTimeRange.isNotBlank()
+        if (showTime) {
+            cursorY += dp(if (compactAlarmCard) 4f else 6f) + (timeRangePaint.descent() - timeRangePaint.ascent())
+        }
+
+        val minAfterHeader = dp(if (compactAlarmCard) 42f else 72f)
+        var contentBottomY = maxOf(cursorY, minAfterHeader)
+
+        val shouldShowDesc = !forceHideDescription && styleConfig.showDescription && eventDescription.isNotBlank()
+        if (shouldShowDesc) {
+            val descMaxW = (innerCardW - hPad * 2f).toInt().coerceAtLeast(dp(64f).toInt())
             val descLayout = StaticLayout.Builder
                 .obtain(eventDescription, 0, eventDescription.length, descPaint, descMaxW)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(dp(3f), 1f)
-                .setMaxLines(14)
+                .setLineSpacing(dp(if (compactAlarmCard) 1.5f else 3f), 1f)
+                .setMaxLines(maxDescriptionLines)
                 .build()
-            contentBottomY += dp(10f) + descLayout.height
+            contentBottomY += dp(if (compactAlarmCard) 5f else 9f) + descLayout.height
         }
 
-        val desiredCardBodyH = maxOf(minCardBodyHeightPx, contentBottomY + dp(22f))
+        val bottomPad = dp((if (compactAlarmCard) 12f else 22f) + extraBottomPadDp)
+        val desiredCardBodyH = maxOf(minCardBodyHeightPx, contentBottomY + bottomPad)
         val desiredTotalH = (desiredCardBodyH + haloInsetPx * 2f).toInt()
 
         val finalH = resolveSize(desiredTotalH, heightMeasureSpec)
@@ -151,9 +214,16 @@ class ScheduleCardView @JvmOverloads constructor(
 
         val pad = haloInsetPx
         cardRect.set(pad, pad, w - pad, h - pad)
-        val corner = dp(styleConfig.cornerRadiusDp.toFloat())
+        val corner = dp(if (compactAlarmCard) styleConfig.cornerRadiusDp.coerceAtMost(14).toFloat() else styleConfig.cornerRadiusDp.toFloat())
 
-        val effectiveAlpha = if (status == CardStatus.UPCOMING) {
+        // Determine visual color state following v2.2 rules:
+        // - PAST -> always grayscale (even if scrolled to center!)
+        // - CURRENT -> MANDATORY EXCEPTION: ALWAYS 100% full color (even at Layer 2, 3, 4...)
+        // - UPCOMING -> 100% full color if at Layer 1 center; darker dimmed solid if outside center!
+        val isDimmedUpcoming = (status == CardStatus.UPCOMING && !isAtCenterLayer)
+        val isFullVibrant = (status == CardStatus.CURRENT) || (status == CardStatus.UPCOMING && isAtCenterLayer)
+
+        val effectiveAlpha = if (isDimmedUpcoming) {
             255
         } else {
             (styleConfig.transparencyPercent * 255 / 100).coerceIn(55, 255)
@@ -161,15 +231,14 @@ class ScheduleCardView @JvmOverloads constructor(
 
         val rawC1 = if (styleConfig.colorMode == CardStyleConfig.MODE_GRADIENT) styleConfig.gradColor1 else styleConfig.flatColor
         val rawC2 = if (styleConfig.colorMode == CardStyleConfig.MODE_GRADIENT) styleConfig.gradColor2 else styleConfig.flatColor
-        val c1 = applyStatusColor(rawC1, status)
-        val c2 = applyStatusColor(rawC2, status)
+        val c1 = resolveVisualColor(rawC1)
+        val c2 = resolveVisualColor(rawC2)
 
-        // 0. Smooth Ambient Glow matching card color (ONLY on center active card, fades to 0% alpha!)
-        if (showAmbientGlow && status == CardStatus.CURRENT) {
-            val glowColor = rawC1
-            val r = Color.red(glowColor)
-            val g = Color.green(glowColor)
-            val b = Color.blue(glowColor)
+        // 0. Smooth Ambient Glow matching card color (when centered & vibrant, fades to 0% alpha!)
+        if (isAtCenterLayer && isFullVibrant && !compactAlarmCard) {
+            val r = Color.red(rawC1)
+            val g = Color.green(rawC1)
+            val b = Color.blue(rawC1)
             val cx = cardRect.centerX()
             val cy = cardRect.centerY()
             val radX = w * 0.52f
@@ -180,7 +249,7 @@ class ScheduleCardView @JvmOverloads constructor(
                 cx, cy, radX.coerceAtLeast(1f),
                 intArrayOf(
                     Color.argb(92, r, g, b),
-                    Color.argb(38, r, g, b),
+                    Color.argb(36, r, g, b),
                     Color.argb(0, r, g, b)
                 ),
                 floatArrayOf(0.45f, 0.78f, 1f),
@@ -218,7 +287,7 @@ class ScheduleCardView @JvmOverloads constructor(
         canvas.drawRect(cardRect, fillPaint)
         fillPaint.shader = null
 
-        // 2. Efek Glass 3D (inner shadow + diagonal white specular sheen keeping dominant color)
+        // 2. Efek Glass 3D
         if (styleConfig.glass3d) {
             glassPaint.shader = LinearGradient(
                 cardRect.left, cardRect.top, cardRect.right, cardRect.bottom,
@@ -253,8 +322,8 @@ class ScheduleCardView @JvmOverloads constructor(
             canvas.drawPath(sheenPath, glassPaint)
             glassPaint.shader = null
 
-            strokePaint.strokeWidth = dp(1.3f)
-            strokePaint.color = Color.argb(98, 255, 255, 255)
+            strokePaint.strokeWidth = dp(1.2f)
+            strokePaint.color = Color.argb(96, 255, 255, 255)
             canvas.drawLine(
                 cardRect.left + corner * 0.5f,
                 cardRect.top + dp(1f),
@@ -264,22 +333,25 @@ class ScheduleCardView @JvmOverloads constructor(
             )
         }
 
-        // 3. Top-Right Box Time (crisp geometric clock icon + tabular numerals)
+        // 3. Top-Right Box Time
         val showBox = styleConfig.showDuration || styleConfig.showNextCountdown
-        val boxW = dp(86f)
-        val boxH = dp(48f)
+        val boxW = dp(if (compactAlarmCard) 54f else 86f)
+        val boxH = dp(if (compactAlarmCard) 32f else 48f)
+        val hPad = dp(if (compactAlarmCard) 10f else 18f)
+        val topPad = dp(if (compactAlarmCard) 10f else 16f)
+
         if (showBox) {
             boxRect.set(
-                cardRect.right - dp(16f) - boxW,
-                cardRect.top + dp(16f),
-                cardRect.right - dp(16f),
-                cardRect.top + dp(16f) + boxH
+                cardRect.right - hPad - boxW,
+                cardRect.top + topPad,
+                cardRect.right - hPad,
+                cardRect.top + topPad + boxH
             )
-            val nestedR = (corner - dp(8f)).coerceIn(dp(8f), dp(12f))
+            val nestedR = (corner - dp(6f)).coerceIn(dp(6f), dp(12f))
             boxPaint.color = if (status == CardStatus.PAST) {
                 Color.argb(122, 14, 18, 28)
             } else {
-                Color.argb(120, 6, 10, 19)
+                Color.argb(122, 6, 10, 19)
             }
             canvas.drawRoundRect(boxRect, nestedR, nestedR, boxPaint)
 
@@ -295,9 +367,9 @@ class ScheduleCardView @JvmOverloads constructor(
             boxTextPaint.color = boxFontColor
 
             if (styleConfig.showDuration) {
-                boxTextPaint.textSize = sp(12f)
-                val row1Y = boxRect.top + dp(20f)
-                if (styleConfig.showClockIcon) {
+                boxTextPaint.textSize = sp(if (compactAlarmCard) 8.5f else 12f)
+                val row1Y = boxRect.top + dp(if (compactAlarmCard) 13f else 20f)
+                if (styleConfig.showClockIcon && !compactAlarmCard) {
                     val textW = boxTextPaint.measureText(durationLabel)
                     val iconR = dp(4.6f)
                     val totalW = iconR * 2f + dp(5f) + textW
@@ -318,24 +390,26 @@ class ScheduleCardView @JvmOverloads constructor(
                 }
             }
             if (styleConfig.showNextCountdown) {
-                boxTextPaint.textSize = sp(10.5f)
+                boxTextPaint.textSize = sp(if (compactAlarmCard) 7.5f else 10.5f)
                 boxTextPaint.color = withAlpha(boxFontColor, 212)
-                canvas.drawText(subTimeLabel, boxRect.centerX(), boxRect.bottom - dp(10f), boxTextPaint)
+                canvas.drawText(subTimeLabel, boxRect.centerX(), boxRect.bottom - dp(if (compactAlarmCard) 6f else 10f), boxTextPaint)
             }
         }
 
-        // 4. Typography (Title & Full Unclipped Description)
+        // 4. Typography: Title + Rentang Jam Jadwal (09:00-09:45, tegas & lebih besar dari deskripsi) + Description
         val primaryTextColor = resolveTextColor(c1)
-        val secondaryTextColor = withAlpha(primaryTextColor, 204)
+        val timeTextColor = withAlpha(primaryTextColor, 238)
+        val secondaryTextColor = withAlpha(primaryTextColor, 194)
 
-        val (titleSp, descSp) = resolveFontSizes()
-        val textLeft = cardRect.left + dp(18f)
-        val titleMaxW = (cardRect.width() - dp(36f) - if (showBox) (boxW + dp(12f)) else 0f)
-            .toInt().coerceAtLeast(dp(80f).toInt())
+        val (titleSp, timeSp, descSp) = resolveFontSizes()
+        val textLeft = cardRect.left + hPad
+        val titleMaxW = (cardRect.width() - hPad * 2f - if (showBox) (boxW + dp(8f)) else 0f)
+            .toInt().coerceAtLeast(dp(64f).toInt())
 
         titlePaint.color = primaryTextColor
         titlePaint.textSize = sp(titleSp)
 
+        val titleTop = cardRect.top + dp(if (compactAlarmCard) 10f else 18f)
         val titleLayout = StaticLayout.Builder
             .obtain(eventTitle, 0, eventTitle.length, titlePaint, titleMaxW)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -343,25 +417,38 @@ class ScheduleCardView @JvmOverloads constructor(
             .build()
 
         canvas.save()
-        canvas.translate(textLeft, cardRect.top + dp(18f))
+        canvas.translate(textLeft, titleTop)
         titleLayout.draw(canvas)
         canvas.restore()
 
-        if (styleConfig.showDescription && eventDescription.isNotBlank()) {
-            val descMaxW = (cardRect.width() - dp(36f)).toInt().coerceAtLeast(dp(80f).toInt())
+        var cursorY = titleTop + titleLayout.height
+
+        // Rentang Jam Jadwal (09:00-09:45) — lebih besar & lebih tegas daripada teks deskripsi!
+        if (styleConfig.showTimeRange && eventTimeRange.isNotBlank()) {
+            timeRangePaint.color = timeTextColor
+            timeRangePaint.textSize = sp(timeSp)
+            cursorY += dp(if (compactAlarmCard) 4f else 6f)
+            val baselineY = cursorY - timeRangePaint.ascent()
+            canvas.drawText(eventTimeRange, textLeft, baselineY, timeRangePaint)
+            cursorY += (timeRangePaint.descent() - timeRangePaint.ascent())
+        }
+
+        val shouldShowDesc = !forceHideDescription && styleConfig.showDescription && eventDescription.isNotBlank()
+        if (shouldShowDesc) {
+            val descMaxW = (cardRect.width() - hPad * 2f).toInt().coerceAtLeast(dp(64f).toInt())
             descPaint.color = secondaryTextColor
             descPaint.textSize = sp(descSp)
 
             val descTop = maxOf(
-                cardRect.top + dp(28f) + titleLayout.height,
-                cardRect.top + dp(74f)
+                cursorY + dp(if (compactAlarmCard) 5f else 9f),
+                cardRect.top + dp(if (compactAlarmCard) 44f else 74f)
             )
-            if (descTop < cardRect.bottom - dp(14f)) {
+            if (descTop < cardRect.bottom - dp(10f)) {
                 val descLayout = StaticLayout.Builder
                     .obtain(eventDescription, 0, eventDescription.length, descPaint, descMaxW)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                    .setLineSpacing(dp(3f), 1f)
-                    .setMaxLines(14)
+                    .setLineSpacing(dp(if (compactAlarmCard) 1.5f else 3f), 1f)
+                    .setMaxLines(maxDescriptionLines)
                     .build()
                 canvas.save()
                 canvas.translate(textLeft, descTop)
@@ -374,39 +461,42 @@ class ScheduleCardView @JvmOverloads constructor(
 
         // 5. Outer Card Border
         if (styleConfig.borderWidthDp > 0) {
-            strokePaint.strokeWidth = dp(styleConfig.borderWidthDp.toFloat())
-            strokePaint.color = when (status) {
-                CardStatus.PAST -> Color.argb(65, 160, 174, 192)
-                CardStatus.UPCOMING -> desaturateColor(styleConfig.borderColor, 0.68f, 0.72f)
-                CardStatus.CURRENT -> styleConfig.borderColor
+            strokePaint.strokeWidth = dp(if (compactAlarmCard) 1f else styleConfig.borderWidthDp.toFloat())
+            strokePaint.color = when {
+                status == CardStatus.PAST -> Color.argb(62, 160, 174, 192)
+                isDimmedUpcoming -> dimAndCalmColor(styleConfig.borderColor, satScale = 0.52f, valScale = 0.48f)
+                else -> styleConfig.borderColor
             }
             canvas.drawRoundRect(cardRect, corner, corner, strokePaint)
         }
     }
 
-    private fun resolveFontSizes(): Pair<Float, Float> = when (styleConfig.fontSizeMode) {
-        CardStyleConfig.FONT_SMALL -> 17f to 12f
-        CardStyleConfig.FONT_LARGE -> 23f to 14.5f
-        else -> 20f to 13f
+    private fun resolveFontSizes(): Triple<Float, Float, Float> {
+        if (compactAlarmCard) return Triple(12f, 9.5f, 8.5f)
+        return when (styleConfig.fontSizeMode) {
+            CardStyleConfig.FONT_SMALL -> Triple(17f, 13f, 11.5f)
+            CardStyleConfig.FONT_LARGE -> Triple(23f, 15.5f, 14f)
+            else -> Triple(20f, 14f, 12.5f)
+        }
     }
 
-    private fun applyStatusColor(color: Int, cardStatus: CardStatus): Int {
-        return when (cardStatus) {
-            CardStatus.PAST -> {
-                // Smooth monochrome grayscale harmony
+    private fun resolveVisualColor(color: Int): Int {
+        return when {
+            status == CardStatus.PAST -> {
                 val lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)).toInt()
                 val g = (42 + lum * 0.22).toInt().coerceIn(42, 98)
                 Color.rgb(g, g + 2, g + 6)
             }
-            CardStatus.CURRENT -> color
-            CardStatus.UPCOMING -> {
-                // v2.1 Rule: NOT gray — keep original hue, reduce saturation 32% (within 20%-40%), 100% opaque
-                desaturateColor(color, satScale = 0.68f, valScale = 0.88f)
-            }
+            // MANDATORY EXCEPTION: Current ongoing schedule ALWAYS stays 100% full color!
+            status == CardStatus.CURRENT -> color
+            // Upcoming scrolled to Layer 1 center -> 100% full vibrant color!
+            isAtCenterLayer -> color
+            // Upcoming outside Layer 1 -> noticeably darker & calmer (not gray, 100% opaque)
+            else -> dimAndCalmColor(color, satScale = 0.56f, valScale = 0.52f)
         }
     }
 
-    private fun desaturateColor(color: Int, satScale: Float, valScale: Float): Int {
+    private fun dimAndCalmColor(color: Int, satScale: Float, valScale: Float): Int {
         val hsv = FloatArray(3)
         Color.colorToHSV(color, hsv)
         hsv[1] = (hsv[1] * satScale).coerceIn(0f, 1f)

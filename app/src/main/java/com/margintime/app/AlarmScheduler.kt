@@ -10,12 +10,14 @@ object AlarmScheduler {
     const val ACTION_TRIGGER_ALARM = "com.margintime.app.ACTION_TRIGGER_ALARM"
 
     const val EXTRA_EVENT_ID = "extra_event_id"
+    const val EXTRA_EVENT_UID = "extra_event_uid"
     const val EXTRA_EVENT_TITLE = "extra_event_title"
     const val EXTRA_EVENT_DESC = "extra_event_desc"
     const val EXTRA_EVENT_START = "extra_event_start"
     const val EXTRA_EVENT_END = "extra_event_end"
     const val EXTRA_IS_SNOOZE = "extra_is_snooze"
-    const val EXTRA_REPLAY_REMAINING = "extra_replay_remaining"
+    const val EXTRA_ORIGINAL_ALARM_MILLIS = "extra_original_alarm_millis"
+    const val EXTRA_REPLAY_INDEX = "extra_replay_index"
     const val EXTRA_IS_TEST = "extra_is_test"
 
     private const val REQUEST_CODE_EVENT_ALARM = 1001
@@ -33,26 +35,27 @@ object AlarmScheduler {
             return null
         }
 
-        val settings = MarginPrefs.getSettings(context)
-        val replayCount = if (settings.replayEnabled) settings.replayMaxCount else 0
-
         scheduleExactAlarmClock(
             context = context,
             triggerAtMillis = nextEvent.startMillis,
             requestCode = REQUEST_CODE_EVENT_ALARM,
             eventId = nextEvent.id,
+            eventUid = nextEvent.uid,
             title = nextEvent.title,
             description = nextEvent.description,
             startMillis = nextEvent.startMillis,
             endMillis = nextEvent.endMillis,
             isSnooze = false,
-            replayRemaining = replayCount
+            originalAlarmMillis = nextEvent.startMillis,
+            replayIndex = 0
         )
         return nextEvent
     }
 
     fun scheduleSnooze(
         context: Context,
+        eventId: Long = -1L,
+        eventUid: String = "",
         title: String,
         description: String,
         eventStartMillis: Long,
@@ -64,40 +67,64 @@ object AlarmScheduler {
             context = context,
             triggerAtMillis = triggerAtMillis,
             requestCode = REQUEST_CODE_SNOOZE_ALARM,
-            eventId = -1L,
+            eventId = eventId,
+            eventUid = eventUid,
             title = title,
             description = description,
             startMillis = eventStartMillis,
             endMillis = eventEndMillis,
             isSnooze = true,
-            replayRemaining = 0
+            originalAlarmMillis = triggerAtMillis,
+            replayIndex = 0
         )
         return triggerAtMillis
     }
 
-    fun scheduleReplay(
+    /**
+     * Menjadwalkan Alarm Replay dengan acuan WAKTU ALARM JADWAL AWAL (originalAlarmMillis),
+     * bukan berantai dari replay sebelumnya!
+     * Contoh: Replay 1 = 2 menit, Replay 2 = 5 menit -> berbunyi di menit ke-2 dan ke-5
+     * sejak originalAlarmMillis.
+     */
+    fun scheduleNextReplayFromOriginal(
         context: Context,
+        eventId: Long,
+        eventUid: String,
         title: String,
         description: String,
         eventStartMillis: Long,
         eventEndMillis: Long,
-        intervalMinutes: Int,
-        remainingCount: Int
-    ) {
-        if (remainingCount <= 0) return
-        val triggerAtMillis = System.currentTimeMillis() + intervalMinutes.coerceIn(1, 30) * 60_000L
-        scheduleExactAlarmClock(
-            context = context,
-            triggerAtMillis = triggerAtMillis,
-            requestCode = REQUEST_CODE_REPLAY_ALARM,
-            eventId = -2L,
-            title = title,
-            description = description,
-            startMillis = eventStartMillis,
-            endMillis = eventEndMillis,
-            isSnooze = false,
-            replayRemaining = remainingCount
-        )
+        originalAlarmMillis: Long,
+        nextReplayIndex: Int
+    ): Boolean {
+        val settings = MarginPrefs.getSettings(context)
+        if (!settings.replayEnabled || settings.replayOffsetsSec.isEmpty()) return false
+
+        val now = System.currentTimeMillis()
+        val baseMillis = if (originalAlarmMillis > 0L) originalAlarmMillis else now
+
+        for (idx in nextReplayIndex until settings.replayOffsetsSec.size) {
+            val offsetSec = settings.replayOffsetsSec[idx].coerceAtLeast(5)
+            val targetMillis = baseMillis + offsetSec * 1000L
+            if (targetMillis > now + 2_000L) {
+                scheduleExactAlarmClock(
+                    context = context,
+                    triggerAtMillis = targetMillis,
+                    requestCode = REQUEST_CODE_REPLAY_ALARM,
+                    eventId = eventId,
+                    eventUid = eventUid,
+                    title = title,
+                    description = description,
+                    startMillis = eventStartMillis,
+                    endMillis = eventEndMillis,
+                    isSnooze = false,
+                    originalAlarmMillis = baseMillis,
+                    replayIndex = idx + 1
+                )
+                return true
+            }
+        }
+        return false
     }
 
     fun cancelEventAlarm(context: Context) {
@@ -122,12 +149,14 @@ object AlarmScheduler {
         triggerAtMillis: Long,
         requestCode: Int,
         eventId: Long,
+        eventUid: String,
         title: String,
         description: String,
         startMillis: Long,
         endMillis: Long,
         isSnooze: Boolean,
-        replayRemaining: Int
+        originalAlarmMillis: Long,
+        replayIndex: Int
     ) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
 
@@ -135,7 +164,7 @@ object AlarmScheduler {
             context,
             REQUEST_CODE_SHOW_INTENT,
             Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_SINGLE_TOP
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -143,12 +172,14 @@ object AlarmScheduler {
         val alarmIntent = Intent(context, AlarmReceiver::class.java).apply {
             action = ACTION_TRIGGER_ALARM
             putExtra(EXTRA_EVENT_ID, eventId)
+            putExtra(EXTRA_EVENT_UID, eventUid)
             putExtra(EXTRA_EVENT_TITLE, title)
             putExtra(EXTRA_EVENT_DESC, description)
             putExtra(EXTRA_EVENT_START, startMillis)
             putExtra(EXTRA_EVENT_END, endMillis)
             putExtra(EXTRA_IS_SNOOZE, isSnooze)
-            putExtra(EXTRA_REPLAY_REMAINING, replayRemaining)
+            putExtra(EXTRA_ORIGINAL_ALARM_MILLIS, originalAlarmMillis)
+            putExtra(EXTRA_REPLAY_INDEX, replayIndex)
         }
 
         val operationIntent = PendingIntent.getBroadcast(

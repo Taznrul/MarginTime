@@ -46,8 +46,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal|top"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
                     android:background="@drawable/bg_pill"
+                    android:elevation="6dp"
                     android:paddingStart="12dp"
                     android:paddingTop="4dp"
                     android:paddingEnd="12dp"
@@ -88,9 +89,9 @@
                     android:clipToPadding="false"
                     android:overScrollMode="never"
                     android:paddingStart="10dp"
-                    android:paddingTop="96dp"
+                    android:paddingTop="124dp"
                     android:paddingEnd="10dp"
-                    android:paddingBottom="96dp" />
+                    android:paddingBottom="124dp" />
 
                 <TextView
                     android:id="@+id/tvHomeEmpty"
@@ -262,7 +263,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:fontFeatureSettings="tnum"
-            android:text="v2.1.1"
+            android:text="v2.2.1"
             android:textColor="@color/accent_gold"
             android:textSize="13sp"
             android:textStyle="bold" />

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060A13" />
-  <title>MarginTime v2.1 — Interactive Preview</title>
+  <title>MarginTime v2.2 — Interactive Preview</title>
   <style>
     :root {
       color-scheme: dark;
@@ -41,7 +41,7 @@
       --danger-red: #ef4444;
       --snooze-red: #ff2e4c;
 
-      /* 5 Aturan Motion Premium */
+      /* 5 Aturan Motion Premium (<= 400ms) */
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
       --ease-in: cubic-bezier(0.4, 0, 1, 1);
       --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -92,7 +92,7 @@
       position: relative;
       width: 100%;
       max-width: 396px;
-      height: min(824px, 84vh);
+      height: min(828px, 85vh);
       min-height: 640px;
       background: var(--bg-primary);
       border-radius: 36px;
@@ -112,7 +112,8 @@
       background:
         radial-gradient(circle at 50% 24%, rgba(14, 24, 46, 0.92) 0%, rgba(14, 24, 46, 0.35) 48%, rgba(4, 7, 14, 0) 76%),
         radial-gradient(circle at 50% 50%, rgba(6, 10, 19, 0) 50%, rgba(4, 7, 14, 0.7) 100%);
-      transition: transform 280ms var(--ease-out);
+      transition: transform 270ms var(--ease-out);
+      will-change: transform;
       z-index: 0;
     }
     .grain-layer {
@@ -210,7 +211,7 @@
     }
     .phone-stage.blurred { filter: blur(8px); pointer-events: none; }
 
-    /* Single-sheet Horizontal Sliding Canvas */
+    /* Single-sheet Horizontal Sliding Canvas (GPU Composited 60 FPS) */
     .canvas-viewport {
       position: relative;
       flex: 1;
@@ -222,6 +223,7 @@
       width: 300%;
       height: 100%;
       transition: transform 270ms var(--ease-out);
+      will-change: transform;
     }
     .main-page {
       width: 33.3333%;
@@ -232,9 +234,7 @@
       position: relative;
     }
 
-    /* Anti-Clip Dual-Layer Bottom Aurora Nav:
-       1) Tall 196px pointer-events:none Glow Canvas (fades to 0% alpha well before top edge!)
-       2) Compact 108px interactive Card Canvas on top */
+    /* Anti-Clip Dual-Layer Bottom Aurora Nav */
     .aurora-glow-canvas {
       position: absolute;
       left: 0;
@@ -257,19 +257,41 @@
     }
 
     /* Auto-Hide Scrollbar Global */
-    .opts-scroll, .picker-list {
+    .opts-scroll, .wheel-scroll {
       scrollbar-width: thin;
       scrollbar-color: transparent transparent;
       overscroll-behavior: contain;
     }
-    .opts-scroll.is-scrolling, .picker-list.is-scrolling {
+    .opts-scroll.is-scrolling {
       scrollbar-color: rgba(79, 140, 255, 0.45) transparent;
     }
-    .opts-scroll::-webkit-scrollbar, .picker-list::-webkit-scrollbar { width: 4px; }
-    .opts-scroll::-webkit-scrollbar-thumb, .picker-list::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
-    .opts-scroll.is-scrolling::-webkit-scrollbar-thumb, .picker-list.is-scrolling::-webkit-scrollbar-thumb { background: rgba(79, 140, 255, 0.5); }
+    .opts-scroll::-webkit-scrollbar { width: 4px; }
+    .opts-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+    .opts-scroll.is-scrolling::-webkit-scrollbar-thumb { background: rgba(79, 140, 255, 0.5); }
+    .wheel-scroll::-webkit-scrollbar { display: none; }
 
-    /* ================= HOME PAGE (Overlapping Layer Stack) ================= */
+    /* ================= STRICT TOP-FADE SCROLL BOUNDARY (v2.2 GLOBAL) ================= */
+    .scroll-fade-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .scroll-fade-wrap::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 26px;
+      background: linear-gradient(180deg, #060a13 0%, rgba(6, 10, 19, 0.74) 48%, rgba(6, 10, 19, 0) 100%);
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    /* ================= HOME PAGE (Progressive Overlap + 6-Layer Blur + Interactive Pull) ================= */
     .home-led-top {
       height: 76px;
       background: linear-gradient(180deg, rgba(245, 184, 65, 0.28) 0%, rgba(245, 184, 65, 0.08) 48%, rgba(6, 10, 19, 0) 100%);
@@ -281,21 +303,44 @@
       position: relative;
       flex-shrink: 0;
       cursor: ns-resize;
+      z-index: 12;
+      touch-action: none;
     }
     .refresh-pill {
       position: absolute;
-      top: 10px;
+      top: 8px;
       padding: 4px 12px;
       border-radius: 999px;
       background: rgba(13, 21, 38, 0.94);
-      border: 1px solid rgba(245, 184, 65, 0.45);
+      border: 1px solid rgba(245, 184, 65, 0.48);
       color: var(--accent-gold);
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      display: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px) scale(0.92);
+      transition: opacity 180ms var(--ease-out), transform 200ms var(--ease-out);
+      z-index: 25;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
     }
-    .refresh-pill.visible { display: inline-flex; align-items: center; gap: 4px; }
+    .refresh-pill.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .refresh-pill.dragging {
+      transition: none;
+    }
+    .refresh-icon {
+      display: inline-block;
+      font-size: 13px;
+      line-height: 1;
+      will-change: transform;
+    }
 
     .date-header {
       font-size: 14px;
@@ -309,7 +354,7 @@
       overflow-y: auto;
       overflow-x: visible;
       scroll-snap-type: y mandatory;
-      padding: 96px 18px 110px;
+      padding: 126px 18px 136px;
       display: flex;
       flex-direction: column;
       scrollbar-width: none;
@@ -317,10 +362,10 @@
     }
     .home-stack::-webkit-scrollbar { display: none; }
 
-    /* Overlapping Payment Card Stack + Dynamic Height + Progressive Blur */
+    /* Progressive Overlapping Payment Card Stack + Dynamic Height + Smooth Vivid/Dim Crossfade */
     .sched-card {
       position: relative;
-      min-height: 164px;
+      min-height: 158px;
       height: auto;
       padding: 18px 18px 22px;
       scroll-snap-align: center;
@@ -328,11 +373,11 @@
       overflow: hidden;
       cursor: pointer;
       border-radius: 20px;
-      transition: transform 220ms var(--ease-out), opacity 220ms var(--ease-out), filter 220ms var(--ease-out), box-shadow 240ms var(--ease-out);
+      transition: box-shadow 220ms var(--ease-out);
       will-change: transform, filter, opacity;
     }
     .sched-card + .sched-card {
-      margin-top: -54px; /* True overlapping layer stack! */
+      margin-top: -54px; /* Base Layer 2 tuck; Layers 3..6+ tuck progressively deeper in JS! */
     }
     .sched-card.reveal-once {
       animation: cardRevealOnce 240ms var(--ease-out) both;
@@ -341,12 +386,23 @@
       from { opacity: 0; transform: translateY(12px) scale(0.94); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
+    /* Solid Dimmed Background Layer for UPCOMING cards (fades out cleanly at Layer 1 center) */
+    .card-dim-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      will-change: opacity;
+    }
     .sched-card.glass-3d::before {
       content: "";
       position: absolute;
       inset: 0;
       background: linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0.28) 100%);
       pointer-events: none;
+      z-index: 1;
     }
     .sched-card.glass-3d::after {
       content: "";
@@ -355,6 +411,7 @@
       transform: skewX(-18deg);
       background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.03), transparent);
       pointer-events: none;
+      z-index: 1;
     }
     .card-box-time {
       position: absolute;
@@ -371,13 +428,13 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      z-index: 2;
+      z-index: 3;
     }
     .card-box-dur { font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
     .card-box-sub { font-size: 10px; font-weight: 600; opacity: 0.88; }
     .card-title {
       position: relative;
-      z-index: 2;
+      z-index: 3;
       font-weight: 600;
       line-height: 1.24;
       padding-right: 96px;
@@ -386,13 +443,23 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    /* v2.2 Schedule Time Range (09:00-09:45) — larger & clearer than description */
+    .card-time-range {
+      position: relative;
+      z-index: 3;
+      margin-top: 5px;
+      padding-right: 96px;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      opacity: 0.94;
+    }
     .card-desc {
       position: relative;
-      z-index: 2;
-      margin-top: 12px;
+      z-index: 3;
+      margin-top: 9px;
       line-height: 1.48;
-      opacity: 0.88;
-      /* No line clamp so long descriptions expand card height cleanly without clipping! */
+      opacity: 0.86;
     }
 
     .home-bottom-info {
@@ -450,12 +517,12 @@
 
     /* ================= SHARED: 7 RULES "GARIS DIKIT, PANEL LEGA" ================= */
     .cust-header-blue {
-      height: 60px;
+      height: 54px;
       background: linear-gradient(180deg, rgba(43, 89, 195, 0.34) 0%, rgba(43, 89, 195, 0.1) 50%, rgba(6, 10, 19, 0) 100%);
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding-bottom: 8px;
+      padding-bottom: 6px;
       font-size: 13.5px;
       font-weight: 600;
       flex-shrink: 0;
@@ -464,14 +531,14 @@
     .opts-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 6px 16px 32px;
+      padding: 18px 16px 40px;
       display: flex;
       flex-direction: column;
-      gap: 24px; /* Rule #1: 24px generous spacing between option groups */
+      gap: 24px;
     }
 
     .opt-group {
-      background: var(--bg-surface); /* Rule #2: #0D1526 borderless surface step */
+      background: var(--bg-surface);
       border-radius: 16px;
       padding: 16px;
       animation: staggerIn 240ms var(--ease-out) both;
@@ -495,49 +562,104 @@
     }
     .hairline-div {
       height: 1px;
-      background: var(--hairline); /* Rule #4: 7% ultra-thin */
+      background: var(--hairline);
       margin: 10px 0;
     }
     .inset-div {
       height: 1px;
       background: var(--hairline);
-      margin: 4px 0 4px 44px; /* Rule #5: Inset divider aligned to text past leading icon */
+      margin: 4px 0 4px 44px;
     }
 
-    /* Customize CARD Sticky Area (More Breathing Space!) */
-    .picker-list {
-      margin: 4px 16px 10px;
-      height: 98px;
+    /* ================= v2.2 CENTER-LOCKED 5-ROW WHEEL PICKER ================= */
+    .wheel-picker-frame {
+      position: relative;
+      margin: 2px 16px 10px;
+      height: 150px; /* Exact 5 rows x 30px */
       background: var(--bg-surface);
       border-radius: 14px;
-      padding: 6px;
-      overflow-y: auto;
+      overflow: hidden;
       flex-shrink: 0;
     }
-    .picker-row {
-      width: 100%;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-secondary);
+    .wheel-center-band {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 60px; /* Row 3 exact center! */
+      height: 30px;
+      border-radius: 9px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-blue);
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      text-align: left;
-      cursor: pointer;
+      padding-left: 10px;
+      pointer-events: none;
+      z-index: 2;
     }
-    .picker-row.selected {
-      background: var(--bg-elevated);
-      border-color: var(--accent-blue); /* Rule #7: border ONLY on selected */
+    .wheel-fixed-arrow {
+      color: var(--accent-gold);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .wheel-fade-top, .wheel-fade-bot {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 26px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .wheel-fade-top {
+      top: 0;
+      background: linear-gradient(180deg, #0d1526 0%, rgba(13, 21, 38, 0) 100%);
+    }
+    .wheel-fade-bot {
+      bottom: 0;
+      background: linear-gradient(0deg, #0d1526 0%, rgba(13, 21, 38, 0) 100%);
+    }
+    .wheel-scroll {
+      position: relative;
+      z-index: 3;
+      height: 100%;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      padding: 60px 10px; /* Exact 2-row top & bottom padding so 1st & last snap to Row 3! */
+    }
+    .wheel-row {
+      height: 30px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      padding-left: 24px;
+      padding-right: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: left;
+      scroll-snap-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+    .wheel-row.near {
+      color: var(--text-secondary);
+      opacity: 0.84;
+    }
+    .wheel-row.centered {
       color: var(--text-primary);
-      font-weight: 600;
+      font-weight: 700;
+      opacity: 1;
     }
 
+    /* Live Preview Card Container with Consistent Gap Above Save */
     .card-preview-wrap {
-      padding: 0 16px 10px;
-      max-height: 204px;
+      padding: 0 16px;
+      margin-bottom: 12px;
+      max-height: 176px;
       overflow-y: auto;
       flex-shrink: 0;
       scrollbar-width: none;
@@ -546,7 +668,7 @@
 
     /* 10% Accent Warm Amber Gold Save Button */
     .btn-save-gold {
-      height: 44px;
+      height: 42px;
       border: none;
       border-radius: 12px;
       background: var(--accent-gold);
@@ -597,7 +719,6 @@
       background: linear-gradient(135deg, var(--royal-blue), var(--steel-blue));
       border: 1px solid rgba(79, 140, 255, 0.5);
       pointer-events: none;
-      /* Elastic stretch-and-catch-up: moving right -> right leads (165ms), left trails (220ms + 55ms delay)! */
     }
     .glide-toggle.green .glide-pill {
       background: linear-gradient(135deg, var(--accent-green), var(--accent-green-dark));
@@ -673,7 +794,6 @@
 
     input[type="range"] { width: 100%; accent-color: var(--accent-gold); margin-top: 6px; cursor: pointer; }
 
-    /* Focus-only border inputs (Rule #7) */
     input[type="text"], input[type="url"], input[type="number"] {
       width: 100%;
       padding: 11px 14px;
@@ -690,14 +810,13 @@
       background: #172747;
     }
 
-    /* Hide/Show Smooth Collapse for COLOUR vs GRADIENT */
     .mode-block {
       margin-top: 12px;
       animation: staggerIn 220ms var(--ease-out) both;
     }
     .mode-block.hidden { display: none; }
 
-    /* 3x3 PlayStation-Style D-Pad (100% symmetrical, never clips "Manual" or ▷) */
+    /* 3x3 PlayStation-Style D-Pad */
     .pos-manual-row {
       display: flex;
       align-items: center;
@@ -846,36 +965,28 @@
       font-weight: 600;
     }
 
-    /* Bezel Preview Box (< 1/2 HP) */
+    /* Bezel Preview Box (< 1/2 HP) — Save button is strictly OUTSIDE & BELOW! */
     .bezel-wrap {
       position: relative;
-      height: 184px;
+      height: 156px;
       flex-shrink: 0;
       display: flex;
       justify-content: center;
       align-items: center;
     }
     .bezel-canvas { width: 100%; height: 100%; }
-    .bezel-save-btn {
-      position: absolute;
-      bottom: 6px;
-      left: 50%;
-      transform: translateX(-50%);
-      height: 38px;
-      padding: 0 28px;
-    }
 
     /* ================= CUSTOMIZE ALARM 9:16 VERTICAL PHONE MOCKUP ================= */
     .alarm-mockup-916 {
       position: relative;
-      width: 198px;
-      height: 352px; /* Exact 9:16 vertical phone ratio! */
+      height: clamp(232px, 34vh, 286px);
+      aspect-ratio: 9 / 16; /* Exact 9:16 vertical phone ratio! */
       margin: 0 auto;
       background: var(--bg-alarm);
       border: 3px solid var(--steel-blue);
-      border-radius: 26px;
+      border-radius: 24px;
       overflow: hidden;
-      padding: 14px 12px 12px;
+      padding: 10px 10px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -883,14 +994,15 @@
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
     }
     .mock-notch {
-      width: 44px;
-      height: 6px;
+      width: 38px;
+      height: 5px;
       border-radius: 999px;
       background: var(--bg-elevated);
-      margin-bottom: 12px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
     }
 
-    /* Hold-to-Confirm 2s Button (Shared by 9:16 Preview & Full-Screen Alarm) */
+    /* ================= v2.2 HOLD-TO-CONFIRM 2s (DUAL-PASS CONTRAST TEXT) ================= */
     .hold-start-btn {
       position: relative;
       width: 100%;
@@ -900,15 +1012,12 @@
       background: linear-gradient(135deg, #0d2b22, #0a1d19);
       overflow: hidden;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-primary);
+      display: block;
       transition: transform 140ms var(--ease-out), border-color 160ms var(--ease-out);
       touch-action: none;
+      flex-shrink: 0;
     }
-    .hold-start-btn.compact { height: 36px; border-radius: 10px; }
+    .hold-start-btn.compact { height: 32px; border-radius: 10px; }
     .hold-start-btn.holding { transform: scale(0.96); border-color: #4ade80; }
     .hold-fill {
       position: absolute;
@@ -916,32 +1025,110 @@
       width: 0%;
       background: linear-gradient(90deg, #16a34a, #22c55e, #4ade80);
       pointer-events: none;
+      z-index: 1;
     }
-    .hold-label-wrap { position: relative; z-index: 2; text-align: center; pointer-events: none; }
-    .hold-main { font-size: 15px; font-weight: 600; }
-    .hold-sub { font-size: 11px; color: #86efac; margin-top: 1px; }
-    .hold-start-btn.compact .hold-main { font-size: 11px; }
-    .hold-start-btn.filled-half .hold-label-wrap { color: #05190d; }
-    .hold-start-btn.filled-half .hold-sub { color: rgba(5, 25, 13, 0.78); }
+    .hold-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+    .hold-layer-base {
+      z-index: 2;
+      color: var(--text-primary);
+    }
+    .hold-layer-base .hold-sub { color: #86efac; }
+    .hold-layer-inv {
+      z-index: 3;
+      color: #05190d;
+      clip-path: inset(0 100% 0 0);
+    }
+    .hold-layer-inv .hold-sub { color: rgba(5, 25, 13, 0.85); }
+    .hold-main { font-size: 15px; font-weight: 700; line-height: 1.15; }
+    .hold-sub { font-size: 11px; font-weight: 600; margin-top: 2px; line-height: 1.1; }
+    .hold-start-btn.compact .hold-main { font-size: 10px; }
 
     .snooze-track-canvas {
       width: 100%;
       display: block;
       cursor: grab;
       touch-action: none;
+      flex-shrink: 0;
+    }
+
+    /* ================= v2.2 ALARM SCHEDULE CARD ================= */
+    .alarm-card-wrap {
+      width: 100%;
+      position: relative;
+      transform-origin: bottom right;
+      transition: transform 200ms var(--ease-out);
+    }
+    .alarm-card-wrap .sched-card {
+      min-height: 0;
+      padding: 14px 14px 16px;
+      cursor: default;
+      scroll-snap-align: none;
+    }
+    .alarm-card-wrap.compact .sched-card {
+      padding: 8px 9px 10px;
+      border-radius: 12px !important;
+    }
+    .alarm-card-wrap.compact .card-box-time {
+      top: 7px;
+      right: 7px;
+      width: 48px;
+      min-height: 26px;
+      padding: 3px 3px;
+      border-radius: 6px;
+    }
+    .alarm-card-wrap.compact .card-box-dur { font-size: 7.5px; gap: 2px; }
+    .alarm-card-wrap.compact .card-box-dur svg { width: 8px; height: 8px; }
+    .alarm-card-wrap.compact .card-box-sub { font-size: 6.5px; }
+    .alarm-card-wrap.compact .card-title { font-size: 10.5px !important; padding-right: 52px; }
+    .alarm-card-wrap.compact .card-time-range { font-size: 8.5px; margin-top: 2px; padding-right: 52px; }
+    .alarm-card-wrap.compact .card-desc { font-size: 8px !important; margin-top: 4px; line-height: 1.35; }
+    .alarm-desc-clamped {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .alarm-expand-btn {
+      position: relative;
+      z-index: 4;
+      margin-top: 8px;
+      margin-left: auto;
+      display: block;
+      padding: 3px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 184, 65, 0.52);
+      background: rgba(6, 10, 19, 0.72);
+      color: var(--accent-gold);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .alarm-card-wrap.compact .alarm-expand-btn {
+      margin-top: 4px;
+      padding: 1px 7px;
+      font-size: 8px;
     }
 
     /* ================= SETTINGS: HAPTIC SQUISH (<= 360ms, NO LIGHTNING) ================= */
     .squish-wrap {
       position: relative;
-      height: 116px;
+      height: 114px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       margin-top: 6px;
-      margin-bottom: 18px; /* Clean spacious gap replacing deleted lightning bolt! */
+      margin-bottom: 8px;
     }
     .squish-glow {
       position: absolute;
@@ -1010,6 +1197,149 @@
       letter-spacing: 0.14em;
     }
 
+    /* ================= v2.2 ALARM REPLAY DRAG & DROP TABLE + INFO ⓘ ================= */
+    .info-circle-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(79, 140, 255, 0.55);
+      background: var(--bg-elevated);
+      color: var(--accent-blue);
+      font-family: Georgia, serif;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .info-popover-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 66;
+      display: none;
+    }
+    .info-popover-backdrop.open { display: block; }
+    .info-popover-box {
+      position: absolute;
+      width: 278px;
+      background: var(--bg-elevated);
+      border: 1px solid rgba(79, 140, 255, 0.42);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.72);
+      transform-origin: top left;
+      animation: popOrigin 210ms var(--ease-out) both;
+    }
+    @keyframes popOrigin {
+      from { opacity: 0; transform: scale(0.88); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .replay-table {
+      display: flex;
+      flex-direction: column;
+      margin: 6px 0 12px;
+      transition: opacity 180ms var(--ease-out);
+    }
+    .replay-table.dimmed { opacity: 0.55; }
+    .replay-row {
+      display: flex;
+      align-items: center;
+      padding: 8px 4px;
+      border-top: 1px solid var(--hairline);
+      background: transparent;
+      border-radius: 10px;
+      transition: background-color 140ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .replay-row:first-child { border-top: none; }
+    .replay-row.dragging-row {
+      background: var(--steel-blue);
+      transform: scale(1.02);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      position: relative;
+      z-index: 5;
+    }
+    .replay-num {
+      width: 68px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      flex-shrink: 0;
+    }
+    .replay-drag {
+      width: 34px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 18px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+    .replay-drag:active { cursor: grabbing; color: var(--text-primary); }
+    .replay-time {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .replay-del {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--danger-calm);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Minute/Second Stepper Modal Controls */
+    .ms-picker-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .ms-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .ms-col-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+    .ms-arrow-btn {
+      width: 100%;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-surface);
+      color: var(--accent-gold);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ms-num-input {
+      text-align: center;
+      font-size: 18px !important;
+      font-weight: 700;
+      padding: 8px 6px !important;
+    }
+
     /* Leading Badge + Inset Row (Fullscreen Apps & 6 Permissions) */
     .icon-list-row {
       display: flex;
@@ -1039,7 +1369,7 @@
       text-align: left;
     }
 
-    /* Clean Calm Reset Row (Modern Native Surface, Calm Red Text) */
+    /* Clean Calm Reset Row */
     .clean-action-row {
       width: 100%;
       border: none;
@@ -1108,7 +1438,7 @@
       display: none;
       flex-direction: column;
       align-items: center;
-      padding: 44px 22px 28px;
+      padding: 42px 22px 28px;
       overflow: hidden;
     }
     .alarm-fullscreen.open { display: flex; }
@@ -1124,7 +1454,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 180ms var(--ease-out);
-      z-index: 6;
+      z-index: 12;
     }
     .alarm-top-overlay.visible { opacity: 1; }
     .alarm-top-overlay.red {
@@ -1132,38 +1462,6 @@
     }
     .alarm-top-overlay.green {
       background: linear-gradient(180deg, rgba(5, 150, 105, 0.92) 0%, rgba(4, 120, 87, 0.65) 54%, rgba(5, 8, 16, 0) 100%);
-    }
-
-    .alarm-desc-box {
-      width: 100%;
-      margin-top: 14px;
-      background: var(--bg-surface);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 12px 14px;
-      text-align: left;
-      transform-origin: bottom right;
-      transition: transform 200ms var(--ease-out);
-    }
-    .alarm-desc-text { font-size: 13px; color: var(--text-secondary); line-height: 1.48; }
-    .alarm-desc-text.clamped {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .alarm-expand-btn {
-      margin-top: 8px;
-      margin-left: auto;
-      display: block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--hairline-strong);
-      background: var(--bg-elevated);
-      color: var(--accent-gold);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
     }
 
     /* ================= INTERACTIVE SPOTLIGHT WALKTHROUGH OVERLAY ================= */
@@ -1180,7 +1478,7 @@
       border-radius: 14px;
       border: 2px solid var(--accent-gold);
       box-shadow: 0 0 0 9999px rgba(4, 7, 14, 0.78), 0 0 0 6px rgba(245, 184, 65, 0.25);
-      pointer-events: none; /* Clicks pass directly through to real element underneath! */
+      pointer-events: none;
       transition: top 230ms var(--ease-out), left 230ms var(--ease-out), width 230ms var(--ease-out), height 230ms var(--ease-out);
     }
     .spotlight-skip {
@@ -1211,22 +1509,9 @@
       box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72);
       animation: staggerIn 220ms var(--ease-out) both;
     }
-    .spotlight-step-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent-gold);
-      margin-bottom: 4px;
-    }
-    .spotlight-msg {
-      font-size: 13px;
-      color: var(--text-primary);
-      line-height: 1.45;
-    }
-    .spotlight-actions {
-      margin-top: 12px;
-      display: flex;
-      justify-content: flex-end;
-    }
+    .spotlight-step-tag { font-size: 11px; font-weight: 700; color: var(--accent-gold); margin-bottom: 4px; }
+    .spotlight-msg { font-size: 13px; color: var(--text-primary); line-height: 1.45; }
+    .spotlight-actions { margin-top: 12px; display: flex; justify-content: flex-end; }
 
     /* ================= MODALS & TOAST ================= */
     .modal-backdrop {
@@ -1311,7 +1596,6 @@
       color: var(--accent-gold-light);
     }
 
-    /* Reduced Motion Accessibility Support */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1329,7 +1613,7 @@
 </head>
 <body>
   <header class="top-meta">
-    <h1>MarginTime v2.1 — Midnight Royal Blue</h1>
+    <h1>MarginTime v2.2 — Midnight Royal Blue</h1>
     <p>Preview Web sinkron 1:1 dengan APK Android (<code translate="no">com.margintime.app</code>)</p>
   </header>
 
@@ -1366,7 +1650,10 @@
           <!-- PAGE 1: HOME -->
           <section class="main-page" id="pageHome" aria-label="Halaman Home">
             <div class="home-led-top" id="homePullZone" title="Tarik ke bawah untuk refresh">
-              <button class="refresh-pill pressable" id="homeRefreshBadge" type="button">↻ Tarik untuk refresh</button>
+              <button class="refresh-pill pressable" id="homeRefreshBadge" type="button">
+                <span class="refresh-icon" id="homeRefreshIcon">↻</span>
+                <span id="homeRefreshText">Tarik untuk refresh</span>
+              </button>
               <div class="date-header tnum" id="homeDateHeader">Kamis - 31 DESEMBER 2026</div>
             </div>
             <div class="home-stack" id="homeStack"></div>
@@ -1394,7 +1681,7 @@
     <aside class="sidebar-drawer" id="sidebarDrawer" aria-label="Informasi MarginTime">
       <div>
         <div style="font-size:17px;font-weight:700;color:var(--text-primary);">MarginTime</div>
-        <div id="sidebarVersion" class="tnum" style="font-size:13px;font-weight:600;color:var(--accent-gold);margin-top:4px;">v2.1.1</div>
+        <div id="sidebarVersion" class="tnum" style="font-size:13px;font-weight:600;color:var(--accent-gold);margin-top:4px;">v2.2.1</div>
       </div>
       <div class="hairline-div" style="margin:2px 0;"></div>
       <div>
@@ -1408,7 +1695,7 @@
       </div>
     </aside>
 
-    <!-- Full-Screen Isolated Alarm Simulator -->
+    <!-- Full-Screen Isolated Alarm Simulator (v2.2 Alarm Schedule Card + Dual-Pass Hold 2d) -->
     <section class="alarm-fullscreen" id="alarmFullscreen" aria-label="Layar Alarm Penuh">
       <div class="alarm-top-overlay green" id="alarmFsHoldGreen">
         <div id="alarmFsHoldText" style="margin-top:16px;font-size:18px;font-weight:700;color:#fff;line-height:1.35;"></div>
@@ -1418,26 +1705,28 @@
         <div id="alarmFsWarningText" style="margin-top:12px;font-size:18px;font-weight:700;color:#fff;line-height:1.35;"></div>
       </div>
       <div id="alarmFsTopGroup" style="text-align:center;transition:opacity 180ms var(--ease-out);">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>
         </svg>
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:var(--accent-gold);margin-top:10px;">JADWAL DIMULAI</div>
-        <div id="alarmFsTime" class="tnum" style="font-size:15px;font-weight:600;color:var(--text-secondary);margin-top:4px;">09:00 - 10:30</div>
-        <div id="alarmFsMotivation" style="font-size:13px;color:var(--accent-green);margin-top:8px;"></div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:var(--accent-gold);margin-top:8px;">JADWAL DIMULAI</div>
+        <div id="alarmFsTime" class="tnum" style="font-size:15px;font-weight:600;color:var(--text-secondary);margin-top:3px;">09:00 - 10:30</div>
+        <div id="alarmFsMotivation" style="font-size:13px;color:var(--accent-green);margin-top:6px;"></div>
       </div>
-      <div style="flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
-        <div id="alarmFsTitle" style="font-size:26px;font-weight:700;line-height:1.2;">🟣 Deep Work Kotlin</div>
-        <div class="alarm-desc-box" id="alarmFsDescBox">
-          <div class="alarm-desc-text clamped" id="alarmFsDesc"></div>
-          <button class="alarm-expand-btn pressable" id="alarmFsExpandBtn" type="button" aria-label="Perluas deskripsi">▼</button>
-        </div>
+
+      <div style="flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+        <div id="alarmFsTitle" style="font-size:24px;font-weight:700;line-height:1.2;text-align:center;">🟣 Deep Work Kotlin</div>
+        <div class="alarm-card-wrap" id="alarmFsCardWrap"></div>
       </div>
 
       <button class="hold-start-btn" id="alarmFsHoldBtn" type="button">
         <span class="hold-fill" id="alarmFsHoldFill"></span>
-        <span class="hold-label-wrap">
-          <span class="hold-main" id="alarmFsHoldMain">Mulai</span>
-          <span class="hold-sub tnum" id="alarmFsHoldSub">Tahan selama 2 detik</span>
+        <span class="hold-layer hold-layer-base">
+          <span class="hold-main" id="alarmFsHoldMainBase">Mulai</span>
+          <span class="hold-sub tnum" id="alarmFsHoldSubBase">Tahan selama 2 detik</span>
+        </span>
+        <span class="hold-layer hold-layer-inv" id="alarmFsHoldInv" aria-hidden="true">
+          <span class="hold-main" id="alarmFsHoldMainInv">Mulai</span>
+          <span class="hold-sub tnum" id="alarmFsHoldSubInv">Tahan selama 2 detik</span>
         </span>
       </button>
 
@@ -1457,6 +1746,11 @@
       </div>
     </div>
 
+    <!-- Origin Info Popover (Click Anywhere Dismisses) -->
+    <div class="info-popover-backdrop" id="infoPopoverBackdrop">
+      <div class="info-popover-box" id="infoPopoverBox"></div>
+    </div>
+
     <!-- Modals -->
     <div class="modal-backdrop" id="modalBackdrop">
       <div class="modal-box" id="modalBox"></div>
@@ -1468,14 +1762,14 @@
   <!-- External Simulator Controls -->
   <section class="sim-bar" aria-label="Panel uji simulator">
     <div class="sim-bar-title">
-      <span>Panel uji simulator v2.1</span>
+      <span>Panel uji simulator v2.2</span>
       <span id="simFullscreenTag" style="color:var(--accent-blue);">Mode: Normal</span>
     </div>
     <div class="sim-grid">
       <button class="sim-btn pressable" id="simOnboarding" type="button">Ulangi Tutorial Onboarding</button>
       <button class="sim-btn pressable" id="simScheduleChange" type="button">Ubah Jadwal (Badge ↻)</button>
       <button class="sim-btn pressable" id="simFullscreen" type="button">Simulasi Fullscreen</button>
-      <button class="sim-btn pressable" id="simTestAlarm" type="button">Uji Alarm (Hold 2d + Trek)</button>
+      <button class="sim-btn pressable" id="simTestAlarm" type="button">Uji Alarm (Kartu + Hold 2d)</button>
     </div>
   </section>
 
@@ -1498,30 +1792,33 @@
           img.data[i] = lum;
           img.data[i + 1] = lum;
           img.data[i + 2] = Math.min(255, lum + 12);
-          img.data[i + 3] = v % 6; // ultra-subtle ~2% grain
+          img.data[i + 3] = v % 6;
         }
         g.putImageData(img, 0, 0);
         document.getElementById("grainLayer").style.backgroundImage = `url(${c.toDataURL()})`;
       })();
 
       // =======================================================================
-      // 2. DATA MODEL & 3-WEEK DEMO SCHEDULE
+      // 2. DATA MODEL & 3-WEEK DEMO SCHEDULE (9 Events for 6-Layer Stack Demo)
       // =======================================================================
       const SWATCHES = ["#2B59C3", "#22C55E", "#7C3AED", "#EF4444", "#F5B841", "#06B6D4", "#EC4899", "#1C3461"];
       const DEFAULT_WARNING = "Menunda sekarang hanya memindahkan beban ke nanti. Yakin mau mundur?";
       const CLOCK_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+      const CURRENT_IDX = 3;
 
       function make3WeekDemoEvents() {
         const now = Date.now();
         const H = 3600000, D = 86400000;
         return [
-          { id: "e1", title: "🔵 Evaluasi Sprint Minggu Lalu", desc: "Meninjau capaian KPI mingguan, performa overlay, dan catatan bug untuk persiapan v2.1.", start: now - 3 * D, end: now - 3 * D + H },
+          { id: "e0", title: "🔵 Evaluasi Sprint Minggu Lalu", desc: "Meninjau capaian KPI mingguan, performa overlay, dan catatan bug untuk persiapan v2.2.", start: now - 4 * D, end: now - 4 * D + H },
+          { id: "e1", title: "🟢 Persiapan Blueprint v2.2", desc: "Menyusun spesifikasi 6 paket revisi utama: Alarm Schedule Card, blur bertingkat, wheel picker 5 baris, dan tabel Replay Drag-Drop.", start: now - 1 * D, end: now - 1 * D + 45 * 60000 },
           { id: "e2", title: "🟠 Olahraga & Stretching Pagi", desc: "Pemanasan 30 menit agar stamina tetap stabil sepanjang blok kerja.", start: now - 2 * H, end: now - H },
-          { id: "e3", title: "🟣 Deep Work Kotlin & UI v2.1", desc: "Menyelesaikan sistem warna 60-30-10 Midnight Royal Blue, efek Overlapping Layer Stack pada Home, animasi Tab Pill Glide, Hold-to-Confirm 2 detik pada tombol Mulai, serta Spotlight Onboarding interaktif agar seluruh teks deskripsi panjang tampil penuh tanpa terpotong.", start: now - 18 * 60000, end: now + 42 * 60000 },
-          { id: "e4", title: "🟢 Review PR & Sync Tim", desc: "Memeriksa workflow GitHub Actions Release APK dan sinkronisasi preview GitHub Pages.", start: now + 70 * 60000, end: now + 115 * 60000 },
+          { id: "e3", title: "🟣 Deep Work Kotlin & UI v2.2", desc: "Menyelesaikan Alarm Schedule Card bergaya Customize CARD, Progressive Overlapping Stack 6 layer dengan blur nyata, 5-Row Center-Locked Wheel Picker, serta tabel Drag & Drop Alarm Replay dengan hitungan dari waktu alarm awal.", start: now - 18 * 60000, end: now + 42 * 60000 },
+          { id: "e4", title: "🟢 Review PR & Sync Tim", desc: "Memeriksa workflow GitHub Actions Release APK v2.2 dan sinkronisasi preview GitHub Pages.", start: now + 70 * 60000, end: now + 115 * 60000 },
           { id: "e5", title: "🟡 Istirahat & Makan Siang", desc: "Lepas dari layar untuk memulihkan fokus sebelum sesi sore.", start: now + 140 * 60000, end: now + 190 * 60000 },
-          { id: "e6", title: "🔴 Uji Alarm & Ketahanan Overlay", desc: "Pengujian isolasi task AlarmActivity di atas aplikasi lain, hold Mulai 2 detik, dan trek Tunda acak.", start: now + 220 * 60000, end: now + 280 * 60000 },
-          { id: "e7", title: "🔵 Riset Roadmap Minggu Depan", desc: "Merancang dukungan nada alarm per jadwal dan statistik fokus mingguan.", start: now + 4 * D, end: now + 4 * D + 90 * 60000 }
+          { id: "e6", title: "🔴 Uji Alarm & Ketahanan Overlay", desc: "Pengujian Hold Mulai 2 detik dengan gradasi hijau, Alarm Schedule Card, dan trek Tunda acak.", start: now + 220 * 60000, end: now + 280 * 60000 },
+          { id: "e7", title: "🔵 Dokumentasi Rilis & Changelog", desc: "Menyusun catatan pembaruan dan memeriksa performa navigasi 60 FPS.", start: now + 2 * D, end: now + 2 * D + H },
+          { id: "e8", title: "🟣 Riset Roadmap Minggu Depan", desc: "Merancang dukungan nada alarm berbeda untuk masing-masing jadwal.", start: now + 5 * D, end: now + 5 * D + 90 * 60000 }
         ];
       }
 
@@ -1552,24 +1849,25 @@
         borderColor: "#4F8CFF",
         textColorMode: "AUTO",
         fontSize: "NORMAL",
-        showDescription: true
+        showDescription: true,
+        showTimeRange: true
       });
 
       const state = {
-        versionName: "2.1.1",
-        mainTab: "HOME", // CUSTOMIZE | HOME | SETTINGS
-        custSub: "CARD", // CARD | PIL_MARGINBAR | ALARM
-        setSub: "PIL_MARGINBAR", // PIL_MARGINBAR | ALARM | DATA
+        versionName: "2.2.1",
+        mainTab: "HOME",
+        custSub: "CARD",
+        setSub: "PIL_MARGINBAR",
         custPilOrBar: 0,
         setPilOrBar: 0,
         dirty: false,
         needsRefreshBadge: false,
         fullscreenSim: false,
         countdownSec: 42 * 60,
-        selectedEventIdx: 2,
+        selectedEventIdx: CURRENT_IDX,
         events: make3WeekDemoEvents(),
         revealedCards: new Set(),
-        spotlightStep: 0, // 0 = off, 1..4 = active interactive onboarding!
+        spotlightStep: 0,
         cardStyles: {},
         pill: {
           position: "RIGHT", offsetX: 0, offsetY: 0, width: 56, length: 56,
@@ -1584,6 +1882,7 @@
         },
         alarm: {
           descriptionMode: "HALF",
+          titleInsideCardOnly: true, // Default ON: hide duplicate top heading
           snoozeMinutes: 5,
           warningText: DEFAULT_WARNING,
           holdStartText: "",
@@ -1592,7 +1891,6 @@
         settings: {
           pilEnabled: true,
           marginBarEnabled: true,
-          // Locked system defaults preserved internally
           pilAutoHideFullscreen: false,
           pilHideOnKeyboard: false,
           pilShowOnLockScreen: true,
@@ -1617,8 +1915,7 @@
           vibrateOnSnoozeFinish: true,
           alarmDurationSec: 60,
           replayEnabled: false,
-          replayIntervalMin: 3,
-          replayMaxCount: 2,
+          replayOffsetsSec: [120, 300], // Seconds from initial schedule alarm time
           ringtoneLabel: "Default Perangkat",
           volumeFadeIn: true,
           bypassDnd: false,
@@ -1649,8 +1946,7 @@
         return `rgba(${r},${g},${b},${a})`;
       }
 
-      // Reduce HSV saturation by ~32% (within 20%-40% spec), 100% opaque for UPCOMING cards
-      function desaturateHex(hex, satScale = 0.68, valScale = 0.88) {
+      function desaturateHex(hex, satScale = 0.54, valScale = 0.50) {
         let { r, g, b } = hexToRgb(hex);
         r /= 255; g /= 255; b /= 255;
         const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -1682,11 +1978,12 @@
         const { r, g, b } = hexToRgb(hex);
         if (status === "PAST") {
           const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-          const gray = Math.max(42, Math.min(98, Math.round(42 + lum * 0.22)));
+          const gray = Math.max(40, Math.min(94, Math.round(40 + lum * 0.22)));
           return `rgb(${gray},${gray + 2},${gray + 6})`;
         }
-        if (status === "UPCOMING") {
-          return desaturateHex(hex, 0.68, 0.88);
+        if (status === "UPCOMING_DIM") {
+          // v2.2: Darker & calmer solid color for upcoming cards outside Layer 1
+          return desaturateHex(hex, 0.54, 0.50);
         }
         return hex;
       }
@@ -1698,12 +1995,30 @@
         return `${days[d.getDay()]} - ${String(d.getDate()).padStart(2, "0")} ${months[d.getMonth()]} ${d.getFullYear()}`;
       }
 
+      function formatTimeHHMM(ms) {
+        const d = new Date(ms);
+        return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      }
+
+      function formatCompactTimeRange(s, e) {
+        return `${formatTimeHHMM(s)}-${formatTimeHHMM(e)}`;
+      }
+
       function formatDur(s, e) {
         const m = Math.max(1, Math.round((e - s) / 60000));
         const h = Math.floor(m / 60), rem = m % 60;
         if (h > 0 && rem > 0) return `${h}j ${rem}m`;
         if (h > 0) return `${h}j`;
         return `${m}m`;
+      }
+
+      function formatSecondsVerbose(totalSec) {
+        const sec = Math.max(1, Math.round(totalSec));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        if (m > 0 && s > 0) return `${m} menit ${s} detik`;
+        if (m > 0) return `${m} menit`;
+        return `${s} detik`;
       }
 
       let toastTimer = null;
@@ -1736,7 +2051,73 @@
         $("phoneStage").classList.remove("blurred");
       }
 
-      function showUnsavedGuard(onProceed) {
+      function openMinuteSecondModal({ title, subtitle, initialSec, minSec = 5, onConfirm }) {
+        let mins = Math.floor(Math.max(minSec, initialSec) / 60);
+        let secs = Math.max(minSec, initialSec) % 60;
+        openModal(`
+          <div style="font-size:16px;font-weight:700;color:var(--text-primary);">${title}</div>
+          ${subtitle ? `<p style="font-size:12px;color:var(--text-secondary);line-height:1.45;margin-top:6px;">${subtitle}</p>` : ""}
+          <div class="ms-picker-grid">
+            <div class="ms-col">
+              <div class="ms-col-label">Menit (Minute)</div>
+              <button type="button" class="ms-arrow-btn pressable" id="msMinUp" aria-label="Tambah menit">▲</button>
+              <input type="number" class="ms-num-input tnum" id="msMinIn" min="0" max="60" value="${mins}" />
+              <button type="button" class="ms-arrow-btn pressable" id="msMinDn" aria-label="Kurangi menit">▼</button>
+            </div>
+            <div class="ms-col">
+              <div class="ms-col-label">Detik (Second)</div>
+              <button type="button" class="ms-arrow-btn pressable" id="msSecUp" aria-label="Tambah detik">▲</button>
+              <input type="number" class="ms-num-input tnum" id="msSecIn" min="0" max="59" value="${secs}" />
+              <button type="button" class="ms-arrow-btn pressable" id="msSecDn" aria-label="Kurangi detik">▼</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
+            <button id="msCancel" type="button" class="chip-btn pressable">Batal</button>
+            <button id="msSave" type="button" class="btn-save-gold pressable" style="height:38px;padding:0 18px;">Simpan</button>
+          </div>
+        `, (box) => {
+          const inM = box.querySelector("#msMinIn");
+          const inS = box.querySelector("#msSecIn");
+          const step = (el, delta, max) => {
+            const cur = parseInt(el.value, 10) || 0;
+            el.value = String(Math.max(0, Math.min(max, cur + delta)));
+          };
+          box.querySelector("#msMinUp").onclick = () => step(inM, 1, 60);
+          box.querySelector("#msMinDn").onclick = () => step(inM, -1, 60);
+          box.querySelector("#msSecUp").onclick = () => step(inS, 1, 59);
+          box.querySelector("#msSecDn").onclick = () => step(inS, -1, 59);
+          box.querySelector("#msCancel").onclick = closeModal;
+          box.querySelector("#msSave").onclick = () => {
+            const m = Math.max(0, Math.min(60, parseInt(inM.value, 10) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(inS.value, 10) || 0));
+            const total = Math.max(minSec, m * 60 + s);
+            closeModal();
+            onConfirm(total);
+          };
+        });
+      }
+
+      // Origin Info Popover (Closes immediately on tapping ANYWHERE on screen!)
+      function showOriginInfoPopover(anchorEl, title, message) {
+        const frameRect = $("phoneFrame").getBoundingClientRect();
+        const anchorRect = anchorEl.getBoundingClientRect();
+        const backdrop = $("infoPopoverBackdrop");
+        const box = $("infoPopoverBox");
+        box.innerHTML = `
+          <div style="font-size:12.5px;font-weight:700;color:var(--accent-gold);">${title}</div>
+          <div style="font-size:12px;color:var(--text-primary);line-height:1.48;margin-top:6px;">${message}</div>
+        `;
+        const left = Math.max(14, Math.min(frameRect.width - 292, anchorRect.left - frameRect.left - 18));
+        const top = Math.min(frameRect.height - 170, anchorRect.bottom - frameRect.top + 8);
+        box.style.left = `${left}px`;
+        box.style.top = `${top}px`;
+        backdrop.classList.add("open");
+      }
+      $("infoPopoverBackdrop").addEventListener("pointerdown", () => {
+        $("infoPopoverBackdrop").classList.remove("open");
+      });
+
+      function showUnsavedGuard(onProceed, onCancel) {
         openModal(`
           <div style="font-size:17px;font-weight:700;color:var(--accent-gold-light);">Perubahan belum disimpan</div>
           <p style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-top:8px;">
@@ -1780,11 +2161,7 @@
         ctx.lineWidth = 2.1;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-
-        const softFill = (() => {
-          if (color.startsWith("#")) return rgba(color, 0.24);
-          return "rgba(239,244,255,0.16)";
-        })();
+        const softFill = color.startsWith("#") ? rgba(color, 0.24) : "rgba(239,244,255,0.16)";
 
         if (kind === "HOME") {
           ctx.beginPath();
@@ -1796,36 +2173,21 @@
           ctx.lineTo(cx - r * 0.68, cy - r * 0.08);
           ctx.lineTo(cx - r * 0.95, cy - r * 0.08);
           ctx.closePath();
-          ctx.fillStyle = softFill;
-          ctx.fill();
-          ctx.stroke();
+          ctx.fillStyle = softFill; ctx.fill(); ctx.stroke();
           ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.roundRect(cx - r * 0.22, cy + r * 0.22, r * 0.44, r * 0.63, 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.roundRect(cx - r * 0.22, cy + r * 0.22, r * 0.44, r * 0.63, 2); ctx.fill();
         } else if (kind === "CUSTOMIZE") {
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, r * 0.9, r * 0.8, 0, 0, Math.PI * 2);
-          ctx.fillStyle = softFill;
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, r * 0.9, r * 0.8, 0, 0.6, Math.PI * 2 - 0.1);
-          ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(cx, cy, r * 0.9, r * 0.8, 0, 0, Math.PI * 2);
+          ctx.fillStyle = softFill; ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, cy, r * 0.9, r * 0.8, 0, 0.6, Math.PI * 2 - 0.1); ctx.stroke();
           ctx.fillStyle = color;
           [[-0.36, -0.24], [0.05, -0.42], [0.42, -0.16], [-0.26, 0.26]].forEach(([dx, dy]) => {
-            ctx.beginPath();
-            ctx.arc(cx + r * dx, cy + r * dy, 2.2, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + r * dx, cy + r * dy, 2.2, 0, Math.PI * 2); ctx.fill();
           });
         } else if (kind === "SETTINGS") {
-          ctx.beginPath();
-          ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
-          ctx.fillStyle = softFill;
-          ctx.fill();
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(cx, cy, r * 0.22, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+          ctx.fillStyle = softFill; ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, r * 0.22, 0, Math.PI * 2); ctx.stroke();
           ctx.lineWidth = 2.4;
           for (let deg = 0; deg < 360; deg += 45) {
             const a = deg * Math.PI / 180;
@@ -1835,28 +2197,16 @@
             ctx.stroke();
           }
         } else if (kind === "CARD") {
-          ctx.beginPath();
-          ctx.roundRect(cx - r * 0.92, cy - r * 0.64, r * 1.84, r * 1.28, 3);
-          ctx.fillStyle = softFill;
-          ctx.fill();
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(cx - r * 0.92, cy - r * 0.14);
-          ctx.lineTo(cx + r * 0.92, cy - r * 0.14);
-          ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(cx - r * 0.92, cy - r * 0.64, r * 1.84, r * 1.28, 3);
+          ctx.fillStyle = softFill; ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - r * 0.92, cy - r * 0.14); ctx.lineTo(cx + r * 0.92, cy - r * 0.14); ctx.stroke();
         } else if (kind === "PIL_BAR") {
           ctx.fillStyle = softFill;
-          ctx.beginPath();
-          ctx.roundRect(cx - r * 0.85, cy - r * 0.76, r * 1.2, r * 0.56, 6);
-          ctx.fill(); ctx.stroke();
-          ctx.beginPath();
-          ctx.roundRect(cx - r * 0.92, cy + r * 0.2, r * 1.84, r * 0.56, 3);
-          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(cx - r * 0.85, cy - r * 0.76, r * 1.2, r * 0.56, 6); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(cx - r * 0.92, cy + r * 0.2, r * 1.84, r * 0.56, 3); ctx.fill(); ctx.stroke();
         } else if (kind === "ALARM") {
-          ctx.beginPath();
-          ctx.arc(cx, cy + r * 0.08, r * 0.72, 0, Math.PI * 2);
-          ctx.fillStyle = softFill;
-          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy + r * 0.08, r * 0.72, 0, Math.PI * 2);
+          ctx.fillStyle = softFill; ctx.fill(); ctx.stroke();
           ctx.beginPath();
           ctx.moveTo(cx, cy + r * 0.08); ctx.lineTo(cx, cy - r * 0.34);
           ctx.moveTo(cx, cy + r * 0.08); ctx.lineTo(cx + r * 0.36, cy + r * 0.22);
@@ -1864,20 +2214,14 @@
           ctx.moveTo(cx + r * 0.88, cy - r * 0.55); ctx.lineTo(cx + r * 0.42, cy - r * 0.9);
           ctx.stroke();
         } else if (kind === "DATA") {
-          ctx.beginPath();
-          ctx.ellipse(cx, cy - r * 0.54, r * 0.78, r * 0.26, 0, 0, Math.PI * 2);
-          ctx.fillStyle = softFill;
-          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(cx, cy - r * 0.54, r * 0.78, r * 0.26, 0, 0, Math.PI * 2);
+          ctx.fillStyle = softFill; ctx.fill(); ctx.stroke();
           ctx.beginPath();
           ctx.moveTo(cx - r * 0.78, cy - r * 0.54); ctx.lineTo(cx - r * 0.78, cy + r * 0.5);
           ctx.moveTo(cx + r * 0.78, cy - r * 0.54); ctx.lineTo(cx + r * 0.78, cy + r * 0.5);
           ctx.stroke();
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, r * 0.78, r * 0.26, 0, 0, Math.PI);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.ellipse(cx, cy + r * 0.5, r * 0.78, r * 0.26, 0, 0, Math.PI);
-          ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(cx, cy, r * 0.78, r * 0.26, 0, 0, Math.PI); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.5, r * 0.78, r * 0.26, 0, 0, Math.PI); ctx.stroke();
         }
         ctx.restore();
       }
@@ -1909,7 +2253,6 @@
 
         const auroraColor = state.mainTab === "HOME" ? "#F5B841" : state.mainTab === "CUSTOMIZE" ? "#2B59C3" : "#22C55E";
 
-        // 1. ANTI-CLIP Curved Downward Aurora LED drawn on tall 196px glow canvas (fades to 0% alpha at y = 0.08*gh!)
         gctx.save();
         gctx.beginPath();
         gctx.moveTo(0, gh * 0.24);
@@ -1925,7 +2268,6 @@
         gctx.fillStyle = grad;
         gctx.fill();
 
-        // Left & right ambient wing glows (strictly fade to 0% well inside canvas!)
         [0, w].forEach(wx => {
           const wr = gh * 0.68;
           const rg = gctx.createRadialGradient(wx, gh * 0.8, 0, wx, gh * 0.8, wr);
@@ -1933,12 +2275,9 @@
           rg.addColorStop(0.5, rgba(auroraColor, 0.08));
           rg.addColorStop(1, rgba(auroraColor, 0));
           gctx.fillStyle = rg;
-          gctx.beginPath();
-          gctx.arc(wx, gh * 0.8, wr, 0, Math.PI * 2);
-          gctx.fill();
+          gctx.beginPath(); gctx.arc(wx, gh * 0.8, wr, 0, Math.PI * 2); gctx.fill();
         });
 
-        // Delicate luminous curved rim
         gctx.beginPath();
         gctx.moveTo(0, gh * 0.36);
         gctx.quadraticCurveTo(w * 0.5, gh * 0.66, w, gh * 0.36);
@@ -1965,9 +2304,7 @@
           rg.addColorStop(0.55, rgba(glowCol, active ? 0.14 : 0.08));
           rg.addColorStop(1, rgba(glowCol, 0));
           gctx.fillStyle = rg;
-          gctx.beginPath();
-          gctx.arc(cx, cy + glowYOffset, r, 0, Math.PI * 2);
-          gctx.fill();
+          gctx.beginPath(); gctx.arc(cx, cy + glowYOffset, r, 0, Math.PI * 2); gctx.fill();
         }
 
         function drawMainCard(rect, rotDeg, label, icon, opts) {
@@ -1982,9 +2319,7 @@
           fillG.addColorStop(0, opts.base);
           fillG.addColorStop(1, "#0A101E");
           ctx.fillStyle = fillG;
-          ctx.beginPath();
-          ctx.roundRect(rx, ry, rect.w, rect.h, rad);
-          ctx.fill();
+          ctx.beginPath(); ctx.roundRect(rx, ry, rect.w, rect.h, rad); ctx.fill();
 
           ctx.strokeStyle = opts.border;
           ctx.lineWidth = opts.active ? 2 : 1.1;
@@ -1993,23 +2328,15 @@
           if (opts.isHome) {
             ctx.strokeStyle = rgba(opts.border, opts.active ? 0.72 : 0.42);
             ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(rx + 4, ry + 4, rect.w - 8, rect.h - 8, 10);
-            ctx.stroke();
+            ctx.beginPath(); ctx.roundRect(rx + 4, ry + 4, rect.w - 8, rect.h - 8, 10); ctx.stroke();
 
             ctx.fillStyle = opts.active ? "#FFD166" : "#A8B4C8";
             ctx.beginPath();
-            ctx.moveTo(0, ry - 3.5);
-            ctx.lineTo(6.5, ry + 2.5);
-            ctx.lineTo(0, ry + 6.5);
-            ctx.lineTo(-6.5, ry + 2.5);
-            ctx.closePath();
-            ctx.fill();
+            ctx.moveTo(0, ry - 3.5); ctx.lineTo(6.5, ry + 2.5); ctx.lineTo(0, ry + 6.5); ctx.lineTo(-6.5, ry + 2.5);
+            ctx.closePath(); ctx.fill();
           } else if (opts.variant === 0) {
             ctx.fillStyle = opts.active ? "#4F8CFF" : "#3B4D6F";
-            ctx.beginPath();
-            ctx.roundRect(-12, ry + 4, 24, 2.5, 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.roundRect(-12, ry + 4, 24, 2.5, 2); ctx.fill();
           } else {
             ctx.fillStyle = opts.active ? "#22C55E" : "#3B4D6F";
             ctx.beginPath(); ctx.arc(rx + 8, ry + 8, 2.1, 0, Math.PI * 2); ctx.fill();
@@ -2035,9 +2362,7 @@
           fg.addColorStop(0, active ? fillCol : rgba(fillCol, 0.72));
           fg.addColorStop(1, "#090E1C");
           ctx.fillStyle = fg;
-          ctx.beginPath();
-          ctx.roundRect(r.x, r.y, r.w, r.h, 10);
-          ctx.fill();
+          ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 10); ctx.fill();
 
           ctx.strokeStyle = active ? glowCol : "rgba(239,244,255,0.22)";
           ctx.lineWidth = active ? 1.8 : 1;
@@ -2157,49 +2482,79 @@
       });
 
       // =======================================================================
-      // 5. CARD HTML RENDERER (Dynamic Height + 32% Desaturated Upcoming + Glow)
+      // 5. CARD HTML RENDERER (v2.2 Time Range + Vivid/Dim Layer + Alarm Card)
       // =======================================================================
-      function buildCardHtml(ev, status, style, subTime, isFirstReveal) {
-        const c1 = statusColor(style.colorMode === "GRADIENT" ? style.gradColor1 : style.flatColor, status);
-        const c2 = statusColor(style.colorMode === "GRADIENT" ? style.gradColor2 : style.flatColor, status);
-        const alpha = status === "UPCOMING" ? 1 : style.transparency / 100;
-        const bg1 = status === "CURRENT" ? rgba(c1, alpha) : c1;
-        const bg2 = status === "CURRENT" ? rgba(c2, alpha) : c2;
-
-        let background = bg1;
+      function makeBgCss(style, c1, c2) {
         if (style.colorMode === "GRADIENT") {
           const map = [
-            `linear-gradient(90deg, ${bg1}, ${bg2})`,
-            `linear-gradient(180deg, ${bg1}, ${bg2})`,
-            `linear-gradient(135deg, ${bg1}, ${bg2})`,
-            `linear-gradient(225deg, ${bg1}, ${bg2})`,
-            `radial-gradient(circle at center, ${bg1}, ${bg2})`
+            `linear-gradient(90deg, ${c1}, ${c2})`,
+            `linear-gradient(180deg, ${c1}, ${c2})`,
+            `linear-gradient(135deg, ${c1}, ${c2})`,
+            `linear-gradient(225deg, ${c1}, ${c2})`,
+            `radial-gradient(circle at center, ${c1}, ${c2})`
           ];
-          background = map[style.gradStyle] || map[2];
+          return map[style.gradStyle] || map[2];
+        }
+        return c1;
+      }
+
+      function buildCardHtml(ev, status, style, subTime, isFirstReveal, alarmOpts = null) {
+        const raw1 = style.colorMode === "GRADIENT" ? style.gradColor1 : style.flatColor;
+        const raw2 = style.colorMode === "GRADIENT" ? style.gradColor2 : style.flatColor;
+        const alpha = style.transparency / 100;
+
+        let vividBg, dimBg = "", borderCol;
+        if (status === "PAST") {
+          vividBg = makeBgCss(style, statusColor(raw1, "PAST"), statusColor(raw2, "PAST"));
+          borderCol = "rgba(160,174,192,0.28)";
+        } else {
+          vividBg = makeBgCss(style, rgba(raw1, alpha), rgba(raw2, alpha));
+          if (status === "UPCOMING") {
+            // Opaque darker/calmer solid layer overlaid when outside Layer 1!
+            dimBg = makeBgCss(style, statusColor(raw1, "UPCOMING_DIM"), statusColor(raw2, "UPCOMING_DIM"));
+          }
+          borderCol = style.borderColor;
         }
 
-        const { r, g, b } = hexToRgb(style.colorMode === "GRADIENT" ? style.gradColor1 : style.flatColor);
+        const { r, g, b } = hexToRgb(raw1);
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
         let textColor = "#EFF4FF";
         if (status === "PAST") textColor = "#E2E8F0";
         else if (style.textColorMode === "BLACK") textColor = "#0B111E";
         else if (style.textColorMode === "AUTO" && lum > 170) textColor = "#0B111E";
 
-        const [tSize, dSize] = style.fontSize === "SMALL" ? ["17px", "12px"] : style.fontSize === "LARGE" ? ["22px", "14px"] : ["19px", "13px"];
-        const borderCol = status === "PAST" ? "rgba(160,174,192,0.28)" : status === "UPCOMING" ? desaturateHex(style.borderColor, 0.65, 0.72) : style.borderColor;
-        const rawAccent = style.colorMode === "GRADIENT" ? style.gradColor1 : style.flatColor;
-        const ambientShadow = status === "CURRENT" ? `0 18px 44px ${rgba(rawAccent, 0.36)}, 0 0 28px ${rgba(rawAccent, 0.24)}` : "0 8px 20px rgba(0,0,0,0.45)";
+        const [tSize, dSize] = style.fontSize === "SMALL" ? ["17px", "11.5px"] : style.fontSize === "LARGE" ? ["22px", "13.5px"] : ["19px", "12.5px"];
         const showBox = style.showDuration || style.showNextCountdown;
         const durText = formatDur(ev.start, ev.end);
+        const timeRangeStr = formatCompactTimeRange(ev.start, ev.end);
+
+        // Alarm Schedule Card override for description mode (card stays visible on NONE!)
+        let showDesc = style.showDescription;
+        let descClamped = false;
+        let showExpandBtn = false;
+        let expandLabel = "▼";
+        if (alarmOpts) {
+          if (alarmOpts.descriptionMode === "NONE") {
+            showDesc = false;
+          } else if (alarmOpts.descriptionMode === "HALF") {
+            showDesc = true;
+            descClamped = !alarmOpts.expanded;
+            showExpandBtn = true;
+            expandLabel = alarmOpts.expanded ? "▲" : "▼";
+          } else {
+            showDesc = true;
+            descClamped = false;
+          }
+        }
 
         return `
-          <article class="sched-card ${style.glass3d ? "glass-3d" : ""} ${isFirstReveal ? "reveal-once" : ""}" data-evid="${ev.id}" data-glow="${rawAccent}" style="
-            background:${background};
+          <article class="sched-card ${style.glass3d ? "glass-3d" : ""} ${isFirstReveal ? "reveal-once" : ""}" data-evid="${ev.id}" data-status="${status}" data-glow="${raw1}" data-border-vivid="${style.borderColor}" data-border-dim="${desaturateHex(style.borderColor, 0.52, 0.52)}" style="
+            background:${vividBg};
             border-radius:${style.cornerRadius}px;
             border:${style.borderWidth}px solid ${borderCol};
             color:${textColor};
-            box-shadow:${ambientShadow};
           ">
+            ${dimBg ? `<div class="card-dim-layer" style="background:${dimBg};opacity:1;"></div>` : ""}
             ${showBox ? `
               <div class="card-box-time tnum" style="color:${status === "PAST" ? "#CBD5E1" : style.boxTimeColor};">
                 ${style.showDuration ? `<div class="card-box-dur">${style.showClockIcon ? CLOCK_SVG : ""}<span>${durText}</span></div>` : ""}
@@ -2207,71 +2562,112 @@
               </div>
             ` : ""}
             <div class="card-title" style="font-size:${tSize};">${ev.title}</div>
-            ${style.showDescription ? `<div class="card-desc" style="font-size:${dSize};">${ev.desc}</div>` : ""}
+            ${style.showTimeRange ? `<div class="card-time-range tnum">${timeRangeStr}</div>` : ""}
+            ${showDesc ? `<div class="card-desc ${descClamped ? "alarm-desc-clamped" : ""}" style="font-size:${dSize};">${ev.desc}</div>` : ""}
+            ${showExpandBtn ? `<button class="alarm-expand-btn pressable" data-alarm-expand="1" type="button" aria-label="Perluas deskripsi">${expandLabel}</button>` : ""}
           </article>
         `;
       }
 
       // =======================================================================
-      // 6. HOME PAGE: OVERLAPPING LAYER STACK + 1x REVEAL + PROGRESSIVE BLUR
+      // 6. HOME PAGE: PROGRESSIVE 6-LAYER OVERLAP, TRUE BLUR, 3 COLOR RULES, PULL & FAB
       // =======================================================================
       function renderHomePage(keepScroll = false) {
         const stack = $("homeStack");
         const prevScroll = stack.scrollTop;
-        const now = Date.now();
 
         stack.innerHTML = state.events.map((ev, idx) => {
-          const status = ev.end <= now ? "PAST" : (ev.start <= now && now < ev.end ? "CURRENT" : "UPCOMING");
-          const sub = status === "PAST" ? "-" : status === "CURRENT" ? "next: -28m" : `-${Math.max(12, (idx - 2) * 32)}m`;
+          const status = idx < CURRENT_IDX ? "PAST" : (idx === CURRENT_IDX ? "CURRENT" : "UPCOMING");
+          const sub = status === "PAST" ? "-" : status === "CURRENT" ? "next: -28m" : `-${Math.max(12, (idx - CURRENT_IDX) * 32)}m`;
           const firstTime = !state.revealedCards.has(ev.id);
           state.revealedCards.add(ev.id);
           return buildCardHtml(ev, status, state.cardStyles[ev.id], sub, firstTime);
         }).join("");
 
-        $("homeRefreshBadge").classList.toggle("visible", state.needsRefreshBadge);
+        updateRefreshBadgeIdle();
         updateHomeNextBar();
 
         requestAnimationFrame(() => {
           if (keepScroll) {
             stack.scrollTop = prevScroll;
           } else {
-            const curCard = stack.children[2];
-            if (curCard) stack.scrollTop = curCard.offsetTop - stack.clientHeight / 2 + curCard.clientHeight / 2;
+            scrollHomeToCardCenter(CURRENT_IDX, false);
           }
           applyHomeStackTransforms();
         });
       }
 
+      function scrollHomeToCardCenter(idx, smooth = true) {
+        const stack = $("homeStack");
+        const card = stack.children[idx];
+        if (!card) return;
+        const targetTop = card.offsetTop - stack.clientHeight / 2 + card.clientHeight / 2;
+        stack.scrollTo({ top: Math.max(0, targetTop), behavior: smooth ? "smooth" : "auto" });
+      }
+
+      function computeBlurPx(layerStep) {
+        // 6-layer exact curve matching Android HomeCardAdapter.kt:
+        // L1=0px, L2=1.25px, L3=2.70px, L4=4.55px, L5=7.40px, L6+=11.5..14.5px
+        if (layerStep <= 0.22) return 0;
+        if (layerStep <= 1.0) return ((layerStep - 0.22) / 0.78) * 1.25;
+        if (layerStep <= 2.0) return 1.25 + (layerStep - 1.0) * (2.70 - 1.25);
+        if (layerStep <= 3.0) return 2.70 + (layerStep - 2.0) * (4.55 - 2.70);
+        if (layerStep <= 4.0) return 4.55 + (layerStep - 3.0) * (7.40 - 4.55);
+        if (layerStep <= 5.0) return 7.40 + (layerStep - 4.0) * (11.50 - 7.40);
+        return Math.min(14.5, 11.50 + (layerStep - 5.0) * 2.5);
+      }
+
+      function computeExtraTuckPx(layerStep) {
+        // Symmetrical progressive tuck for Layer 3, 4, 5, 6+ behind the layer in front!
+        if (layerStep <= 1.05) return 0;
+        const over = layerStep - 1.05;
+        return over * 26 + Math.pow(over, 1.45) * 14;
+      }
+
       function applyHomeStackTransforms() {
         const stack = $("homeStack");
         const mid = stack.scrollTop + stack.clientHeight / 2;
-        let closestIdx = 2, bestDist = Infinity;
+        let closestIdx = CURRENT_IDX, bestDist = Infinity;
+        const pitch = 118; // Approximate overlapped vertical step between cards
 
         Array.from(stack.children).forEach((card, idx) => {
           const cMid = card.offsetTop + card.clientHeight / 2;
-          const dist = Math.abs(mid - cMid);
+          const signedDelta = cMid - mid;
+          const dist = Math.abs(signedDelta);
           if (dist < bestDist) { bestDist = dist; closestIdx = idx; }
 
-          const ratio = Math.min(1.5, dist / (stack.clientHeight * 0.45));
-          const scale = Math.max(0.84, 1 - ratio * 0.14);
-          const opacity = Math.max(0.62, 1 - ratio * 0.28);
+          const layerStep = dist / pitch;
+          const scale = Math.max(0.70, 1 - Math.min(5, layerStep) * 0.058);
+          const extraTuck = computeExtraTuckPx(layerStep);
+          const dirToCenter = signedDelta < 0 ? 1 : -1;
+          const ty = dirToCenter * extraTuck;
 
-          // Progressive Blur: Center = 0px sharp, Layer 1 = ~2.2px, Layer 2+ = 5..8px!
-          let blurPx = 0;
-          if (ratio >= 0.24 && ratio < 0.72) blurPx = ((ratio - 0.24) / 0.48) * 2.5;
-          else if (ratio >= 0.72) blurPx = 2.5 + ((ratio - 0.72) / 0.78) * 5.2;
+          const blurPx = computeBlurPx(layerStep);
+          const opacity = Math.max(0.56, 1 - Math.min(5, layerStep) * 0.085);
+          const zIdx = Math.max(1, 50 - Math.round(layerStep * 8));
 
-          // Dynamic z-index so center card physically sits ON TOP of overlapping siblings!
-          const zIdx = Math.round((1.5 - ratio) * 20);
           card.style.zIndex = String(zIdx);
-          card.style.transform = `scale(${scale.toFixed(3)})`;
+          card.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
           card.style.opacity = opacity.toFixed(3);
-          card.style.filter = blurPx > 0.25 ? `blur(${blurPx.toFixed(1)}px)` : "none";
+          card.style.filter = blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : "none";
 
-          // Smooth Ambient Glow ONLY on focused center card
+          // v2.2 3 Color/Dim Rules + Mandatory Current Event Exception:
+          // - PAST: always grayscale (even at center!)
+          // - CURRENT: ALWAYS 100% vibrant (even at Layer 2..6!)
+          // - UPCOMING: darker/calmer solid outside center, 100% vibrant + glow at Layer 1 center!
+          const status = card.dataset.status;
+          const focusFactor = Math.max(0, Math.min(1, 1 - layerStep / 0.55));
+          const dimVeil = card.querySelector(".card-dim-layer");
+          if (dimVeil && status === "UPCOMING") {
+            dimVeil.style.opacity = (1 - focusFactor).toFixed(3);
+            card.style.borderColor = focusFactor > 0.45 ? card.dataset.borderVivid : card.dataset.borderDim;
+          }
+
           const glowHex = card.dataset.glow || "#2B59C3";
-          if (ratio < 0.26) {
-            card.style.boxShadow = `0 18px 46px ${rgba(glowHex, 0.4)}, 0 0 28px ${rgba(glowHex, 0.26)}`;
+          if (status !== "PAST" && focusFactor > 0.55) {
+            card.style.boxShadow = `0 18px 46px ${rgba(glowHex, 0.42)}, 0 0 28px ${rgba(glowHex, 0.28)}`;
+          } else if (status === "CURRENT") {
+            card.style.boxShadow = `0 12px 28px ${rgba(glowHex, 0.24)}`;
           } else {
             card.style.boxShadow = "0 8px 20px rgba(0,0,0,0.48)";
           }
@@ -2281,52 +2677,107 @@
         if (ev) $("homeDateHeader").textContent = formatIndoDate(ev.start);
 
         const fab = $("fabReturn");
-        if (closestIdx === 2) {
+        if (closestIdx === CURRENT_IDX) {
           fab.classList.add("hidden");
         } else {
-          fab.textContent = closestIdx > 2 ? "↑" : "↓";
+          fab.textContent = closestIdx > CURRENT_IDX ? "↑" : "↓";
           fab.classList.remove("hidden");
         }
       }
 
       $("homeStack").addEventListener("scroll", applyHomeStackTransforms, { passive: true });
-      $("fabReturn").onclick = () => {
-        const curCard = $("homeStack").children[2];
-        if (curCard) curCard.scrollIntoView({ behavior: "smooth", block: "center" });
-      };
+      $("fabReturn").onclick = () => scrollHomeToCardCenter(CURRENT_IDX, true);
 
-      let pullY = 0;
-      $("homePullZone").addEventListener("pointerdown", e => pullY = e.clientY);
-      $("homePullZone").addEventListener("pointerup", e => { if (e.clientY - pullY > 28) performPullRefresh(); });
+      // Interactive Pull-to-Refresh (Logo ↻ physically pulls down & rotates with finger!)
+      let pullActive = false, pullStartY = 0, pullCurrent = 0;
+      const PULL_THRESHOLD = 54;
+
+      function updateRefreshBadgeIdle() {
+        const badge = $("homeRefreshBadge");
+        const icon = $("homeRefreshIcon");
+        badge.classList.remove("dragging");
+        badge.style.transform = "";
+        badge.style.opacity = "";
+        icon.style.transform = "rotate(0deg)";
+        $("homeRefreshText").textContent = "Tarik untuk refresh";
+        badge.classList.toggle("visible", state.needsRefreshBadge);
+      }
+
+      $("homePullZone").addEventListener("pointerdown", (e) => {
+        if (e.target.closest("#homeRefreshBadge")) return;
+        pullActive = true;
+        pullStartY = e.clientY;
+        pullCurrent = 0;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      });
+      $("homePullZone").addEventListener("pointermove", (e) => {
+        if (!pullActive) return;
+        const dy = Math.max(0, e.clientY - pullStartY);
+        pullCurrent = Math.min(84, dy * 0.72);
+        if (pullCurrent > 4) {
+          const badge = $("homeRefreshBadge");
+          const icon = $("homeRefreshIcon");
+          const frac = Math.min(1, pullCurrent / PULL_THRESHOLD);
+          badge.classList.add("visible", "dragging");
+          badge.style.opacity = String(Math.max(0.35, frac));
+          badge.style.transform = `translateY(${pullCurrent.toFixed(1)}px) scale(${(0.92 + frac * 0.1).toFixed(3)})`;
+          icon.style.transform = `rotate(${(pullCurrent * 5.2).toFixed(0)}deg)`;
+          $("homeRefreshText").textContent = pullCurrent >= PULL_THRESHOLD ? "Lepas untuk refresh" : "Tarik untuk refresh";
+        }
+      });
+      const finishPullGesture = () => {
+        if (!pullActive) return;
+        pullActive = false;
+        if (pullCurrent >= PULL_THRESHOLD) {
+          performPullRefresh();
+        } else {
+          updateRefreshBadgeIdle();
+        }
+        pullCurrent = 0;
+      };
+      $("homePullZone").addEventListener("pointerup", finishPullGesture);
+      $("homePullZone").addEventListener("pointercancel", finishPullGesture);
       $("homeRefreshBadge").onclick = performPullRefresh;
+
       function performPullRefresh() {
         state.needsRefreshBadge = false;
+        updateRefreshBadgeIdle();
         renderHomePage(true);
         showToast("Jadwal diperbarui (posisi scroll tetap)");
       }
 
       function updateHomeNextBar() {
-        const nextEv = state.events[3];
+        const nextEv = state.events[CURRENT_IDX + 1];
         const mins = Math.max(1, Math.ceil(state.countdownSec / 60));
         $("homeNextTitle").textContent = `Selanjutnya : ${nextEv ? nextEv.title : "Tidak ada jadwal"}`;
         $("homeNextCountdown").textContent = `-${mins}m`;
       }
 
       // =======================================================================
-      // 7. INTERACTIVE HOLD-TO-CONFIRM (2 SECONDS) CONTROLLER
+      // 7. INTERACTIVE HOLD-TO-CONFIRM (2 SECONDS) WITH DUAL-PASS CONTRAST TEXT
       // =======================================================================
-      function bindHoldToConfirm(btnEl, fillEl, mainEl, subEl, isCompact, onState, onDone) {
+      function bindHoldToConfirm(btnEl, fillEl, invLayer, mainBase, mainInv, subBase, subInv, isCompact, onState, onDone) {
         const DURATION = 2000;
         let holding = false, startTs = 0, raf = null;
 
+        function setText(m, s) {
+          mainBase.textContent = m;
+          mainInv.textContent = m;
+          if (subBase) subBase.textContent = s;
+          if (subInv) subInv.textContent = s;
+        }
+
         function setVisual(p) {
-          fillEl.style.width = `${(p * 100).toFixed(1)}%`;
-          btnEl.classList.toggle("filled-half", p > 0.5);
+          const pct = (p * 100).toFixed(1);
+          fillEl.style.width = `${pct}%`;
+          invLayer.style.clipPath = `inset(0 ${(100 - p * 100).toFixed(1)}% 0 0)`;
           if (isCompact) {
-            mainEl.textContent = holding ? `Tahan Mulai… ${((1 - p) * 2).toFixed(1)}s` : "Tahan Mulai (2d)";
+            setText(holding ? `Menahan… ${((1 - p) * 2).toFixed(1)}s` : "Tahan Mulai (2d)", "");
           } else {
-            mainEl.textContent = holding ? "Menahan Mulai…" : "Mulai";
-            if (subEl) subEl.textContent = holding ? `Tahan ${((1 - p) * 2).toFixed(1)} detik lagi` : "Tahan selama 2 detik";
+            setText(
+              holding ? "Menahan Mulai…" : "Mulai",
+              holding ? `Tahan ${((1 - p) * 2).toFixed(1)} detik lagi` : "Tahan selama 2 detik"
+            );
           }
         }
 
@@ -2344,7 +2795,6 @@
             if (!holding) return;
             const p = Math.min(1, (now - startTs) / DURATION);
             setVisual(p);
-            onState(true, p);
             if (p >= 1) {
               holding = false;
               btnEl.classList.remove("holding");
@@ -2400,9 +2850,9 @@
         }
 
         function buildPts() {
-          const w = canvas.clientWidth || 170, h = canvas.height || 44;
-          const pad = Math.max(18, Math.min(26, h * 0.5));
-          const amp = Math.max(6, h * 0.27);
+          const w = canvas.clientWidth || 150, h = canvas.height || 38;
+          const pad = Math.max(15, Math.min(26, h * 0.5));
+          const amp = Math.max(5, h * 0.27);
           pts = [];
           for (let i = 0; i <= 72; i++) {
             const t = i / 72;
@@ -2443,7 +2893,7 @@
 
         function draw() {
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          const w = canvas.clientWidth || 170, h = canvas.height || 44;
+          const w = canvas.clientWidth || 150, h = canvas.height || 38;
           canvas.width = Math.round(w * dpr);
           canvas.height = Math.round(h * dpr);
           const ctx = canvas.getContext("2d");
@@ -2454,24 +2904,22 @@
           bg.addColorStop(0, dragging ? "#280D14" : "#0D1526");
           bg.addColorStop(1, dragging ? "#16080D" : "#09101E");
           ctx.fillStyle = bg;
-          ctx.beginPath();
-          ctx.roundRect(1.5, 1.5, w - 3, h - 3, h / 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.roundRect(1.5, 1.5, w - 3, h - 3, h / 2); ctx.fill();
           ctx.strokeStyle = offTrack ? "#FF2E4C" : dragging ? "#F5B841" : "rgba(255,46,76,0.32)";
           ctx.lineWidth = 1.4;
           ctx.stroke();
 
-          const hr = Math.max(10.5, Math.min(17, h * 0.34));
+          const hr = Math.max(9.5, Math.min(17, h * 0.34));
           if (!dragging) {
             ctx.fillStyle = "#EFF4FF";
-            ctx.font = `600 ${Math.max(10.5, Math.min(13.5, h * 0.24))}px -apple-system, sans-serif`;
+            ctx.font = `600 ${Math.max(9.5, Math.min(13.5, h * 0.24))}px -apple-system, sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(`Tunda ${getMinutes()} menit`, (w - hr * 2.5) / 2, h / 2);
             drawHandle(ctx, pts[0].x, h / 2, hr, true);
           } else {
             ctx.strokeStyle = "rgba(138,158,192,0.45)";
-            ctx.lineWidth = 3.5;
+            ctx.lineWidth = 3.2;
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
             ctx.beginPath();
@@ -2480,14 +2928,14 @@
 
             const activeIdx = Math.round(progress * (pts.length - 1));
             ctx.strokeStyle = offTrack ? "#FF2E4C" : "#F5B841";
-            ctx.lineWidth = 4;
+            ctx.lineWidth = 3.6;
             ctx.beginPath();
             for (let i = 0; i <= activeIdx; i++) i === 0 ? ctx.moveTo(pts[i].x, pts[i].y) : ctx.lineTo(pts[i].x, pts[i].y);
             ctx.stroke();
 
             const fin = pts[pts.length - 1];
             ctx.fillStyle = "#22C55E";
-            ctx.beginPath(); ctx.arc(fin.x, fin.y, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(fin.x, fin.y, 4.5, 0, Math.PI * 2); ctx.fill();
 
             const cur = pts[activeIdx];
             drawHandle(ctx, cur.x, cur.y, hr, false);
@@ -2551,38 +2999,34 @@
       // =======================================================================
       function drawBezelPreview(canvas, mode, cfg, cardHex, title) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = canvas.clientWidth || 360, h = canvas.clientHeight || 184;
+        const w = canvas.clientWidth || 360, h = canvas.clientHeight || 156;
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         const ctx = canvas.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
-        const pw = Math.min(244, w * 0.72), left = (w - pw) / 2, r = 26;
+        const pw = Math.min(244, w * 0.72), left = (w - pw) / 2, r = 24;
         const c1 = cfg.colorMode === "CARD" ? cardHex : cfg.color1;
         const c2 = cfg.colorMode === "CARD" ? cardHex : cfg.color2;
         const alpha = cfg.transparency / 100;
 
         function drawShell(topY, botY, isTop) {
           ctx.save();
-          ctx.beginPath();
-          ctx.roundRect(left, topY, pw, botY - topY, r);
-          ctx.clip();
+          ctx.beginPath(); ctx.roundRect(left, topY, pw, botY - topY, r); ctx.clip();
           const bg = ctx.createLinearGradient(left, topY, left + pw, botY);
           bg.addColorStop(0, "#0D1526");
           bg.addColorStop(1, "#04070E");
           ctx.fillStyle = bg;
           ctx.fillRect(left, topY, pw, botY - topY);
           ctx.fillStyle = "rgba(239,244,255,0.06)";
-          const mt = isTop ? topY + 56 : botY - 88;
-          ctx.beginPath(); ctx.roundRect(left + 16, mt, pw - 32, 22, 8); ctx.fill();
-          ctx.beginPath(); ctx.roundRect(left + 16, mt + 30, pw - 64, 14, 6); ctx.fill();
+          const mt = isTop ? topY + 52 : botY - 82;
+          ctx.beginPath(); ctx.roundRect(left + 16, mt, pw - 32, 20, 8); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(left + 16, mt + 28, pw - 64, 12, 6); ctx.fill();
           ctx.restore();
           ctx.strokeStyle = "#1C3461";
           ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(left, topY, pw, botY - topY, r);
-          ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(left, topY, pw, botY - topY, r); ctx.stroke();
         }
 
         if (mode === "PIL") {
@@ -2592,10 +3036,10 @@
 
           const il = left + 12, ir = left + pw - 12, iw = ir - il;
           const bw = Math.min(iw, Math.max(54, iw * (0.28 + (cfg.length / 100) * 0.62)));
-          const bh = 18 + (cfg.width / 100) * 18;
+          const bh = 18 + (cfg.width / 100) * 16;
           const baseX = cfg.position === "LEFT" ? il : cfg.position === "CENTER" ? w / 2 - bw / 2 : ir - bw;
           const px = Math.max(il, Math.min(ir - bw, baseX + cfg.offsetX * 0.5));
-          const py = Math.max(20, Math.min(h - 46, 34 + cfg.offsetY * 0.5));
+          const py = Math.max(18, Math.min(h - 32, 32 + cfg.offsetY * 0.5));
 
           ctx.save();
           if (cfg.neonBorder) { ctx.shadowColor = c1; ctx.shadowBlur = 12; }
@@ -2612,14 +3056,14 @@
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(txt.slice(0, 18), px + bw / 2, py + bh / 2);
 
-          const fade = ctx.createLinearGradient(0, h * 0.52, 0, h);
+          const fade = ctx.createLinearGradient(0, h * 0.56, 0, h);
           fade.addColorStop(0, "rgba(6,10,19,0)");
-          fade.addColorStop(0.55, "rgba(13,24,50,0.7)");
+          fade.addColorStop(0.6, "rgba(13,24,50,0.68)");
           fade.addColorStop(1, "#060A13");
           ctx.fillStyle = fade;
-          ctx.fillRect(0, h * 0.52, w, h * 0.48);
+          ctx.fillRect(0, h * 0.56, w, h * 0.44);
         } else {
-          drawShell(-40, h - 10, false);
+          drawShell(-40, h - 8, false);
           const fadeTop = ctx.createLinearGradient(0, 0, 0, h * 0.45);
           fadeTop.addColorStop(0, "#060A13");
           fadeTop.addColorStop(0.45, "rgba(6,10,19,0.68)");
@@ -2630,9 +3074,9 @@
           const il = left + 8, ir = left + pw - 8, iw = ir - il;
           const isFloat = cfg.model === "FLOATING";
           const bw = isFloat ? Math.max(76, Math.min(iw - 8, iw * (0.45 + (cfg.length / 100) * 0.5))) : iw;
-          const bh = 20 + (cfg.width / 100) * 16;
+          const bh = 20 + (cfg.width / 100) * 14;
           const bx = Math.max(il, Math.min(ir - bw, w / 2 - bw / 2 + cfg.offsetX * 0.4));
-          const by = Math.max(18, Math.min(h - 18 - bh, h - 26 - bh - cfg.offsetY * 0.4));
+          const by = Math.max(18, Math.min(h - 18 - bh, h - 24 - bh - cfg.offsetY * 0.4));
 
           ctx.save();
           if (cfg.glowShadow) { ctx.shadowColor = c1; ctx.shadowBlur = 12; }
@@ -2649,7 +3093,7 @@
           ctx.fillText(txt.slice(0, 24), bx + bw / 2, by + bh / 2);
 
           ctx.fillStyle = "rgba(239,244,255,0.38)";
-          ctx.beginPath(); ctx.roundRect(w / 2 - 32, h - 16, 64, 3, 2); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(w / 2 - 32, h - 14, 64, 3, 2); ctx.fill();
         }
       }
 
@@ -2707,31 +3151,68 @@
         const ev = state.events[state.selectedEventIdx];
 
         if (state.custSub === "CARD") {
-          const c = draft.card;
-          const isFlat = c.colorMode === "FLAT";
+          // v2.2: Center-Locked 5-Row Wheel Picker + Strict Top-Fade Scroll Below Save!
           page.innerHTML = `
-            <div class="cust-header-blue tnum">${formatIndoDate(ev.start)}</div>
-            <div class="picker-list" id="cardPickerList">
-              ${state.events.map((e, i) => `
-                <button class="picker-row pressable ${i === state.selectedEventIdx ? "selected" : ""}" data-evidx="${i}" type="button">
-                  <span style="width:14px;color:var(--accent-gold);">${i === state.selectedEventIdx ? "▷" : ""}</span>
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.title}</span>
-                </button>
-              `).join("")}
+            <div class="cust-header-blue tnum" id="custCardDateHeader">${formatIndoDate(ev.start)}</div>
+            <div class="wheel-picker-frame">
+              <div class="wheel-center-band" aria-hidden="true">
+                <span class="wheel-fixed-arrow">▷</span>
+              </div>
+              <div class="wheel-fade-top" aria-hidden="true"></div>
+              <div class="wheel-fade-bot" aria-hidden="true"></div>
+              <div class="wheel-scroll" id="wheelPickerScroll">
+                ${state.events.map((e, i) => `
+                  <button class="wheel-row" data-wheel-idx="${i}" type="button">${e.title}</button>
+                `).join("")}
+              </div>
             </div>
-            <div class="card-preview-wrap" id="custCardPreview">${buildCardHtml(ev, "CURRENT", c, "next: -28m", false)}</div>
-            <div style="padding:0 16px 14px;flex-shrink:0;">
+
+            <div class="card-preview-wrap" id="custCardPreview"></div>
+            <div style="padding:0 16px 8px;flex-shrink:0;">
               <button class="btn-save-gold pressable" id="btnCustSave" type="button" style="width:100%;">Save</button>
             </div>
 
-            <div class="opts-scroll" id="custCardScroll">
+            <div class="scroll-fade-wrap">
+              <div class="opts-scroll" id="custCardScroll"></div>
+            </div>
+          `;
+
+          const wheelScroll = page.querySelector("#wheelPickerScroll");
+          const optsScroll = page.querySelector("#custCardScroll");
+          attachAutoHideScrollbar(optsScroll);
+          page.querySelector("#btnCustSave").onclick = saveCurrentDraft;
+
+          const ROW_H = 30;
+          let wheelTimer = null;
+          let suppressWheel = false;
+
+          function updateWheelVisuals(centerIdx) {
+            wheelScroll.querySelectorAll(".wheel-row").forEach((btn, idx) => {
+              const d = Math.abs(idx - centerIdx);
+              btn.classList.toggle("centered", d === 0);
+              btn.classList.toggle("near", d === 1);
+            });
+          }
+
+          function refreshCardPreviewOnly() {
+            const curEv = state.events[state.selectedEventIdx];
+            page.querySelector("#custCardDateHeader").textContent = formatIndoDate(curEv.start);
+            page.querySelector("#custCardPreview").innerHTML = buildCardHtml(curEv, "CURRENT", draft.card, "next: -28m", false);
+          }
+
+          function renderCardOptionsInPlace() {
+            const curEv = state.events[state.selectedEventIdx];
+            const c = draft.card;
+            const isFlat = c.colorMode === "FLAT";
+            const savedScrollTop = optsScroll.scrollTop;
+
+            optsScroll.innerHTML = `
               <div class="opt-group" style="--i:0;">
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                   <label class="check-line" style="padding:0;"><span style="font-weight:600;">COLOUR (1 Warna)</span><input type="checkbox" id="cbFlat" ${isFlat ? "checked" : ""} /></label>
                   <label class="check-line" style="padding:0;"><span style="font-weight:600;">GRADIENT (2 Warna)</span><input type="checkbox" id="cbGrad" ${!isFlat ? "checked" : ""} /></label>
                 </div>
 
-                <!-- Auto Hide/Show COLOUR vs GRADIENT -->
                 <div class="mode-block ${isFlat ? "" : "hidden"}" id="flatBox">
                   <div class="opt-sublabel">Warna Flat (1 Warna)</div>
                   <div class="swatch-row">${SWATCHES.map(hex => `<button type="button" class="swatch pressable ${c.flatColor === hex ? "active" : ""}" data-flat="${hex}" style="background:${hex};" aria-label="Pilih warna ${hex}"></button>`).join("")}</div>
@@ -2780,6 +3261,8 @@
                   ${[["SMALL", "Kecil"], ["NORMAL", "Normal"], ["LARGE", "Besar"]].map(([m, l]) => `<button type="button" class="chip-btn pressable ${c.fontSize === m ? "active" : ""}" data-fsize="${m}">${l}</button>`).join("")}
                 </div>
                 <div class="hairline-div"></div>
+                <label class="check-line"><span>Tampilkan Jam Jadwal<small>Tampilkan rentang waktu seperti 09:00-09:45 pada kartu jadwal.</small></span><input type="checkbox" id="cbTimeRange" ${c.showTimeRange ? "checked" : ""} /></label>
+                <div class="hairline-div"></div>
                 <label class="check-line"><span>Tampilkan Deskripsi di Kartu Home</span><input type="checkbox" id="cbDesc" ${c.showDescription ? "checked" : ""} /></label>
               </div>
 
@@ -2787,55 +3270,96 @@
                 <button class="btn-elevated pressable" id="btnApplySimilar" type="button">Terapkan ke Semua Jadwal Serupa</button>
                 <button class="btn-elevated pressable" id="btnResetCard" type="button">Reset Kartu ke Default</button>
               </div>
-            </div>
-          `;
+            `;
 
-          attachAutoHideScrollbar(page.querySelector("#cardPickerList"));
-          attachAutoHideScrollbar(page.querySelector("#custCardScroll"));
-          const refreshCardPrev = () => { page.querySelector("#custCardPreview").innerHTML = buildCardHtml(ev, "CURRENT", draft.card, "next: -28m", false); };
+            optsScroll.scrollTop = savedScrollTop;
 
-          page.querySelector("#btnCustSave").onclick = saveCurrentDraft;
-          page.querySelectorAll("[data-evidx]").forEach(btn => btn.onclick = () => {
-            const idx = Number(btn.dataset.evidx);
-            if (idx === state.selectedEventIdx) return;
-            const go = () => { state.selectedEventIdx = idx; reloadDraft(); renderCustomizePage(); };
-            state.dirty ? showUnsavedGuard(go) : go();
+            optsScroll.querySelector("#cbFlat").onchange = () => { draft.card.colorMode = "FLAT"; state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); };
+            optsScroll.querySelector("#cbGrad").onchange = () => { draft.card.colorMode = "GRADIENT"; state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); };
+            optsScroll.querySelectorAll("[data-flat]").forEach(b => b.onclick = () => { draft.card.flatColor = b.dataset.flat; draft.card.colorMode = "FLAT"; state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); });
+            optsScroll.querySelector("#btnAutoColor").onclick = () => { draft.card.colorMode = "FLAT"; draft.card.flatColor = autoFlatColor(curEv.title); state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); };
+            optsScroll.querySelectorAll("[data-gstyle]").forEach(b => b.onclick = () => { draft.card.gradStyle = Number(b.dataset.gstyle); state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); });
+            optsScroll.querySelectorAll("[data-g1]").forEach(b => b.onclick = () => { draft.card.gradColor1 = b.dataset.g1; state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); });
+            optsScroll.querySelectorAll("[data-g2]").forEach(b => b.onclick = () => { draft.card.gradColor2 = b.dataset.g2; state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); });
+            optsScroll.querySelector("#slTrans").oninput = (e) => { draft.card.transparency = Number(e.target.value); optsScroll.querySelector("#lblTrans").textContent = `${draft.card.transparency}%`; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelector("#cbGlass").onchange = (e) => { draft.card.glass3d = e.target.checked; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelector("#cbDur").onchange = (e) => { draft.card.showDuration = e.target.checked; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelector("#cbClk").onchange = (e) => { draft.card.showClockIcon = e.target.checked; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelector("#cbSub").onchange = (e) => { draft.card.showNextCountdown = e.target.checked; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelectorAll("[data-bcol]").forEach(b => b.onclick = () => { draft.card.boxTimeColor = b.dataset.bcol; state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); });
+            optsScroll.querySelector("#slRad").oninput = (e) => { draft.card.cornerRadius = Number(e.target.value); optsScroll.querySelector("#lblRad").textContent = `${draft.card.cornerRadius}dp`; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelector("#slBw").oninput = (e) => { draft.card.borderWidth = Number(e.target.value); optsScroll.querySelector("#lblBw").textContent = `${draft.card.borderWidth}dp`; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelectorAll("[data-tcol]").forEach(b => b.onclick = () => { draft.card.textColorMode = b.dataset.tcol; state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); });
+            optsScroll.querySelectorAll("[data-fsize]").forEach(b => b.onclick = () => { draft.card.fontSize = b.dataset.fsize; state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); });
+            optsScroll.querySelector("#cbTimeRange").onchange = (e) => { draft.card.showTimeRange = e.target.checked; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelector("#cbDesc").onchange = (e) => { draft.card.showDescription = e.target.checked; state.dirty = true; refreshCardPreviewOnly(); };
+            optsScroll.querySelector("#btnApplySimilar").onclick = () => { state.events.forEach(item => state.cardStyles[item.id] = structuredClone(draft.card)); state.dirty = false; state.needsRefreshBadge = true; showToast("Gaya diterapkan ke seluruh jadwal serupa."); };
+            optsScroll.querySelector("#btnResetCard").onclick = () => { draft.card = defaultCardStyle(curEv.title); state.dirty = true; refreshCardPreviewOnly(); renderCardOptionsInPlace(); };
+          }
+
+          function selectEventFromWheel(idx) {
+            const clamped = Math.max(0, Math.min(state.events.length - 1, idx));
+            updateWheelVisuals(clamped);
+            if (clamped === state.selectedEventIdx) return;
+            const applyPick = () => {
+              state.selectedEventIdx = clamped;
+              draft.card = structuredClone(state.cardStyles[state.events[clamped].id]);
+              state.dirty = false;
+              refreshCardPreviewOnly();
+              renderCardOptionsInPlace();
+            };
+            if (state.dirty) {
+              showUnsavedGuard(applyPick);
+            } else {
+              applyPick();
+            }
+          }
+
+          // Scroll-to-Select WITHOUT jumping back to top!
+          wheelScroll.addEventListener("scroll", () => {
+            if (suppressWheel) return;
+            const idx = Math.max(0, Math.min(state.events.length - 1, Math.round(wheelScroll.scrollTop / ROW_H)));
+            updateWheelVisuals(idx);
+            clearTimeout(wheelTimer);
+            wheelTimer = setTimeout(() => selectEventFromWheel(idx), 95);
+          }, { passive: true });
+
+          // Tap rows 1, 2, 4, or 5 -> smoothly glides that row to Row 3 (center)
+          wheelScroll.querySelectorAll(".wheel-row").forEach((btn) => {
+            btn.onclick = () => {
+              const idx = Number(btn.dataset.wheelIdx);
+              wheelScroll.scrollTo({ top: idx * ROW_H, behavior: "smooth" });
+            };
           });
-          page.querySelector("#cbFlat").onchange = () => { draft.card.colorMode = "FLAT"; state.dirty = true; renderCustomizePage(); };
-          page.querySelector("#cbGrad").onchange = () => { draft.card.colorMode = "GRADIENT"; state.dirty = true; renderCustomizePage(); };
-          page.querySelectorAll("[data-flat]").forEach(b => b.onclick = () => { draft.card.flatColor = b.dataset.flat; draft.card.colorMode = "FLAT"; state.dirty = true; renderCustomizePage(); });
-          page.querySelector("#btnAutoColor").onclick = () => { draft.card.colorMode = "FLAT"; draft.card.flatColor = autoFlatColor(ev.title); state.dirty = true; renderCustomizePage(); };
-          page.querySelectorAll("[data-gstyle]").forEach(b => b.onclick = () => { draft.card.gradStyle = Number(b.dataset.gstyle); state.dirty = true; renderCustomizePage(); });
-          page.querySelectorAll("[data-g1]").forEach(b => b.onclick = () => { draft.card.gradColor1 = b.dataset.g1; state.dirty = true; renderCustomizePage(); });
-          page.querySelectorAll("[data-g2]").forEach(b => b.onclick = () => { draft.card.gradColor2 = b.dataset.g2; state.dirty = true; renderCustomizePage(); });
-          page.querySelector("#slTrans").oninput = (e) => { draft.card.transparency = Number(e.target.value); page.querySelector("#lblTrans").textContent = `${draft.card.transparency}%`; state.dirty = true; refreshCardPrev(); };
-          page.querySelector("#cbGlass").onchange = (e) => { draft.card.glass3d = e.target.checked; state.dirty = true; refreshCardPrev(); };
-          page.querySelector("#cbDur").onchange = (e) => { draft.card.showDuration = e.target.checked; state.dirty = true; refreshCardPrev(); };
-          page.querySelector("#cbClk").onchange = (e) => { draft.card.showClockIcon = e.target.checked; state.dirty = true; refreshCardPrev(); };
-          page.querySelector("#cbSub").onchange = (e) => { draft.card.showNextCountdown = e.target.checked; state.dirty = true; refreshCardPrev(); };
-          page.querySelectorAll("[data-bcol]").forEach(b => b.onclick = () => { draft.card.boxTimeColor = b.dataset.bcol; state.dirty = true; renderCustomizePage(); });
-          page.querySelector("#slRad").oninput = (e) => { draft.card.cornerRadius = Number(e.target.value); page.querySelector("#lblRad").textContent = `${draft.card.cornerRadius}dp`; state.dirty = true; refreshCardPrev(); };
-          page.querySelector("#slBw").oninput = (e) => { draft.card.borderWidth = Number(e.target.value); page.querySelector("#lblBw").textContent = `${draft.card.borderWidth}dp`; state.dirty = true; refreshCardPrev(); };
-          page.querySelectorAll("[data-tcol]").forEach(b => b.onclick = () => { draft.card.textColorMode = b.dataset.tcol; state.dirty = true; renderCustomizePage(); });
-          page.querySelectorAll("[data-fsize]").forEach(b => b.onclick = () => { draft.card.fontSize = b.dataset.fsize; state.dirty = true; renderCustomizePage(); });
-          page.querySelector("#cbDesc").onchange = (e) => { draft.card.showDescription = e.target.checked; state.dirty = true; refreshCardPrev(); };
-          page.querySelector("#btnApplySimilar").onclick = () => { state.events.forEach(item => state.cardStyles[item.id] = structuredClone(draft.card)); state.dirty = false; state.needsRefreshBadge = true; showToast("Gaya diterapkan ke seluruh jadwal serupa."); };
-          page.querySelector("#btnResetCard").onclick = () => { draft.card = defaultCardStyle(ev.title); state.dirty = true; renderCustomizePage(); };
+
+          // Initialize wheel position cleanly at selectedEventIdx
+          suppressWheel = true;
+          wheelScroll.scrollTop = state.selectedEventIdx * ROW_H;
+          updateWheelVisuals(state.selectedEventIdx);
+          requestAnimationFrame(() => { suppressWheel = false; });
+
+          refreshCardPreviewOnly();
+          renderCardOptionsInPlace();
         } else if (state.custSub === "PIL_MARGINBAR") {
+          // v2.2: Save strictly BELOW bezel preview + Bright Preview MarginBar label + Top Fade Scroll!
           page.innerHTML = `
             <div class="glide-toggle ${state.custPilOrBar === 0 ? "to-left" : "to-right"}" id="custGlideToggle">
               <div class="glide-pill"></div>
               <button class="glide-btn ${state.custPilOrBar === 0 ? "active" : ""}" data-cseg="0" type="button">PIL</button>
               <button class="glide-btn ${state.custPilOrBar === 1 ? "active" : ""}" data-cseg="1" type="button">MarginBar</button>
             </div>
-            <div id="custBezelLabel" style="text-align:center;font-size:12px;font-weight:600;color:var(--text-secondary);margin-top:8px;">
+            <div id="custBezelLabel" style="text-align:center;font-size:12.5px;font-weight:700;color:var(--text-primary);margin-top:8px;">
               ${state.custPilOrBar === 0 ? "Preview PIL" : "Preview MarginBar"}
             </div>
             <div class="bezel-wrap">
               <canvas class="bezel-canvas" id="bezelCanvas"></canvas>
-              <button class="btn-save-gold pressable bezel-save-btn" id="btnSavePilBar" type="button">Save</button>
             </div>
-            <div class="opts-scroll" id="custPilScroll"></div>
+            <div style="padding:6px 16px 8px;display:flex;justify-content:center;flex-shrink:0;">
+              <button class="btn-save-gold pressable" id="btnSavePilBar" type="button" style="min-width:156px;height:40px;">Save</button>
+            </div>
+            <div class="scroll-fade-wrap">
+              <div class="opts-scroll" id="custPilScroll"></div>
+            </div>
           `;
 
           const glideToggle = page.querySelector("#custGlideToggle");
@@ -2844,13 +3368,13 @@
           attachAutoHideScrollbar(optsScroll);
           page.querySelector("#btnSavePilBar").onclick = saveCurrentDraft;
 
-          const cardHex = state.cardStyles[state.events[2].id].flatColor;
+          const cardHex = state.cardStyles[state.events[CURRENT_IDX].id].flatColor;
           const redrawBezel = () => drawBezelPreview(
             bezelCanvas,
             state.custPilOrBar === 0 ? "PIL" : "BAR",
             state.custPilOrBar === 0 ? draft.pill : draft.bar,
             cardHex,
-            state.events[2].title
+            state.events[CURRENT_IDX].title
           );
 
           function renderPilBarOptions() {
@@ -2967,8 +3491,11 @@
 
           renderPilBarOptions();
         } else {
-          // CUSTOMIZE -> ALARM (9:16 Vertical Phone Mockup + Hold 2d Green + Blazing Red Tunda)
+          // CUSTOMIZE -> ALARM (v2.2: Sticky 9:16 Preview + Alarm Schedule Card + Anti-Duplicate Title + Top Fade Scroll Below Save)
           const a = draft.alarm;
+          const sampleEv = state.events[CURRENT_IDX];
+          const sampleStyle = state.cardStyles[sampleEv.id];
+          let mockCardExpanded = false;
           const descLabels = {
             NONE: "Tidak menampilkan deskripsi sama sekali",
             HALF: "Menampilkan deskripsi separuh (+ panah ▼)",
@@ -2976,75 +3503,98 @@
           };
 
           page.innerHTML = `
-            <div class="opts-scroll" id="custAlarmScroll" style="padding-top:14px;">
-              <div style="text-align:center;">
-                <span style="display:inline-block;padding:5px 20px;border-radius:999px;background:var(--steel-blue);border:1px solid var(--accent-blue);font-size:12.5px;font-weight:700;letter-spacing:0.08em;">ALARM</span>
-                <div style="font-size:11.5px;color:var(--text-secondary);margin-top:6px;">Preview 9:16 — Tahan Mulai (2d) atau tarik lingkaran merah Tunda</div>
-              </div>
+            <div style="text-align:center;padding:12px 16px 6px;flex-shrink:0;">
+              <span style="display:inline-block;padding:4px 18px;border-radius:999px;background:var(--steel-blue);border:1px solid var(--accent-blue);font-size:12px;font-weight:700;letter-spacing:0.08em;">ALARM</span>
+              <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">Preview 9:16 — Tahan Mulai (2d) atau tarik lingkaran merah Tunda</div>
+            </div>
 
-              <div class="alarm-mockup-916">
-                <div class="alarm-top-overlay green" id="mockHoldGreen" style="padding-top:26px;">
-                  <div id="mockHoldText" style="font-size:11.5px;font-weight:700;color:#fff;line-height:1.35;">${a.holdStartText}</div>
-                </div>
-                <div class="alarm-top-overlay red" id="mockWarnRed" style="padding-top:26px;">
-                  <div id="mockWarnText" style="font-size:11px;font-weight:700;color:#fff;line-height:1.35;">${a.warningText || DEFAULT_WARNING}</div>
-                </div>
-                <div class="mock-notch" aria-hidden="true"></div>
-                <div id="mockTopG" style="text-align:center;transition:opacity 180ms var(--ease-out);">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>
-                  </svg>
-                  <div class="tnum" style="font-size:10px;color:var(--text-secondary);font-weight:600;margin-top:3px;">09:00 - 10:30</div>
-                  <div id="mockMotiv" style="font-size:10px;color:var(--accent-green);margin-top:2px;display:${a.motivationText ? "block" : "none"};">${a.motivationText}</div>
-                </div>
-                <div style="font-size:15px;font-weight:700;margin:10px 0 8px;text-align:center;">Deep Work Kotlin</div>
-                <div class="alarm-desc-box" id="mockDescBox" style="padding:8px 10px;margin-top:0;display:${a.descriptionMode === "NONE" ? "none" : "block"};">
-                  <div class="alarm-desc-text ${a.descriptionMode === "HALF" ? "clamped" : ""}" id="mockDescTxt" style="font-size:9.5px;">
-                    Menyelesaikan implementasi MarginTime v2.1, cek performa overlay, dan uji alarm layar penuh tanpa distraksi.
+            <div class="alarm-mockup-916">
+              <div class="alarm-top-overlay green" id="mockHoldGreen" style="padding-top:22px;">
+                <div id="mockHoldText" style="font-size:10.5px;font-weight:700;color:#fff;line-height:1.35;">${a.holdStartText}</div>
+              </div>
+              <div class="alarm-top-overlay red" id="mockWarnRed" style="padding-top:22px;">
+                <div id="mockWarnText" style="font-size:10px;font-weight:700;color:#fff;line-height:1.35;">${a.warningText || DEFAULT_WARNING}</div>
+              </div>
+              <div class="mock-notch" aria-hidden="true"></div>
+              <div id="mockTopG" style="text-align:center;transition:opacity 180ms var(--ease-out);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>
+                </svg>
+                <div class="tnum" style="font-size:9px;color:var(--text-secondary);font-weight:600;margin-top:2px;">09:00 - 10:30</div>
+                <div id="mockMotiv" style="font-size:9px;color:var(--accent-green);margin-top:1px;display:${a.motivationText ? "block" : "none"};">${a.motivationText}</div>
+              </div>
+              <div id="mockTitleTop" style="font-size:12px;font-weight:700;margin:4px 0 4px;text-align:center;display:${a.titleInsideCardOnly ? "none" : "block"};">${sampleEv.title}</div>
+              <div class="alarm-card-wrap compact" id="mockAlarmCardWrap" style="margin-top:6px;"></div>
+              <div style="flex:1;"></div>
+              <button class="hold-start-btn compact" id="mockHoldBtn" type="button">
+                <span class="hold-fill" id="mockHoldFill"></span>
+                <span class="hold-layer hold-layer-base"><span class="hold-main tnum" id="mockHoldMainBase">Tahan Mulai (2d)</span></span>
+                <span class="hold-layer hold-layer-inv" id="mockHoldInv" aria-hidden="true"><span class="hold-main tnum" id="mockHoldMainInv">Tahan Mulai (2d)</span></span>
+              </button>
+              <canvas id="mockSnoozeCanvas" class="snooze-track-canvas" height="36" style="margin-top:6px;"></canvas>
+            </div>
+
+            <div style="padding:8px 16px 6px;display:flex;justify-content:center;flex-shrink:0;">
+              <button class="btn-save-gold pressable" id="btnSaveAlarm" type="button" style="min-width:152px;height:40px;">Save</button>
+            </div>
+
+            <div class="scroll-fade-wrap">
+              <div class="opts-scroll" id="custAlarmScroll">
+                <div class="opt-group" style="--i:0;">
+                  <div class="opt-sublabel">Tampilan deskripsi di layar alarm</div>
+                  <div class="dropdown-anchor-wrap" id="descDropWrap">
+                    <button class="dropdown-trigger pressable" id="descDropBtn" type="button">
+                      <span id="descDropLbl">${descLabels[a.descriptionMode]}</span>
+                      <span style="color:var(--accent-gold);">▾</span>
+                    </button>
+                    <div class="dropdown-menu" id="descDropMenu">
+                      ${Object.entries(descLabels).map(([k, l]) => `<button type="button" class="dropdown-opt pressable ${a.descriptionMode === k ? "active" : ""}" data-dmode="${k}">${l}</button>`).join("")}
+                    </div>
                   </div>
-                  <button class="alarm-expand-btn pressable" id="mockExpBtn" type="button" style="display:${a.descriptionMode === "HALF" ? "block" : "none"};font-size:9px;padding:2px 7px;">▼</button>
+
+                  <div class="hairline-div"></div>
+                  <label class="check-line">
+                    <span>Judul hanya di dalam kartu<small>Sembunyikan judul utama di atas agar tidak tampil ganda.</small></span>
+                    <input type="checkbox" id="cbTitleInCardOnly" ${a.titleInsideCardOnly ? "checked" : ""} />
+                  </label>
+
+                  <div class="hairline-div"></div>
+                  <div class="opt-sublabel">Durasi tunda dalam menit (default 5)</div>
+                  <input type="number" class="tnum" id="inSnoozeMin" min="1" max="60" value="${a.snoozeMinutes}" />
+
+                  <div class="opt-sublabel" style="margin-top:16px;">Isi peringatan tunda (maks 80 karakter)</div>
+                  <input type="text" id="inWarnTxt" maxlength="80" value="${a.warningText}" placeholder="${DEFAULT_WARNING}" />
+
+                  <div class="opt-sublabel" style="margin-top:16px;">Isi teks saat menahan Mulai (maks 80 karakter, default kosong)</div>
+                  <input type="text" id="inHoldTxt" maxlength="80" value="${a.holdStartText}" placeholder="Kosongkan jika hanya ingin gradasi hijau…" />
+
+                  <div class="opt-sublabel" style="margin-top:16px;">Teks motivasi opsional (maks 60 karakter)</div>
+                  <input type="text" id="inMotivTxt" maxlength="60" value="${a.motivationText}" placeholder="Kosongkan jika tidak perlu…" />
                 </div>
-                <div style="flex:1;"></div>
-                <button class="hold-start-btn compact" id="mockHoldBtn" type="button">
-                  <span class="hold-fill" id="mockHoldFill"></span>
-                  <span class="hold-label-wrap"><span class="hold-main tnum" id="mockHoldMain">Tahan Mulai (2d)</span></span>
-                </button>
-                <canvas id="mockSnoozeCanvas" class="snooze-track-canvas" height="42" style="margin-top:8px;"></canvas>
-              </div>
-
-              <div style="text-align:center;margin-top:-10px;">
-                <button class="btn-save-gold pressable" id="btnSaveAlarm" type="button" style="min-width:148px;">Save</button>
-              </div>
-
-              <div class="opt-group" style="--i:1;">
-                <div class="opt-sublabel">Tampilan deskripsi di layar alarm</div>
-                <div class="dropdown-anchor-wrap" id="descDropWrap">
-                  <button class="dropdown-trigger pressable" id="descDropBtn" type="button">
-                    <span id="descDropLbl">${descLabels[a.descriptionMode]}</span>
-                    <span style="color:var(--accent-gold);">▾</span>
-                  </button>
-                  <div class="dropdown-menu" id="descDropMenu">
-                    ${Object.entries(descLabels).map(([k, l]) => `<button type="button" class="dropdown-opt pressable ${a.descriptionMode === k ? "active" : ""}" data-dmode="${k}">${l}</button>`).join("")}
-                  </div>
-                </div>
-
-                <div class="opt-sublabel" style="margin-top:16px;">Durasi tunda dalam menit (default 5)</div>
-                <input type="number" class="tnum" id="inSnoozeMin" min="1" max="60" value="${a.snoozeMinutes}" />
-
-                <div class="opt-sublabel" style="margin-top:16px;">Isi peringatan tunda (maks 80 karakter)</div>
-                <input type="text" id="inWarnTxt" maxlength="80" value="${a.warningText}" placeholder="${DEFAULT_WARNING}" />
-
-                <div class="opt-sublabel" style="margin-top:16px;">Isi teks saat menahan Mulai (maks 80 karakter, default kosong)</div>
-                <input type="text" id="inHoldTxt" maxlength="80" value="${a.holdStartText}" placeholder="Kosongkan jika hanya ingin gradasi hijau…" />
-
-                <div class="opt-sublabel" style="margin-top:16px;">Teks motivasi opsional (maks 60 karakter)</div>
-                <input type="text" id="inMotivTxt" maxlength="60" value="${a.motivationText}" placeholder="Kosongkan jika tidak perlu…" />
               </div>
             </div>
           `;
 
           attachAutoHideScrollbar(page.querySelector("#custAlarmScroll"));
           page.querySelector("#btnSaveAlarm").onclick = saveCurrentDraft;
+
+          function renderMockAlarmCard() {
+            const wrap = page.querySelector("#mockAlarmCardWrap");
+            wrap.innerHTML = buildCardHtml(sampleEv, "CURRENT", sampleStyle, "next: -28m", false, {
+              descriptionMode: draft.alarm.descriptionMode,
+              expanded: mockCardExpanded
+            });
+            const expBtn = wrap.querySelector("[data-alarm-expand]");
+            if (expBtn) {
+              expBtn.onclick = () => {
+                mockCardExpanded = !mockCardExpanded;
+                renderMockAlarmCard();
+                wrap.style.transform = "scaleY(0.94)";
+                requestAnimationFrame(() => wrap.style.transform = "scaleY(1)");
+              };
+            }
+          }
+          renderMockAlarmCard();
 
           const mockHoldGreen = page.querySelector("#mockHoldGreen");
           const mockWarnRed = page.querySelector("#mockWarnRed");
@@ -3053,7 +3603,10 @@
           bindHoldToConfirm(
             page.querySelector("#mockHoldBtn"),
             page.querySelector("#mockHoldFill"),
-            page.querySelector("#mockHoldMain"),
+            page.querySelector("#mockHoldInv"),
+            page.querySelector("#mockHoldMainBase"),
+            page.querySelector("#mockHoldMainInv"),
+            null,
             null,
             true,
             (holding) => {
@@ -3073,26 +3626,23 @@
             () => showToast(`Trek tunda selesai (+${draft.alarm.snoozeMinutes} menit)`)
           );
 
-          let mExp = false;
-          page.querySelector("#mockExpBtn").onclick = (e) => {
-            mExp = !mExp;
-            page.querySelector("#mockDescTxt").classList.toggle("clamped", !mExp);
-            e.target.textContent = mExp ? "▲" : "▼";
-            const box = page.querySelector("#mockDescBox");
-            box.style.transform = "scaleY(0.94)";
-            requestAnimationFrame(() => box.style.transform = "scaleY(1)");
-          };
-
-          // Origin-anchored dropdown for Alarm Description
           const ddMenu = page.querySelector("#descDropMenu");
           page.querySelector("#descDropBtn").onclick = () => ddMenu.classList.toggle("open");
           ddMenu.querySelectorAll("[data-dmode]").forEach(b => b.onclick = () => {
             draft.alarm.descriptionMode = b.dataset.dmode;
+            mockCardExpanded = false;
             state.dirty = true;
             ddMenu.classList.remove("open");
-            renderCustomizePage();
+            page.querySelector("#descDropLbl").textContent = descLabels[draft.alarm.descriptionMode];
+            ddMenu.querySelectorAll("[data-dmode]").forEach(o => o.classList.toggle("active", o.dataset.dmode === draft.alarm.descriptionMode));
+            renderMockAlarmCard();
           });
 
+          page.querySelector("#cbTitleInCardOnly").onchange = (e) => {
+            draft.alarm.titleInsideCardOnly = e.target.checked;
+            page.querySelector("#mockTitleTop").style.display = e.target.checked ? "none" : "block";
+            state.dirty = true;
+          };
           page.querySelector("#inSnoozeMin").oninput = (e) => {
             draft.alarm.snoozeMinutes = Math.max(1, Math.min(60, Number(e.target.value) || 5));
             state.dirty = true;
@@ -3119,7 +3669,7 @@
       }
 
       // =======================================================================
-      // 11. SETTINGS PAGE RENDERER (CLEAN SPACIOUS LAYOUT, SPOTLIGHT, CALM RESET)
+      // 11. SETTINGS PAGE RENDERER (v2.2 TOP FADE, 30d + CUSTOM, REPLAY DRAG-DROP + ⓘ, DATA PADDING)
       // =======================================================================
       function buildFullscreenAppsHtml(appList) {
         return `
@@ -3163,8 +3713,9 @@
               <div class="squish-label" id="squishLabel" style="color:${isOn ? "var(--accent-green)" : "var(--snooze-red)"};">${isOn ? "ON" : "OFF"}</div>
             </div>
 
-            <!-- Ikon Petir DIHAPUS pada v2.1; diganti ruang lega bersih! -->
-            <div class="opts-scroll" id="setPilScroll"></div>
+            <div class="scroll-fade-wrap">
+              <div class="opts-scroll" id="setPilScroll"></div>
+            </div>
           `;
 
           const glideToggle = page.querySelector("#setGlideToggle");
@@ -3259,7 +3810,6 @@
             thumb.classList.add("jitter");
             if (navigator.vibrate) navigator.vibrate(14);
 
-            // Total duration compacted: 90ms jitter + 120ms shoot + 150ms squish = 360ms <= 380ms!
             setTimeout(() => {
               thumb.classList.remove("jitter");
               thumb.style.transition = "transform 120ms cubic-bezier(0.4, 0, 1, 1)";
@@ -3294,80 +3844,239 @@
 
           renderSetPilBarBody();
         } else if (state.setSub === "ALARM") {
-          const durLabels = { 30: "30 detik", 60: "1 menit", 120: "2 menit", 300: "5 menit" };
+          // v2.2: Fix 30 detik + Custom Modal, Replay Toggle Direct, Drag & Drop Table + Info ⓘ!
+          const presetMap = { 30: "30 detik", 60: "1 menit", 120: "2 menit", 300: "5 menit" };
+          const isPreset = Boolean(presetMap[s.alarmDurationSec]);
+          const curDurText = isPreset ? presetMap[s.alarmDurationSec] : `Custom (${formatSecondsVerbose(s.alarmDurationSec)})`;
+
           page.innerHTML = `
-            <div style="padding:18px 16px 10px 62px;font-size:19px;font-weight:700;">Pengaturan Alarm</div>
-            <div class="opts-scroll" id="setAlarmScroll">
-              <div class="opt-group" style="--i:0;">
-                <label class="check-line green"><span>Getar Saat Alarm Berbunyi<small>Aktifkan getaran perangkat saat alarm muncul.</small></span><input type="checkbox" id="saVib" ${s.vibrateOnAlarm ? "checked" : ""} /></label>
-                <div class="hairline-div"></div>
-                <label class="check-line green"><span>Getar Saat Trigger Tunda Selesai<small>Bergetar saat lingkaran mencapai ujung trek tunda.</small></span><input type="checkbox" id="saVibFin" ${s.vibrateOnSnoozeFinish ? "checked" : ""} /></label>
-              </div>
+            <div style="padding:18px 16px 8px 62px;font-size:19px;font-weight:700;flex-shrink:0;">Pengaturan Alarm</div>
+            <div class="scroll-fade-wrap">
+              <div class="opts-scroll" id="setAlarmScroll" style="padding-bottom:64px;">
+                <div class="opt-group" style="--i:0;">
+                  <label class="check-line green"><span>Getar Saat Alarm Berbunyi<small>Aktifkan getaran perangkat saat alarm muncul.</small></span><input type="checkbox" id="saVib" ${s.vibrateOnAlarm ? "checked" : ""} /></label>
+                  <div class="hairline-div"></div>
+                  <label class="check-line green"><span>Getar Saat Trigger Tunda Selesai<small>Bergetar saat lingkaran mencapai ujung trek tunda.</small></span><input type="checkbox" id="saVibFin" ${s.vibrateOnSnoozeFinish ? "checked" : ""} /></label>
+                </div>
 
-              <div class="opt-group" style="--i:1;">
-                <div class="opt-title">Durasi &amp; Pengulangan</div>
-                <div class="opt-sublabel">Durasi bunyi tanpa respon</div>
-                <div class="dropdown-anchor-wrap">
-                  <button class="dropdown-trigger pressable tnum" id="durDropBtn" type="button">
-                    <span>${durLabels[s.alarmDurationSec] || "1 menit"}</span>
-                    <span style="color:var(--accent-gold);">▾</span>
-                  </button>
-                  <div class="dropdown-menu" id="durDropMenu">
-                    ${Object.entries(durLabels).map(([sec, lbl]) => `<button type="button" class="dropdown-opt pressable tnum ${s.alarmDurationSec === Number(sec) ? "active" : ""}" data-adur="${sec}">${lbl}</button>`).join("")}
+                <div class="opt-group" style="--i:1;">
+                  <div class="opt-title">Durasi &amp; Pengulangan</div>
+                  <div class="opt-sublabel">Durasi bunyi tanpa respon</div>
+                  <div class="dropdown-anchor-wrap">
+                    <button class="dropdown-trigger pressable tnum" id="durDropBtn" type="button">
+                      <span>${curDurText}</span>
+                      <span style="color:var(--accent-gold);">▾</span>
+                    </button>
+                    <div class="dropdown-menu" id="durDropMenu">
+                      ${Object.entries(presetMap).map(([sec, lbl]) => `<button type="button" class="dropdown-opt pressable tnum ${s.alarmDurationSec === Number(sec) ? "active" : ""}" data-adur="${sec}">${lbl}</button>`).join("")}
+                      <button type="button" class="dropdown-opt pressable ${!isPreset ? "active" : ""}" data-adur="custom">Custom</button>
+                    </div>
                   </div>
-                </div>
-                <div class="hairline-div"></div>
-                <div class="tnum" style="font-size:12px;color:${s.replayEnabled ? "var(--accent-green)" : "var(--text-secondary)"};margin-bottom:10px;">
-                  ${s.replayEnabled ? `Alarm Replay aktif — ulangi tiap ${s.replayIntervalMin} menit (maks ${s.replayMaxCount}x)` : "Alarm Replay nonaktif — tidak mengulang otomatis"}
-                </div>
-                <button class="btn-elevated pressable" id="btnAddReplay" type="button">+ Add Alarm Replay</button>
-              </div>
 
-              <div class="opt-group" style="--i:2;">
-                <div class="opt-title">Nada Dering &amp; Audio</div>
-                <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px;">Saat ini: <span style="color:var(--text-primary);font-weight:600;">${s.ringtoneLabel}</span></div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-                  <button class="btn-elevated pressable" id="btnToneDef" type="button">Default HP</button>
-                  <button class="btn-elevated pressable" id="btnToneLocal" type="button" style="background:var(--royal-blue);">Pilih Audio Lokal</button>
+                  <div class="hairline-div"></div>
+
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                    <div class="opt-title" style="margin-bottom:0;">Alarm Replay</div>
+                    <button type="button" class="info-circle-btn pressable" id="btnReplayInfo" aria-label="Informasi cara hitung waktu Alarm Replay">i</button>
+                  </div>
+                  <div id="lblReplayStatus" style="font-size:12.5px;font-weight:${s.replayEnabled ? 700 : 500};color:${s.replayEnabled ? "var(--accent-green)" : "var(--text-secondary)"};margin-bottom:2px;">
+                    ${s.replayEnabled ? "Alarm Replay aktif" : "Alarm Replay nonaktif"}
+                  </div>
+                  <label class="check-line green" style="padding:6px 0 6px;">
+                    <span style="font-weight:600;">Aktifkan Alarm Replay</span>
+                    <input type="checkbox" id="cbReplayEnable" ${s.replayEnabled ? "checked" : ""} />
+                  </label>
+
+                  <div id="replayTableWrap" class="replay-table ${s.replayEnabled ? "" : "dimmed"}"></div>
+
+                  <button class="btn-elevated pressable" id="btnAddReplay" type="button">+ Add Alarm Replay</button>
                 </div>
-                <div class="hairline-div"></div>
-                <label class="check-line green"><span>Volume Naik Bertahap (Fade-In)<small>Volume perlahan naik agar tidak mengagetkan.</small></span><input type="checkbox" id="saFade" ${s.volumeFadeIn ? "checked" : ""} /></label>
-                <div class="hairline-div"></div>
-                <label class="check-line green"><span>Tembus Mode Hening / DND<small>Tetap berbunyi walau mode hening atau Jangan Ganggu aktif.</small></span><input type="checkbox" id="saDnd" ${s.bypassDnd ? "checked" : ""} /></label>
-              </div>
 
-              <button id="btnTestAlarmNow" type="button" class="btn-save-gold pressable" style="width:100%;height:50px;">Uji Alarm Sekarang (Test Alarm)</button>
+                <div class="opt-group" style="--i:2;">
+                  <div class="opt-title">Nada Dering &amp; Audio</div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px;">Saat ini: <span style="color:var(--text-primary);font-weight:600;">${s.ringtoneLabel}</span></div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                    <button class="btn-elevated pressable" id="btnToneDef" type="button">Default HP</button>
+                    <button class="btn-elevated pressable" id="btnToneLocal" type="button" style="background:var(--royal-blue);">Pilih Audio Lokal</button>
+                  </div>
+                  <div class="hairline-div"></div>
+                  <label class="check-line green"><span>Volume Naik Bertahap (Fade-In)<small>Volume perlahan naik agar tidak mengagetkan.</small></span><input type="checkbox" id="saFade" ${s.volumeFadeIn ? "checked" : ""} /></label>
+                  <div class="hairline-div"></div>
+                  <label class="check-line green"><span>Tembus Mode Hening / DND<small>Tetap berbunyi walau mode hening atau Jangan Ganggu aktif.</small></span><input type="checkbox" id="saDnd" ${s.bypassDnd ? "checked" : ""} /></label>
+                </div>
 
-              <div class="sneak-peek">
-                <div style="font-size:11.5px;font-weight:700;color:var(--accent-blue);">Rencana pembaruan</div>
-                <div style="font-size:13px;color:var(--text-secondary);line-height:1.48;margin-top:6px;">
-                  Sneak peek: Update selanjutnya bisa custom alarm di masing-masing jadwal, maka akan berbeda bunyi tiap alarm jadwal.
+                <button id="btnTestAlarmNow" type="button" class="btn-save-gold pressable" style="width:100%;height:50px;">Uji Alarm Sekarang (Test Alarm)</button>
+
+                <div class="sneak-peek">
+                  <div style="font-size:11.5px;font-weight:700;color:var(--accent-blue);">Rencana pembaruan</div>
+                  <div style="font-size:13px;color:var(--text-secondary);line-height:1.48;margin-top:6px;">
+                    Sneak peek: Update selanjutnya bisa custom alarm di masing-masing jadwal, maka akan berbeda bunyi tiap alarm jadwal.
+                  </div>
                 </div>
               </div>
             </div>
           `;
+
           attachAutoHideScrollbar(page.querySelector("#setAlarmScroll"));
           page.querySelector("#saVib").onchange = (e) => s.vibrateOnAlarm = e.target.checked;
           page.querySelector("#saVibFin").onchange = (e) => s.vibrateOnSnoozeFinish = e.target.checked;
+
+          // Duration Dropdown (30 detik fixed + Custom Minute/Second modal!)
           const durMenu = page.querySelector("#durDropMenu");
           page.querySelector("#durDropBtn").onclick = () => durMenu.classList.toggle("open");
           durMenu.querySelectorAll("[data-adur]").forEach(b => b.onclick = () => {
-            s.alarmDurationSec = Number(b.dataset.adur);
             durMenu.classList.remove("open");
-            renderSettingsPage();
+            if (b.dataset.adur === "custom") {
+              openMinuteSecondModal({
+                title: "Durasi Bunyi Custom",
+                subtitle: "Atur berapa menit dan detik alarm berbunyi jika tanpa respon.",
+                initialSec: s.alarmDurationSec,
+                minSec: 5,
+                onConfirm: (sec) => {
+                  s.alarmDurationSec = sec;
+                  renderSettingsPage();
+                  showToast(`Durasi bunyi diset ke ${formatSecondsVerbose(sec)}`);
+                }
+              });
+            } else {
+              s.alarmDurationSec = Number(b.dataset.adur);
+              renderSettingsPage();
+            }
           });
-          page.querySelector("#btnAddReplay").onclick = () => {
-            s.replayEnabled = !s.replayEnabled;
-            renderSettingsPage();
-            showToast(s.replayEnabled ? `Alarm Replay aktif (${s.replayIntervalMin}m, maks ${s.replayMaxCount}x)` : "Alarm Replay dimatikan.");
+
+          // Circular Info ⓘ Popover (Origin-anchored, closes on tap anywhere!)
+          page.querySelector("#btnReplayInfo").onclick = (e) => {
+            showOriginInfoPopover(
+              e.currentTarget,
+              "Cara Hitung Waktu Replay",
+              "Semua waktu replay dihitung dari <strong>waktu alarm jadwal awal</strong> (bukan berantai dari replay sebelumnya).<br/><br/>Contoh: Replay 1 = 2 menit dan Replay 2 = 5 menit → berbunyi pada menit ke-2 dan menit ke-5 sejak alarm awal."
+            );
           };
+
+          // Direct Toggle Aktifkan Alarm Replay
+          const tableWrap = page.querySelector("#replayTableWrap");
+          page.querySelector("#cbReplayEnable").onchange = (e) => {
+            s.replayEnabled = e.target.checked;
+            const st = page.querySelector("#lblReplayStatus");
+            st.textContent = s.replayEnabled ? "Alarm Replay aktif" : "Alarm Replay nonaktif";
+            st.style.color = s.replayEnabled ? "var(--accent-green)" : "var(--text-secondary)";
+            st.style.fontWeight = s.replayEnabled ? "700" : "500";
+            tableWrap.classList.toggle("dimmed", !s.replayEnabled);
+          };
+
+          // Drag & Drop Reorderable Alarm Replay Table (0 vertical lines, auto-renumber!)
+          function renderReplayTable() {
+            if (s.replayOffsetsSec.length === 0) {
+              tableWrap.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">Belum ada jadwal replay. Tekan + Add Alarm Replay di bawah.</div>`;
+              return;
+            }
+            tableWrap.innerHTML = s.replayOffsetsSec.map((sec, idx) => `
+              <div class="replay-row" data-ridx="${idx}">
+                <span class="replay-num tnum">Replay ${idx + 1}</span>
+                <button type="button" class="replay-drag" data-rdrag="${idx}" aria-label="Tahan dan tarik untuk ubah urutan">≡</button>
+                <span class="replay-time tnum">${formatSecondsVerbose(sec)}</span>
+                <button type="button" class="replay-del pressable" data-rdel="${idx}" aria-label="Hapus Replay ${idx + 1}">✕</button>
+              </div>
+            `).join("");
+
+            // Delete with auto-renumbering
+            tableWrap.querySelectorAll("[data-rdel]").forEach(btn => {
+              btn.onclick = () => {
+                const idx = Number(btn.dataset.rdel);
+                s.replayOffsetsSec.splice(idx, 1);
+                renderReplayTable();
+              };
+            });
+
+            // Smooth Hold & Drag Reorder on ≡ Handle (mouse & touch)
+            tableWrap.querySelectorAll("[data-rdrag]").forEach(handle => {
+              handle.onpointerdown = (e) => {
+                e.preventDefault();
+                let dragIdx = Number(handle.dataset.rdrag);
+                const rowEl = handle.closest(".replay-row");
+                const rowH = rowEl.getBoundingClientRect().height || 46;
+                let anchorY = e.clientY;
+                handle.setPointerCapture(e.pointerId);
+                rowEl.classList.add("dragging-row");
+                if (navigator.vibrate) navigator.vibrate(14);
+
+                const onMove = (me) => {
+                  const dy = me.clientY - anchorY;
+                  rowEl.style.transform = `translateY(${dy.toFixed(1)}px) scale(1.02)`;
+                  if (dy > rowH * 0.65 && dragIdx < s.replayOffsetsSec.length - 1) {
+                    const tmp = s.replayOffsetsSec[dragIdx];
+                    s.replayOffsetsSec[dragIdx] = s.replayOffsetsSec[dragIdx + 1];
+                    s.replayOffsetsSec[dragIdx + 1] = tmp;
+                    const nextSibling = rowEl.nextElementSibling;
+                    if (nextSibling) tableWrap.insertBefore(nextSibling, rowEl);
+                    dragIdx += 1;
+                    anchorY += rowH;
+                    rowEl.style.transform = `translateY(${(me.clientY - anchorY).toFixed(1)}px) scale(1.02)`;
+                    syncLiveReplayNumbers();
+                  } else if (dy < -rowH * 0.65 && dragIdx > 0) {
+                    const tmp = s.replayOffsetsSec[dragIdx];
+                    s.replayOffsetsSec[dragIdx] = s.replayOffsetsSec[dragIdx - 1];
+                    s.replayOffsetsSec[dragIdx - 1] = tmp;
+                    const prevSibling = rowEl.previousElementSibling;
+                    if (prevSibling) tableWrap.insertBefore(rowEl, prevSibling);
+                    dragIdx -= 1;
+                    anchorY -= rowH;
+                    rowEl.style.transform = `translateY(${(me.clientY - anchorY).toFixed(1)}px) scale(1.02)`;
+                    syncLiveReplayNumbers();
+                  }
+                };
+
+                const onUp = () => {
+                  handle.removeEventListener("pointermove", onMove);
+                  handle.removeEventListener("pointerup", onUp);
+                  handle.removeEventListener("pointercancel", onUp);
+                  renderReplayTable();
+                };
+
+                handle.addEventListener("pointermove", onMove);
+                handle.addEventListener("pointerup", onUp);
+                handle.addEventListener("pointercancel", onUp);
+              };
+            });
+          }
+
+          function syncLiveReplayNumbers() {
+            Array.from(tableWrap.querySelectorAll(".replay-row")).forEach((r, i) => {
+              r.dataset.ridx = String(i);
+              const num = r.querySelector(".replay-num");
+              if (num) num.textContent = `Replay ${i + 1}`;
+              const drag = r.querySelector("[data-rdrag]");
+              if (drag) drag.dataset.rdrag = String(i);
+              const del = r.querySelector("[data-rdel]");
+              if (del) del.dataset.rdel = String(i);
+            });
+          }
+
+          renderReplayTable();
+
+          page.querySelector("#btnAddReplay").onclick = () => {
+            const nextNum = s.replayOffsetsSec.length + 1;
+            const last = s.replayOffsetsSec.length ? s.replayOffsetsSec[s.replayOffsetsSec.length - 1] : 60;
+            openMinuteSecondModal({
+              title: "Tambah Alarm Replay",
+              subtitle: `Replay ke-${nextNum} di berapa menit / detik kemudian setelah alarm jadwal awal?`,
+              initialSec: Math.min(3600, last + 120),
+              minSec: 5,
+              onConfirm: (sec) => {
+                s.replayOffsetsSec.push(sec);
+                renderReplayTable();
+                showToast(`Replay ${s.replayOffsetsSec.length} (${formatSecondsVerbose(sec)}) ditambahkan.`);
+              }
+            });
+          };
+
           page.querySelector("#btnToneDef").onclick = () => { s.ringtoneLabel = "Default Perangkat"; renderSettingsPage(); };
           page.querySelector("#btnToneLocal").onclick = () => { s.ringtoneLabel = "focus_chime_local.mp3"; renderSettingsPage(); showToast("Audio lokal dipilih."); };
           page.querySelector("#saFade").onchange = (e) => s.volumeFadeIn = e.target.checked;
           page.querySelector("#saDnd").onchange = (e) => s.bypassDnd = e.target.checked;
           page.querySelector("#btnTestAlarmNow").onclick = openFullscreenAlarm;
         } else {
-          // SETTINGS -> DATA (Spotlight Targets + Utuh "Save" + Inset Dividers + Clean Reset)
+          // SETTINGS -> DATA (Top Fade Scroll + Generous 104px Bottom Padding!)
           const syncLabels = { 15: "Setiap 15 menit", 30: "Setiap 30 menit", 60: "Setiap 1 jam", 0: "Manual" };
           const permEntries = [
             ["overlay", "OV", "Izin Overlay (Pil & MarginBar)"],
@@ -3379,75 +4088,76 @@
           ];
 
           page.innerHTML = `
-            <div style="padding:18px 16px 10px 62px;font-size:19px;font-weight:700;">Data, Izin &amp; Sistem</div>
-            <div class="opts-scroll" id="setDataScroll">
-              <div class="opt-group" style="--i:0;">
-                <div class="opt-title">Koneksi Google Calendar (iCal)</div>
-                <div style="display:flex;gap:10px;align-items:center;">
-                  <input type="url" id="inIcalUrl" value="${s.icalUrl}" placeholder="https://calendar.google.com/.../basic.ics" autocomplete="off" spellcheck="false" aria-label="Link Google Calendar iCal" />
-                  <button id="btnSaveIcal" type="button" class="btn-save-gold pressable" style="min-width:82px;height:42px;">Save</button>
-                </div>
-                <div id="lblIcalOk" class="tnum" style="font-size:12px;color:var(--accent-green);margin-top:10px;">
-                  ✓ Berhasil! ${state.events.length} jadwal terbaca dari Google Calendar
-                </div>
-              </div>
-
-              <div class="opt-group" id="permGroupCard" style="--i:1;">
-                <div class="opt-title">Pusat 6 Izin Aplikasi</div>
-                ${permEntries.map(([k, code, l], idx) => `
-                  ${idx > 0 ? `<div class="inset-div"></div>` : ""}
-                  <button type="button" class="icon-list-row perm-btn pressable" data-perm="${k}">
-                    <span class="lead-badge" style="color:${s.perms[k] ? "var(--accent-green)" : "var(--accent-gold)"};">${code}</span>
-                    <span style="flex:1;font-size:12.5px;">${l}</span>
-                    <span style="font-size:12px;font-weight:600;color:${s.perms[k] ? "var(--accent-green)" : "var(--accent-gold)"};">${s.perms[k] ? "✓ Aktif" : "Atur →"}</span>
-                  </button>
-                `).join("")}
-              </div>
-
-              <div class="opt-group" style="--i:2;">
-                <div class="opt-title">Sinkronisasi &amp; Pembaruan</div>
-                <div class="opt-sublabel">Interval sinkronisasi otomatis</div>
-                <div class="dropdown-anchor-wrap">
-                  <button class="dropdown-trigger pressable tnum" id="syncDropBtn" type="button">
-                    <span>${syncLabels[s.syncIntervalMin] || "Setiap 30 menit"}</span>
-                    <span style="color:var(--accent-gold);">▾</span>
-                  </button>
-                  <div class="dropdown-menu" id="syncDropMenu">
-                    ${Object.entries(syncLabels).map(([m, l]) => `<button type="button" class="dropdown-opt pressable tnum ${s.syncIntervalMin === Number(m) ? "active" : ""}" data-sync="${m}">${l}</button>`).join("")}
+            <div style="padding:18px 16px 8px 62px;font-size:19px;font-weight:700;flex-shrink:0;">Data, Izin &amp; Sistem</div>
+            <div class="scroll-fade-wrap">
+              <div class="opts-scroll" id="setDataScroll" style="padding-bottom:104px;">
+                <div class="opt-group" style="--i:0;">
+                  <div class="opt-title">Koneksi Google Calendar (iCal)</div>
+                  <div style="display:flex;gap:10px;align-items:center;">
+                    <input type="url" id="inIcalUrl" value="${s.icalUrl}" placeholder="https://calendar.google.com/.../basic.ics" autocomplete="off" spellcheck="false" aria-label="Link Google Calendar iCal" />
+                    <button id="btnSaveIcal" type="button" class="btn-save-gold pressable" style="min-width:82px;height:42px;">Save</button>
+                  </div>
+                  <div id="lblIcalOk" class="tnum" style="font-size:12px;color:var(--accent-green);margin-top:10px;">
+                    ✓ Berhasil! ${state.events.length} jadwal terbaca dari Google Calendar
                   </div>
                 </div>
-                <div class="tnum" style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Terakhir disinkronkan: ${s.lastSyncText}</div>
 
-                <div class="hairline-div"></div>
+                <div class="opt-group" id="permGroupCard" style="--i:1;">
+                  <div class="opt-title">Pusat 6 Izin Aplikasi</div>
+                  ${permEntries.map(([k, code, l], idx) => `
+                    ${idx > 0 ? `<div class="inset-div"></div>` : ""}
+                    <button type="button" class="icon-list-row perm-btn pressable" data-perm="${k}">
+                      <span class="lead-badge" style="color:${s.perms[k] ? "var(--accent-green)" : "var(--accent-gold)"};">${code}</span>
+                      <span style="flex:1;font-size:12.5px;">${l}</span>
+                      <span style="font-size:12px;font-weight:600;color:${s.perms[k] ? "var(--accent-green)" : "var(--accent-gold)"};">${s.perms[k] ? "✓ Aktif" : "Atur →"}</span>
+                    </button>
+                  `).join("")}
+                </div>
 
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;">
-                  <div>
-                    <div style="font-size:13.5px;font-weight:600;">Auto-Update APK</div>
-                    <div class="tnum" style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Versi saat ini: v${state.versionName}</div>
+                <div class="opt-group" style="--i:2;">
+                  <div class="opt-title">Sinkronisasi &amp; Pembaruan</div>
+                  <div class="opt-sublabel">Interval sinkronisasi otomatis</div>
+                  <div class="dropdown-anchor-wrap">
+                    <button class="dropdown-trigger pressable tnum" id="syncDropBtn" type="button">
+                      <span>${syncLabels[s.syncIntervalMin] || "Setiap 30 menit"}</span>
+                      <span style="color:var(--accent-gold);">▾</span>
+                    </button>
+                    <div class="dropdown-menu" id="syncDropMenu">
+                      ${Object.entries(syncLabels).map(([m, l]) => `<button type="button" class="dropdown-opt pressable tnum ${s.syncIntervalMin === Number(m) ? "active" : ""}" data-sync="${m}">${l}</button>`).join("")}
+                    </div>
                   </div>
-                  <button id="btnCheckUpd" type="button" class="btn-save-gold pressable" style="height:38px;padding:0 14px;font-size:12px;">Cek Update APK</button>
+                  <div class="tnum" style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Terakhir disinkronkan: ${s.lastSyncText}</div>
+
+                  <div class="hairline-div"></div>
+
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;">
+                    <div>
+                      <div style="font-size:13.5px;font-weight:600;">Auto-Update APK</div>
+                      <div class="tnum" style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Versi saat ini: v${state.versionName}</div>
+                    </div>
+                    <button id="btnCheckUpd" type="button" class="btn-save-gold pressable" style="height:38px;padding:0 14px;font-size:12px;">Cek Update APK</button>
+                  </div>
+
+                  <div class="hairline-div"></div>
+
+                  <div class="opt-sublabel">Backup &amp; Restore Pengaturan Customize (JSON)</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+                    <button class="btn-elevated pressable" id="btnExportJson" type="button">Export JSON</button>
+                    <button class="btn-elevated pressable" id="btnImportJson" type="button">Import JSON</button>
+                  </div>
                 </div>
 
-                <div class="hairline-div"></div>
-
-                <div class="opt-sublabel">Backup &amp; Restore Pengaturan Customize (JSON)</div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
-                  <button class="btn-elevated pressable" id="btnExportJson" type="button">Export JSON</button>
-                  <button class="btn-elevated pressable" id="btnImportJson" type="button">Import JSON</button>
+                <div class="opt-group" style="--i:3;">
+                  <button class="clean-action-row pressable" id="btnReplayTutorial" type="button">
+                    <div style="font-size:13.5px;font-weight:600;color:var(--accent-blue);">Ulangi Tutorial Onboarding</div>
+                    <div class="clean-action-sub">Jalankan kembali panduan sorotan langkah demi langkah.</div>
+                  </button>
+                  <div class="hairline-div"></div>
+                  <button class="clean-action-row pressable" id="btnCleanReset" type="button">
+                    <div class="clean-reset-title">Reset Data / Hapus Cache Jadwal</div>
+                    <div class="clean-action-sub">Hapus cache jadwal iCal atau kembalikan seluruh pengaturan ke awal.</div>
+                  </button>
                 </div>
-              </div>
-
-              <!-- Clean Modern Native Maintenance & Calm Red Reset -->
-              <div class="opt-group" style="--i:3;">
-                <button class="clean-action-row pressable" id="btnReplayTutorial" type="button">
-                  <div style="font-size:13.5px;font-weight:600;color:var(--accent-blue);">Ulangi Tutorial Onboarding</div>
-                  <div class="clean-action-sub">Jalankan kembali panduan sorotan langkah demi langkah.</div>
-                </button>
-                <div class="hairline-div"></div>
-                <button class="clean-action-row pressable" id="btnCleanReset" type="button">
-                  <div class="clean-reset-title">Reset Data / Hapus Cache Jadwal</div>
-                  <div class="clean-action-sub">Hapus cache jadwal iCal atau kembalikan seluruh pengaturan ke awal.</div>
-                </button>
               </div>
             </div>
           `;
@@ -3470,7 +4180,7 @@
             const k = btn.dataset.perm;
             s.perms[k] = !s.perms[k];
             renderSettingsPage();
-            showToast(`Status izin diperbarui.`);
+            showToast("Status izin diperbarui.");
           });
 
           const syncMenu = page.querySelector("#syncDropMenu");
@@ -3485,9 +4195,9 @@
             openModal(`
               <div style="font-size:16px;font-weight:700;color:var(--accent-gold-light);">Update MarginTime Tersedia</div>
               <p class="tnum" style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;margin-top:8px;">
-                Versi baru: <strong style="color:var(--text-primary);">v2.1.2</strong><br />
+                Versi baru: <strong style="color:var(--text-primary);">v2.2.2</strong><br />
                 Versi saat ini: v${state.versionName}<br /><br />
-                Changelog: Midnight Royal Blue 60-30-10, Hold Mulai 2 detik &amp; Spotlight Onboarding.
+                Changelog: Alarm Schedule Card, 6-Layer Blur &amp; Overlap, 5-Row Wheel Picker, Tabel Replay Drag-Drop + 60 FPS.
               </p>
               <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
                 <button id="mUpdLater" type="button" class="chip-btn pressable">Nanti</button>
@@ -3499,7 +4209,7 @@
             });
           };
 
-          page.querySelector("#btnExportJson").onclick = () => showToast("Backup pengaturan v2.1 berhasil diekspor.");
+          page.querySelector("#btnExportJson").onclick = () => showToast("Backup pengaturan v2.2 berhasil diekspor.");
           page.querySelector("#btnImportJson").onclick = () => showToast("Backup JSON berhasil dipulihkan.");
           page.querySelector("#btnReplayTutorial").onclick = startSpotlightWalkthrough;
           page.querySelector("#btnCleanReset").onclick = () => {
@@ -3624,11 +4334,11 @@
       };
 
       // =======================================================================
-      // 13. LIVE OVERLAYS (PIL & MARGINBAR) + FULL-SCREEN ALARM SIMULATOR
+      // 13. LIVE OVERLAYS (PIL & MARGINBAR) + FULL-SCREEN ALARM (v2.2 SCHEDULE CARD!)
       // =======================================================================
       function updateLiveOverlays() {
         const s = state.settings, p = state.pill, b = state.bar;
-        const curEv = state.events[2];
+        const curEv = state.events[CURRENT_IDX];
         const cardHex = state.cardStyles[curEv.id].flatColor;
         const mm = String(Math.floor(state.countdownSec / 60)).padStart(2, "0");
         const ss = String(state.countdownSec % 60).padStart(2, "0");
@@ -3684,26 +4394,43 @@
       }
 
       let fsTrackCtrl = null;
+      let fsCardExpanded = false;
+
+      function renderFsAlarmCard() {
+        const a = state.alarm;
+        const ev = state.events[CURRENT_IDX];
+        const cardStyle = state.cardStyles[ev.id];
+        const wrap = $("alarmFsCardWrap");
+        wrap.innerHTML = buildCardHtml(ev, "CURRENT", cardStyle, "next: -28m", false, {
+          descriptionMode: a.descriptionMode,
+          expanded: fsCardExpanded
+        });
+        const expBtn = wrap.querySelector("[data-alarm-expand]");
+        if (expBtn) {
+          expBtn.onclick = () => {
+            fsCardExpanded = !fsCardExpanded;
+            renderFsAlarmCard();
+            wrap.style.transform = "scaleY(0.95)";
+            requestAnimationFrame(() => wrap.style.transform = "scaleY(1)");
+          };
+        }
+      }
+
       function openFullscreenAlarm() {
         const a = state.alarm;
-        const ev = state.events[2];
+        const ev = state.events[CURRENT_IDX];
+        fsCardExpanded = false;
+
         $("alarmFsTitle").textContent = ev.title;
-        $("alarmFsTime").textContent = "09:00 - 10:30";
+        $("alarmFsTitle").style.display = a.titleInsideCardOnly ? "none" : "block";
+        $("alarmFsTime").textContent = `${formatTimeHHMM(ev.start)} - ${formatTimeHHMM(ev.end)}`;
         $("alarmFsMotivation").textContent = a.motivationText;
         $("alarmFsMotivation").style.display = a.motivationText ? "block" : "none";
         $("alarmFsWarningText").textContent = a.warningText || DEFAULT_WARNING;
         $("alarmFsHoldText").textContent = a.holdStartText;
         $("alarmFsHoldText").style.display = a.holdStartText ? "block" : "none";
 
-        const descBox = $("alarmFsDescBox"), descTxt = $("alarmFsDesc"), expBtn = $("alarmFsExpandBtn");
-        descTxt.textContent = ev.desc;
-        if (a.descriptionMode === "NONE") {
-          descBox.style.display = "none";
-        } else if (a.descriptionMode === "HALF") {
-          descBox.style.display = "block"; descTxt.classList.add("clamped"); expBtn.style.display = "block"; expBtn.textContent = "▼";
-        } else {
-          descBox.style.display = "block"; descTxt.classList.remove("clamped"); expBtn.style.display = "none";
-        }
+        renderFsAlarmCard();
 
         $("alarmFsHoldGreen").classList.remove("visible");
         $("alarmFsWarning").classList.remove("visible");
@@ -3714,8 +4441,11 @@
         bindHoldToConfirm(
           $("alarmFsHoldBtn"),
           $("alarmFsHoldFill"),
-          $("alarmFsHoldMain"),
-          $("alarmFsHoldSub"),
+          $("alarmFsHoldInv"),
+          $("alarmFsHoldMainBase"),
+          $("alarmFsHoldMainInv"),
+          $("alarmFsHoldSubBase"),
+          $("alarmFsHoldSubInv"),
           false,
           (holding) => {
             $("alarmFsHoldGreen").classList.toggle("visible", holding);
@@ -3743,19 +4473,13 @@
         );
       }
 
-      $("alarmFsExpandBtn").onclick = (e) => {
-        const clamped = $("alarmFsDesc").classList.toggle("clamped");
-        e.target.textContent = clamped ? "▼" : "▲";
-        const box = $("alarmFsDescBox");
-        box.style.transform = "scaleY(0.95)";
-        requestAnimationFrame(() => box.style.transform = "scaleY(1)");
-      };
-
       // =======================================================================
       // 14. NAVIGATION & GLOBAL EVENTS
       // =======================================================================
       function commitNavigation(mainTab, custSub, setSub) {
         const mainChanged = state.mainTab !== mainTab;
+        const custSubChanged = custSub && custSub !== state.custSub;
+        const setSubChanged = setSub && setSub !== state.setSub;
         state.mainTab = mainTab;
         if (custSub) state.custSub = custSub;
         if (setSub) state.setSub = setSub;
@@ -3769,9 +4493,19 @@
           $("spotlightLayer").classList.remove("open");
         }
 
-        if (mainTab === "HOME") renderHomePage(true);
-        else if (mainTab === "CUSTOMIZE") { reloadDraft(); renderCustomizePage(); }
-        else renderSettingsPage();
+        if (mainTab === "HOME") {
+          if (mainChanged) renderHomePage(true);
+          else updateRefreshBadgeIdle();
+        } else if (mainTab === "CUSTOMIZE") {
+          if (mainChanged || custSubChanged || !$("pageCustomize").childElementCount) {
+            reloadDraft();
+            renderCustomizePage();
+          }
+        } else {
+          if (mainChanged || setSubChanged || !$("pageSettings").childElementCount) {
+            renderSettingsPage();
+          }
+        }
       }
 
       let sidebarOpen = false;

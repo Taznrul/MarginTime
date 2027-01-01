@@ -1,5 +1,6 @@
 package com.margintime.app
 
+import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.content.Intent
@@ -14,9 +15,9 @@ import android.os.Process
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -26,20 +27,25 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import java.text.SimpleDateFormat
+import java.util.Collections
 import java.util.Date
 import java.util.Locale
 
 /**
- * Mengelola seluruh halaman SETTINGS v2.1 (3 Sub-Menu) dengan 60-30-10 Midnight Royal Blue,
- * 7 Aturan "Garis Dikit, Panel Lega", dan 5 Aturan Motion Premium:
- * 1. PIL & MarginBar: Tab Pill Glide + Saklar Haptic Squish Neon (<= 360ms) + ruang lega bersih
- *    + subtitle ringkas tanpa label status bawaan + Divider Inset pada daftar aplikasi
- * 2. ALARM: Panel lega + Origin dropdown durasi + Replay + Audio Lokal + Test Alarm terisolasi + Sneak Peek
- * 3. DATA: Interactive Spotlight Walkthrough (target view asli), tombol "Save" utuh (tidak terpotong),
- *    6 Izin dengan Divider Inset, Origin dropdown Sync, Auto-Update APK, Backup JSON,
- *    dan tombol Reset Data tenang bergaya native modern
+ * Mengelola seluruh halaman SETTINGS v2.2 (3 Sub-Menu) dengan 60-30-10 Midnight Royal Blue,
+ * 7 Aturan "Garis Dikit, Panel Lega", 5 Aturan Motion Premium, dan batas scroll top-fade:
+ * 1. PIL & MarginBar: Tab Pill Glide + Saklar Haptic Squish Neon (<= 360ms) + batas scroll fade out/in
+ * 2. ALARM: Fix durasi 30 detik + opsi Custom (Menit/Detik ▲▼), saklar Aktifkan Alarm Replay
+ *    langsung di halaman, tabel Drag & Drop Replay (0 garis vertikal, auto-renumber) + ikon info ⓘ,
+ *    Audio Lokal, Test Alarm terisolasi, dan Sneak Peek
+ * 3. DATA: Interactive Spotlight Walkthrough, tombol "Save" utuh, 6 Izin dengan Divider Inset,
+ *    Origin dropdown Sync (fix 15m), Auto-Update APK, Backup JSON, ruang bawah lega (104dp),
+ *    dan Reset Data tenang bergaya native modern
  */
 class SettingsPageController(
     private val activity: AppCompatActivity,
@@ -106,7 +112,7 @@ class SettingsPageController(
     }
 
     // =========================================================================
-    // 1. SETTINGS -> PIL & MarginBar (Tab Pill Glide + Haptic Squish, TANPA Petir)
+    // 1. SETTINGS -> PIL & MarginBar (Tab Pill Glide + Haptic Squish + Top Fade)
     // =========================================================================
     private fun buildPilMarginBarSettings(): View {
         val root = LinearLayout(activity).apply {
@@ -141,21 +147,21 @@ class SettingsPageController(
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
             setTypeface(null, Typeface.BOLD)
             letterSpacing = 0.14f
-            // Ruang lega bersih di bawah ON/OFF (ikon petir DIHAPUS pada v2.1!)
-            setPadding(0, 0, 0, dp(20))
+            // Ruang lega bersih di bawah ON/OFF (ikon petir tetap dihapus)
+            setPadding(0, 0, 0, dp(10))
         }
         root.addView(tvStateLabel)
 
-        val scroll = ScrollView(activity).apply {
-            configureAutoHideScrollbar(this)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        }
+        val scroll = ScrollView(activity)
         val list = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(4), dp(16), dp(36))
+            setPadding(dp(16), dp(14), dp(16), dp(64))
         }
         scroll.addView(list)
-        root.addView(scroll)
+        val scrollWrapped = MotionUtils.wrapScrollWithTopFade(activity, scroll, 24).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        root.addView(scrollWrapped)
 
         fun populateOptions() {
             val settings = MarginPrefs.getSettings(activity)
@@ -282,7 +288,6 @@ class SettingsPageController(
 
         apps.forEachIndexed { idx, app ->
             if (idx > 0) {
-                // Aturan #5: Divider Inset dimulai sejajar awal teks, melewati kolom ikon kiri!
                 card.addView(makeInsetDivider(dp(44)))
             }
             val row = LinearLayout(activity).apply {
@@ -290,7 +295,6 @@ class SettingsPageController(
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(8), 0, dp(8))
             }
-            // Leading initial badge icon
             val initial = app.appName.firstOrNull()?.uppercaseChar()?.toString() ?: "A"
             row.addView(TextView(activity).apply {
                 text = initial
@@ -385,36 +389,43 @@ class SettingsPageController(
     }
 
     // =========================================================================
-    // 2. SETTINGS -> ALARM (Panel Lega, Origin Dropdown, Subtitle Ringkas)
+    // 2. SETTINGS -> ALARM (Fix 30d + Custom, Replay Toggle & Drag-Drop Table + ⓘ)
     // =========================================================================
     private fun buildAlarmSettings(): View {
         val s = MarginPrefs.getSettings(activity)
 
-        val scroll = ScrollView(activity).apply {
-            configureAutoHideScrollbar(this)
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
-        val list = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(36))
-        }
-        scroll.addView(list)
 
-        list.addView(TextView(activity).apply {
+        // Sticky Header Title
+        root.addView(TextView(activity).apply {
             text = "Pengaturan Alarm"
             setTextColor(colTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setTypeface(null, Typeface.BOLD)
-            setPadding(dp(48), 0, 0, dp(16))
+            setPadding(dp(64), dp(20), dp(16), dp(10))
         })
+
+        val scroll = ScrollView(activity)
+        val list = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(72))
+        }
+        scroll.addView(list)
+        val scrollWrapped = MotionUtils.wrapScrollWithTopFade(activity, scroll, 24).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        root.addView(scrollWrapped)
 
         val groups = mutableListOf<View>()
 
-        // Group 1: Getaran (Divider Inset)
-        val vibGroup = makeOptionGroup(topMarginDp = 4)
+        // Group 1: Getaran
+        val vibGroup = makeOptionGroup(topMarginDp = 0)
         vibGroup.addView(makeSwitchRowInGroup(
             "Getar Saat Alarm Berbunyi",
             "Aktifkan getaran perangkat saat alarm muncul.",
@@ -433,33 +444,234 @@ class SettingsPageController(
         list.addView(vibGroup)
         groups.add(vibGroup)
 
-        // Group 2: Durasi (Origin Dropdown) & Alarm Replay
+        // Group 2: Durasi Bunyi (FIX 30 detik + Custom) & Alarm Replay Drag-Drop Table
         val durReplayGroup = makeOptionGroup(topMarginDp = 24)
         durReplayGroup.addView(makeGroupTitle("Durasi & Pengulangan"))
 
-        val durItems = listOf(30 to "30 detik", 60 to "1 menit", 120 to "2 menit", 300 to "5 menit")
-        val curDurIdx = durItems.indexOfFirst { it.first == s.alarmDurationSec }.coerceAtLeast(1)
-        val durDropBtn = makeOriginDropdownButton("Durasi bunyi tanpa respon", durItems[curDurIdx].second) { anchor ->
-            MotionUtils.showOriginDropdown(anchor, durItems.map { it.second }, curDurIdx) { picked ->
-                MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(alarmDurationSec = durItems[picked].first))
-                renderCurrentSubTab()
+        val presetSeconds = listOf(30, 60, 120, 300)
+        val durOptions = listOf("30 detik", "1 menit", "2 menit", "5 menit", "Custom")
+        val matchedPresetIdx = presetSeconds.indexOf(s.alarmDurationSec)
+        val curDurIdx = if (matchedPresetIdx >= 0) matchedPresetIdx else 4
+        val curDurLabel = if (matchedPresetIdx >= 0) {
+            durOptions[matchedPresetIdx]
+        } else {
+            "Custom (${NotificationHelper.formatSecondsVerbose(s.alarmDurationSec)})"
+        }
+
+        val durDropBtn = makeOriginDropdownButton("Durasi bunyi tanpa respon", curDurLabel) { anchor ->
+            MotionUtils.showOriginDropdown(anchor, durOptions, curDurIdx) { picked ->
+                if (picked < presetSeconds.size) {
+                    MarginPrefs.saveSettings(
+                        activity,
+                        MarginPrefs.getSettings(activity).copy(alarmDurationSec = presetSeconds[picked])
+                    )
+                    renderCurrentSubTab()
+                } else {
+                    val latestDur = MarginPrefs.getSettings(activity).alarmDurationSec
+                    MotionUtils.showMinuteSecondPickerDialog(
+                        context = activity,
+                        title = "Durasi Bunyi Custom",
+                        subtitle = "Atur berapa menit dan detik alarm berbunyi jika tanpa respon.",
+                        initialTotalSeconds = latestDur,
+                        minTotalSeconds = 5
+                    ) { customSec ->
+                        MarginPrefs.saveSettings(
+                            activity,
+                            MarginPrefs.getSettings(activity).copy(alarmDurationSec = customSec)
+                        )
+                        renderCurrentSubTab()
+                    }
+                }
             }
         }
         durReplayGroup.addView(durDropBtn)
 
         durReplayGroup.addView(makeGroupDivider())
-        durReplayGroup.addView(TextView(activity).apply {
-            text = if (s.replayEnabled) {
-                "Alarm Replay aktif — ulangi tiap ${s.replayIntervalMin} menit (maks ${s.replayMaxCount}x)"
-            } else {
-                "Alarm Replay nonaktif — tidak mengulang otomatis"
+
+        // Header Alarm Replay + Ikon Lingkaran Info Kecil (ⓘ)
+        val replayHeaderRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        replayHeaderRow.addView(TextView(activity).apply {
+            text = "Alarm Replay"
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTypeface(null, Typeface.BOLD)
+        })
+        val btnReplayInfo = TextView(activity).apply {
+            text = "i"
+            gravity = Gravity.CENTER
+            setTextColor(colBlueAccent)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTypeface(Typeface.SERIF, Typeface.BOLD)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(colElevated)
+                setStroke(dp(1), Color.argb(120, 79, 140, 255))
             }
-            fontFeatureSettings = "tnum"
+            contentDescription = "Informasi cara hitung waktu Alarm Replay"
+            layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply {
+                marginStart = dp(8)
+            }
+            setOnClickListener { anchor ->
+                MotionUtils.showOriginInfoPopover(
+                    anchor = anchor,
+                    title = "Cara Hitung Waktu Replay",
+                    message = "Semua waktu replay dihitung dari waktu alarm jadwal awal (bukan berantai dari replay sebelumnya).\n\nContoh: Replay 1 = 2 menit dan Replay 2 = 5 menit akan berbunyi pada menit ke-2 dan menit ke-5 sejak alarm awal."
+                )
+            }
+        }
+        MotionUtils.attachPressSpring(btnReplayInfo)
+        replayHeaderRow.addView(btnReplayInfo)
+        durReplayGroup.addView(replayHeaderRow)
+
+        // Status teks langsung di atas saklar Aktifkan Alarm Replay
+        val tvReplayStatus = TextView(activity).apply {
+            text = if (s.replayEnabled) "Alarm Replay aktif" else "Alarm Replay nonaktif"
             setTextColor(if (s.replayEnabled) colGreen else colTextSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            setPadding(0, dp(4), 0, dp(10))
+            setTypeface(null, if (s.replayEnabled) Typeface.BOLD else Typeface.NORMAL)
+            setPadding(0, dp(2), 0, dp(4))
+        }
+        durReplayGroup.addView(tvReplayStatus)
+
+        // Saklar Aktifkan Alarm Replay langsung di halaman Settings -> ALARM
+        val replayToggleRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        replayToggleRow.addView(TextView(activity).apply {
+            text = "Aktifkan Alarm Replay"
+            setTextColor(colTextPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(12)
+            }
         })
-        val btnReplay = MaterialButton(activity).apply {
+        val swReplayEnable = SwitchCompat(activity).apply {
+            isChecked = s.replayEnabled
+        }
+        replayToggleRow.addView(swReplayEnable)
+        durReplayGroup.addView(replayToggleRow)
+
+        // Tabel Drag & Drop Alarm Replay (0 garis vertikal)
+        val tvEmptyReplay = TextView(activity).apply {
+            text = "Belum ada jadwal replay. Tekan + Add Alarm Replay untuk menambahkan."
+            setTextColor(colTextMuted)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(0, dp(6), 0, dp(10))
+            visibility = if (s.replayOffsetsSec.isEmpty()) View.VISIBLE else View.GONE
+        }
+        durReplayGroup.addView(tvEmptyReplay)
+
+        val replayOffsets = s.replayOffsetsSec.toMutableList()
+        val rvReplay = RecyclerView(activity).apply {
+            layoutManager = LinearLayoutManager(activity)
+            isNestedScrollingEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            alpha = if (s.replayEnabled) 1f else 0.56f
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(2)
+                bottomMargin = dp(10)
+            }
+        }
+
+        lateinit var replayAdapter: ReplayTableAdapter
+        lateinit var itemTouchHelper: ItemTouchHelper
+
+        fun persistReplayList() {
+            MarginPrefs.saveSettings(
+                activity,
+                MarginPrefs.getSettings(activity).copy(replayOffsetsSec = replayOffsets.toList())
+            )
+            tvEmptyReplay.visibility = if (replayOffsets.isEmpty()) View.VISIBLE else View.GONE
+        }
+
+        val touchCallback = object : ItemTouchHelper.SimpleCallback(
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN,
+            0
+        ) {
+            override fun isLongPressDragEnabled(): Boolean = false
+
+            override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+                super.onSelectedChanged(viewHolder, actionState)
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                    scroll.requestDisallowInterceptTouchEvent(true)
+                    viewHolder.itemView.animate().scaleX(1.02f).scaleY(1.02f).setDuration(120L).start()
+                    viewHolder.itemView.background = GradientDrawable().apply {
+                        setColor(colSteel)
+                        cornerRadius = dp(10).toFloat()
+                    }
+                    viewHolder.itemView.elevation = dp(8).toFloat()
+                }
+            }
+
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean {
+                val from = viewHolder.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION || from == to) {
+                    return false
+                }
+                Collections.swap(replayOffsets, from, to)
+                replayAdapter.notifyItemMoved(from, to)
+                replayAdapter.refreshVisibleRowNumbers(recyclerView)
+                return true
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                // Swipe tidak digunakan; hapus dilakukan lewat tombol ✕
+            }
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                scroll.requestDisallowInterceptTouchEvent(false)
+                viewHolder.itemView.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
+                viewHolder.itemView.background = null
+                viewHolder.itemView.elevation = 0f
+                persistReplayList()
+                replayAdapter.notifyDataSetChanged()
+            }
+        }
+        itemTouchHelper = ItemTouchHelper(touchCallback)
+        itemTouchHelper.attachToRecyclerView(rvReplay)
+
+        replayAdapter = ReplayTableAdapter(
+            items = replayOffsets,
+            onStartDrag = { holder ->
+                scroll.requestDisallowInterceptTouchEvent(true)
+                itemTouchHelper.startDrag(holder)
+            },
+            onDeleteAt = { pos ->
+                if (pos in replayOffsets.indices) {
+                    replayOffsets.removeAt(pos)
+                    persistReplayList()
+                    replayAdapter.notifyDataSetChanged()
+                }
+            }
+        )
+        rvReplay.adapter = replayAdapter
+        durReplayGroup.addView(rvReplay)
+
+        swReplayEnable.setOnCheckedChangeListener { _, checked ->
+            MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(replayEnabled = checked))
+            tvReplayStatus.text = if (checked) "Alarm Replay aktif" else "Alarm Replay nonaktif"
+            tvReplayStatus.setTextColor(if (checked) colGreen else colTextSecondary)
+            tvReplayStatus.setTypeface(null, if (checked) Typeface.BOLD else Typeface.NORMAL)
+            rvReplay.animate().alpha(if (checked) 1f else 0.56f).setDuration(180L).start()
+        }
+
+        val btnAddReplay = MaterialButton(activity).apply {
             text = "+ Add Alarm Replay"
             isAllCaps = false
             insetTop = 0
@@ -468,10 +680,24 @@ class SettingsPageController(
             setBackgroundColor(colElevated)
             cornerRadius = dp(12)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42))
-            setOnClickListener { showReplayDialog() }
+            setOnClickListener {
+                val nextNum = replayOffsets.size + 1
+                val suggestedSec = ((replayOffsets.lastOrNull() ?: 60) + 120).coerceIn(10, 3600)
+                MotionUtils.showMinuteSecondPickerDialog(
+                    context = activity,
+                    title = "Tambah Alarm Replay",
+                    subtitle = "Replay ke-$nextNum di berapa menit / detik kemudian setelah alarm jadwal awal?",
+                    initialTotalSeconds = suggestedSec,
+                    minTotalSeconds = 5
+                ) { totalSec ->
+                    replayOffsets.add(totalSec)
+                    persistReplayList()
+                    replayAdapter.notifyDataSetChanged()
+                }
+            }
         }
-        MotionUtils.attachPressSpring(btnReplay)
-        durReplayGroup.addView(btnReplay)
+        MotionUtils.attachPressSpring(btnAddReplay)
+        durReplayGroup.addView(btnAddReplay)
         list.addView(durReplayGroup)
         groups.add(durReplayGroup)
 
@@ -541,7 +767,7 @@ class SettingsPageController(
         list.addView(audioGroup)
         groups.add(audioGroup)
 
-        // Uji Alarm Sekarang (Isolated Task Flags!)
+        // Uji Alarm Sekarang (Isolated Task Flags + v2.2 Extras!)
         val btnTestAlarm = MaterialButton(activity).apply {
             text = "Uji Alarm Sekarang (Test Alarm)"
             isAllCaps = false
@@ -561,13 +787,17 @@ class SettingsPageController(
                         Intent.FLAG_ACTIVITY_NEW_TASK or
                             Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
                     )
-                    putExtra(AlarmScheduler.EXTRA_EVENT_TITLE, "Uji Alarm MarginTime v2.1")
+                    putExtra(AlarmScheduler.EXTRA_EVENT_ID, -99L)
+                    putExtra(AlarmScheduler.EXTRA_EVENT_UID, "test_alarm_v22")
+                    putExtra(AlarmScheduler.EXTRA_EVENT_TITLE, "Uji Alarm MarginTime v2.2")
                     putExtra(
                         AlarmScheduler.EXTRA_EVENT_DESC,
-                        "Uji layar alarm terisolasi. Tahan tombol Mulai 2 detik untuk gradasi hijau, atau tarik lingkaran merah Tunda di kanan untuk trek acak."
+                        "Kartu jadwal alarm aktif dengan gaya Customize CARD. Tahan tombol Mulai 2 detik untuk gradasi hijau + teks kustom, atau tarik lingkaran merah Tunda untuk trek acak."
                     )
                     putExtra(AlarmScheduler.EXTRA_EVENT_START, now)
                     putExtra(AlarmScheduler.EXTRA_EVENT_END, now + 45 * 60_000L)
+                    putExtra(AlarmScheduler.EXTRA_ORIGINAL_ALARM_MILLIS, now)
+                    putExtra(AlarmScheduler.EXTRA_REPLAY_INDEX, 0)
                     putExtra(AlarmScheduler.EXTRA_IS_TEST, true)
                 }
                 activity.startActivity(intent)
@@ -602,86 +832,186 @@ class SettingsPageController(
         groups.add(sneakPeek)
 
         MotionUtils.animateStaggerIn(groups)
-        return scroll
+        return root
     }
 
-    private fun showReplayDialog() {
-        val s = MarginPrefs.getSettings(activity)
-        val box = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(4))
-        }
-        val cbEnable = CheckBox(activity).apply {
-            text = "Aktifkan Alarm Replay"
-            isChecked = s.replayEnabled
-        }
-        val etMin = EditText(activity).apply {
-            hint = "Jeda ulang (menit)"
-            setText(s.replayIntervalMin.toString())
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        }
-        val etMax = EditText(activity).apply {
-            hint = "Maksimal pengulangan"
-            setText(s.replayMaxCount.toString())
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        }
-        box.addView(cbEnable)
-        box.addView(TextView(activity).apply { text = "Jeda ulang (menit):" })
-        box.addView(etMin)
-        box.addView(TextView(activity).apply { text = "Maksimal pengulangan (kali):" })
-        box.addView(etMax)
+    /**
+     * Adapter tabel Alarm Replay Drag & Drop (0 garis vertikal):
+     * [Replay N] | [≡ Drag Handle] | [Keterangan Waktu] | [✕ Hapus]
+     */
+    private inner class ReplayTableAdapter(
+        private val items: MutableList<Int>,
+        private val onStartDrag: (RecyclerView.ViewHolder) -> Unit,
+        private val onDeleteAt: (Int) -> Unit
+    ) : RecyclerView.Adapter<ReplayTableAdapter.ReplayVH>() {
 
-        AlertDialog.Builder(activity)
-            .setTitle("Pengaturan Alarm Replay")
-            .setView(box)
-            .setPositiveButton("Simpan") { _, _ ->
-                val interval = (etMin.text.toString().toIntOrNull() ?: 3).coerceIn(1, 30)
-                val maxC = (etMax.text.toString().toIntOrNull() ?: 2).coerceIn(1, 10)
-                MarginPrefs.saveSettings(
-                    activity,
-                    MarginPrefs.getSettings(activity).copy(
-                        replayEnabled = cbEnable.isChecked,
-                        replayIntervalMin = interval,
-                        replayMaxCount = maxC
-                    )
+        inner class ReplayVH(
+            val rowWrapper: LinearLayout,
+            val dividerTop: View,
+            val tvIndex: TextView,
+            val tvDragHandle: TextView,
+            val tvDuration: TextView,
+            val btnDelete: TextView
+        ) : RecyclerView.ViewHolder(rowWrapper)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ReplayVH {
+            val wrapper = LinearLayout(parent.context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
                 )
-                renderCurrentSubTab()
             }
-            .setNegativeButton("Batal", null)
-            .show()
+
+            val divider = View(parent.context).apply {
+                setBackgroundColor(colHairline)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+            }
+            wrapper.addView(divider)
+
+            val row = LinearLayout(parent.context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(2), dp(8), dp(2), dp(8))
+            }
+
+            // Kolom 1: Label Nomor Urut Otomatis (Replay 1, Replay 2, ...)
+            val tvIndex = TextView(parent.context).apply {
+                fontFeatureSettings = "tnum"
+                setTextColor(colGold)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setTypeface(null, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+
+            // Kolom 2: Ikon 3 Garis (≡) — Drag Handle
+            val tvDrag = TextView(parent.context).apply {
+                text = "≡"
+                gravity = Gravity.CENTER
+                setTextColor(colTextSecondary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+                setTypeface(null, Typeface.BOLD)
+                contentDescription = "Tahan dan geser untuk mengubah urutan replay"
+                background = GradientDrawable().apply {
+                    setColor(colElevated)
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(36), dp(32)).apply {
+                    marginEnd = dp(12)
+                }
+            }
+
+            // Kolom 3: Keterangan Waktu (menit/detik)
+            val tvDur = TextView(parent.context).apply {
+                fontFeatureSettings = "tnum"
+                setTextColor(colTextPrimary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTypeface(null, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(8)
+                }
+            }
+
+            // Kolom 4: Tombol Silang (✕)
+            val btnDel = TextView(parent.context).apply {
+                text = "✕"
+                gravity = Gravity.CENTER
+                setTextColor(colRedCalm)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                setTypeface(null, Typeface.BOLD)
+                contentDescription = "Hapus baris replay"
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(26, 248, 113, 113))
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
+            }
+            MotionUtils.attachPressSpring(btnDel)
+
+            row.addView(tvIndex)
+            row.addView(tvDrag)
+            row.addView(tvDur)
+            row.addView(btnDel)
+            wrapper.addView(row)
+
+            return ReplayVH(wrapper, divider, tvIndex, tvDrag, tvDur, btnDel)
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onBindViewHolder(holder: ReplayVH, position: Int) {
+            holder.dividerTop.visibility = if (position == 0) View.GONE else View.VISIBLE
+            holder.tvIndex.text = "Replay ${position + 1}"
+            holder.tvDuration.text = NotificationHelper.formatSecondsVerbose(items[position])
+
+            holder.tvDragHandle.setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    onStartDrag(holder)
+                }
+                true
+            }
+
+            holder.btnDelete.setOnClickListener {
+                val pos = holder.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) {
+                    onDeleteAt(pos)
+                }
+            }
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        fun refreshVisibleRowNumbers(rv: RecyclerView) {
+            for (i in 0 until rv.childCount) {
+                val child = rv.getChildAt(i)
+                val vh = rv.getChildViewHolder(child) as? ReplayVH ?: continue
+                val pos = vh.bindingAdapterPosition
+                if (pos != RecyclerView.NO_POSITION) {
+                    vh.tvIndex.text = "Replay ${pos + 1}"
+                    vh.dividerTop.visibility = if (pos == 0) View.GONE else View.VISIBLE
+                }
+            }
+        }
     }
 
     // =========================================================================
-    // 3. SETTINGS -> DATA (Spotlight Targets + Utuh "Save" + Clean Reset Data)
+    // 3. SETTINGS -> DATA (Spotlight Targets + Utuh "Save" + Ruang Bawah Lega)
     // =========================================================================
     private fun buildDataSettings(): View {
         val s = MarginPrefs.getSettings(activity)
 
-        val scroll = ScrollView(activity).apply {
-            configureAutoHideScrollbar(this)
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
-        val list = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(36))
-        }
-        scroll.addView(list)
 
-        list.addView(TextView(activity).apply {
+        // Sticky Header Title
+        root.addView(TextView(activity).apply {
             text = "Data, Izin & Sistem"
             setTextColor(colTextPrimary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setTypeface(null, Typeface.BOLD)
-            setPadding(dp(48), 0, 0, dp(16))
+            setPadding(dp(64), dp(20), dp(16), dp(10))
         })
+
+        val scroll = ScrollView(activity)
+        val list = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            // Ruang kosong bawah lega (104dp) agar tombol Onboarding & Reset Data naik nyaman jauh di atas nav bawah!
+            setPadding(dp(16), dp(14), dp(16), dp(104))
+        }
+        scroll.addView(list)
+        val scrollWrapped = MotionUtils.wrapScrollWithTopFade(activity, scroll, 24).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        root.addView(scrollWrapped)
 
         val groups = mutableListOf<View>()
 
         // Group 1: Koneksi Google Calendar (iCal / .ics) — Tombol "Save" utuh tidak terpotong!
-        val icalGroup = makeOptionGroup(topMarginDp = 4)
+        val icalGroup = makeOptionGroup(topMarginDp = 0)
         icalGroup.addView(makeGroupTitle("Koneksi Google Calendar (iCal)"))
         val icalRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -716,7 +1046,6 @@ class SettingsPageController(
             setPadding(0, dp(10), 0, 0)
         }
 
-        // PERBAIKAN BUG v2.1: minWidth & padding memadai + WRAP_CONTENT agar "Save" 100% utuh!
         val btnSaveIcal = MaterialButton(activity).apply {
             text = "Save"
             isAllCaps = false
@@ -789,12 +1118,12 @@ class SettingsPageController(
         list.addView(permGroup)
         groups.add(permGroup)
 
-        // Group 3: Interval Sinkronisasi Otomatis (Origin Dropdown) + Auto-Update + Backup
+        // Group 3: Interval Sinkronisasi Otomatis (Origin Dropdown, fix index 0!) + Auto-Update + Backup
         val syncUpdateGroup = makeOptionGroup(topMarginDp = 24)
         syncUpdateGroup.addView(makeGroupTitle("Sinkronisasi & Pembaruan"))
 
         val syncOptions = listOf(15 to "Setiap 15 menit", 30 to "Setiap 30 menit", 60 to "Setiap 1 jam", 0 to "Manual")
-        val curSyncIdx = syncOptions.indexOfFirst { it.first == s.syncIntervalMin }.coerceAtLeast(1)
+        val curSyncIdx = syncOptions.indexOfFirst { it.first == s.syncIntervalMin }.let { if (it >= 0) it else 1 }
         syncUpdateGroup.addView(makeOriginDropdownButton("Interval sinkronisasi otomatis", syncOptions[curSyncIdx].second) { anchor ->
             MotionUtils.showOriginDropdown(anchor, syncOptions.map { it.second }, curSyncIdx) { picked ->
                 MarginPrefs.saveSettings(activity, MarginPrefs.getSettings(activity).copy(syncIntervalMin = syncOptions[picked].first))
@@ -925,7 +1254,7 @@ class SettingsPageController(
         MotionUtils.attachPressSpring(resetRow)
         resetRow.addView(TextView(activity).apply {
             text = "Reset Data / Hapus Cache Jadwal"
-            setTextColor(colRedCalm) // Merah tenang/terukur #F87171 di atas permukaan gelap
+            setTextColor(colRedCalm)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTypeface(null, Typeface.BOLD)
         })
@@ -947,7 +1276,7 @@ class SettingsPageController(
             callbacks.onDataViewsReady(etIcal, btnSaveIcal, permGroup, scroll)
         }
 
-        return scroll
+        return root
     }
 
     private fun showCleanResetConfirmation() {
@@ -1140,12 +1469,6 @@ class SettingsPageController(
         btn.setOnClickListener { onOpen(btn) }
         col.addView(btn)
         return col
-    }
-
-    private fun configureAutoHideScrollbar(scrollView: ScrollView) {
-        scrollView.isVerticalScrollBarEnabled = true
-        scrollView.isScrollbarFadingEnabled = true
-        scrollView.scrollBarFadeDuration = 400
     }
 
     private fun isFullScreenIntentAllowed(): Boolean {

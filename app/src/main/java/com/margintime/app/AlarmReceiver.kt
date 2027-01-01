@@ -19,6 +19,8 @@ class AlarmReceiver : BroadcastReceiver() {
             }
 
             AlarmScheduler.ACTION_TRIGGER_ALARM -> {
+                val eventId = intent.getLongExtra(AlarmScheduler.EXTRA_EVENT_ID, -1L)
+                val eventUid = intent.getStringExtra(AlarmScheduler.EXTRA_EVENT_UID).orEmpty()
                 val title = intent.getStringExtra(AlarmScheduler.EXTRA_EVENT_TITLE)
                     ?.takeIf { it.isNotBlank() }
                     ?: "Jadwal MarginTime"
@@ -26,18 +28,25 @@ class AlarmReceiver : BroadcastReceiver() {
                 val startMillis = intent.getLongExtra(AlarmScheduler.EXTRA_EVENT_START, 0L)
                 val endMillis = intent.getLongExtra(AlarmScheduler.EXTRA_EVENT_END, 0L)
                 val isSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_SNOOZE, false)
-                val replayRemaining = intent.getIntExtra(AlarmScheduler.EXTRA_REPLAY_REMAINING, 0)
+                val originalAlarmMillis = intent.getLongExtra(
+                    AlarmScheduler.EXTRA_ORIGINAL_ALARM_MILLIS,
+                    System.currentTimeMillis()
+                )
+                val replayIndex = intent.getIntExtra(AlarmScheduler.EXTRA_REPLAY_INDEX, 0)
 
                 val fullScreenIntent = Intent(context, AlarmActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_NO_USER_ACTION or
                         Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                    putExtra(AlarmScheduler.EXTRA_EVENT_ID, eventId)
+                    putExtra(AlarmScheduler.EXTRA_EVENT_UID, eventUid)
                     putExtra(AlarmScheduler.EXTRA_EVENT_TITLE, title)
                     putExtra(AlarmScheduler.EXTRA_EVENT_DESC, desc)
                     putExtra(AlarmScheduler.EXTRA_EVENT_START, startMillis)
                     putExtra(AlarmScheduler.EXTRA_EVENT_END, endMillis)
                     putExtra(AlarmScheduler.EXTRA_IS_SNOOZE, isSnooze)
-                    putExtra(AlarmScheduler.EXTRA_REPLAY_REMAINING, replayRemaining)
+                    putExtra(AlarmScheduler.EXTRA_ORIGINAL_ALARM_MILLIS, originalAlarmMillis)
+                    putExtra(AlarmScheduler.EXTRA_REPLAY_INDEX, replayIndex)
                 }
 
                 NotificationHelper.showAlarmNotification(

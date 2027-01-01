@@ -148,6 +148,22 @@ object NotificationHelper {
         return "${formatTime(startMillis)} - ${formatTime(endMillis)}"
     }
 
+    fun formatCompactTimeRange(startMillis: Long, endMillis: Long): String {
+        if (startMillis <= 0L || endMillis <= 0L) return ""
+        return "${formatTime(startMillis)}-${formatTime(endMillis)}"
+    }
+
+    fun formatSecondsVerbose(totalSeconds: Int): String {
+        val sec = totalSeconds.coerceAtLeast(1)
+        val m = sec / 60
+        val s = sec % 60
+        return when {
+            m > 0 && s > 0 -> "$m menit $s detik"
+            m > 0 -> "$m menit"
+            else -> "$s detik"
+        }
+    }
+
     fun formatDurationShort(startMillis: Long, endMillis: Long): String {
         val mins = ((endMillis - startMillis).coerceAtLeast(60_000L) / 60_000L).toInt()
         val h = mins / 60
